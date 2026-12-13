@@ -1,0 +1,13 @@
+/data/
+/bin/
+.env
+*.db
+*.db-wal
+*.db-shm
+__pycache__/
+/perf/out/
+/deploy/standalone/*.env
+/deploy/standalone/authelia/users.yml
+/doctor.json
+/perf/data/
+/estate/out/
