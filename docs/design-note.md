@@ -276,7 +276,7 @@ because a check that never fails proves nothing.
    scripts and Alpine expressions that need `eval`. An axe pass checks
    accessibility.
 5. **Into a server repo.** CI copies the deploy bundle into a checkout of
-   `server-instance-template`, renders the Caddy routes and runs that repo's
+   `backbar-dev/theatre`, renders the Caddy routes and runs that repo's
    own checks, including the image-pin and compose checks.
 6. **Against the docs site.** CI runs the design-docs contract check on the
    generated `design-docs/`.

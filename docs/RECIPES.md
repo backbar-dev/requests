@@ -2892,7 +2892,7 @@ the gateway's signed assertion. The app reads it through `gateway.From`.
 This recipe uses the default, `storage: rows`, with a team column on the
 tables that hold each workspace's records. For a separate SQLite file per
 team, set `storage: files` under `teams:` and start the app through
-`ownership.NewWithStore`. Follow [Where each team's records live](https://github.com/uppertoe/vps-app-kit#where-each-teams-records-live).
+`ownership.NewWithStore`. Follow [Where each team's records live](https://github.com/backbar-dev/circuit#where-each-teams-records-live).
 
 The starter's `OpenWith` wrapper records queries in its single row store.
 When switching to `storage: files`, have the app's ordinary store opener open

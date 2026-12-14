@@ -4,7 +4,7 @@ organisation: Your organisation
 contact_email: contact@example.org
 
 # The organisation's shared brand pack. name is the pack, module is the Go
-# module that holds it, and version is the release to copy. vps-site-brands
+# module that holds it, and version is the release to copy. Label
 # holds the neutral pack and a fictional example; an organisation's own pack
 # comes from its own module, such as github.com/your-org/site-brand. A pack
 # sets the palette, the heading font and the header band, so that the app
@@ -12,7 +12,7 @@ contact_email: contact@example.org
 # not used. Leave name empty to use the app's own palette. Run make pack and
 # then make generate after changing it.
 #
-# vps-site-brands also holds four version 2 packs: sailcloth (member apps),
+# Label also holds four version 2 packs: sailcloth (member apps),
 # chartroom (staff apps), datasheet (Monitor and operator apps) and
 # harbour-glass (the demonstration only). A version 2 pack brings dark mode
 # and the native structure (docs/DESIGN.md). It is an option: an app that

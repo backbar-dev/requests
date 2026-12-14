@@ -1,14 +1,14 @@
-# vps-app-template
+# Gas
 
-vps-app-template is Gas, the component of Backbar that gives an author the
+Gas is the component of Backbar that gives an author the
 starting point for an app. Backbar is a platform that lets small organisations run small, secure and inexpensive apps built largely with AI help;
-[How it fits together](https://github.com/uppertoe/vps-base-template/blob/main/design-docs/how-it-fits-together.md) describes the whole platform. An app made from Gas
+[How it fits together](https://github.com/backbar-dev/machine/blob/main/design-docs/how-it-fits-together.md) describes the whole platform. An app made from Gas
 belongs to the Backbar instance that runs it.
 
 Gas is a starting point for a small web app on Backbar: Go, htmx
 and Alpine, SQLite, sign-in through the platform's gateway, design docs, and
 the platform's checks already passing. The shared parts come from
-[vps-app-kit](https://github.com/uppertoe/vps-app-kit), which Renovate keeps
+[Circuit](https://github.com/backbar-dev/circuit), which Renovate keeps
 up to date.
 
 The template is meant to be safe to build on with an AI assistant. The kit
@@ -94,7 +94,7 @@ the browser check.
 
 ## Keeping the app up to date
 
-The shared parts of the app come from `vps-app-kit`, pinned to a version in
+The shared parts of the app come from `backbar-dev/circuit`, pinned to a version in
 `go.mod` and in `.github/workflows/ci.yml`. Renovate proposes each new
 version as a pull request. Patch releases merge on their own once CI passes;
 minor and major releases, and the CI workflow, wait for you to merge them.
