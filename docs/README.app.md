@@ -3,7 +3,7 @@
 Replace this paragraph with one sentence on what the app helps people do.
 
 The app was started from
-[Gas](https://github.com/backbar-dev/gas) and runs on
+[vps-app-template](https://github.com/uppertoe/vps-app-template) and runs on
 Backbar behind its sign-in service. The shared parts come
 from [Circuit](https://github.com/backbar-dev/circuit), which Renovate
 keeps up to date.
