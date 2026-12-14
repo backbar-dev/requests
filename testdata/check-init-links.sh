@@ -21,7 +21,7 @@ copy "$bad"
 if (cd "$bad" && scripts/init.sh --offline --yes --name rota --title "Rota" \
   --module github.com/example-owner/rota --time-zone Australia/Nowhere \
   --contact "Check Person" --contact-email check@example.org \
-  --organisation "Check Hospital" >"$work/bad.log" 2>&1); then
+  --organisation "Check Club" >"$work/bad.log" 2>&1); then
   fail "init.sh accepted the time zone Australia/Nowhere"
 fi
 grep -q 'time zone must be named' "$work/bad.log" || { cat "$work/bad.log" >&2; fail "init.sh refused the time zone without saying why"; }
@@ -31,7 +31,7 @@ rm -rf "$bad"; copy "$bad"
 if (cd "$bad" && scripts/init.sh --offline --yes --name rota --title "Rota" \
   --module github.com/example-owner/rota --time-zone UTC --pack plaid \
   --contact "Check Person" --contact-email check@example.org \
-  --organisation "Check Hospital" >"$work/bad.log" 2>&1); then
+  --organisation "Check Club" >"$work/bad.log" 2>&1); then
   fail "init.sh accepted the design plaid"
 fi
 grep -q 'design must be own' "$work/bad.log" || { cat "$work/bad.log" >&2; fail "init.sh refused the design without saying why"; }
@@ -42,7 +42,7 @@ copy "$app"
 (cd "$app" && TIME_ZONE=Australia/Melbourne scripts/init.sh --offline --yes --name rota --title "Rota" \
   --module github.com/example-owner/rota \
   --contact "Check Person" --contact-email check@example.org \
-  --organisation "Check Hospital" >"$work/init.log" 2>&1) \
+  --organisation "Check Club" >"$work/init.log" 2>&1) \
   || { tail -40 "$work/init.log" >&2; fail "init.sh failed"; }
 
 cd "$app"

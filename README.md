@@ -2,13 +2,13 @@
 
 vps-app-template is Gas, the component of Backbar that gives an author the
 starting point for an app. Backbar is a platform that lets small organisations run small, secure and inexpensive apps built largely with AI help;
-[How it fits together](https://github.com/uppertoe/vps-base-template/blob/main/design-docs/how-it-fits-together.md) describes the whole platform. An app made from Gas
+Machine’s `design-docs/how-it-fits-together.md` describes the whole platform. An app made from Gas
 belongs to the Backbar instance that runs it.
 
 Gas is a starting point for a small web app on Backbar: Go, htmx
 and Alpine, SQLite, sign-in through the platform's gateway, design docs, and
 the platform's checks already passing. The shared parts come from
-[vps-app-kit](https://github.com/uppertoe/vps-app-kit), which Renovate keeps
+Circuit, which Renovate keeps
 up to date.
 
 The template is meant to be safe to build on with an AI assistant. The kit
@@ -19,6 +19,8 @@ Before you start, read `docs/DECISIONS.md`. It sets out the seven decisions
 that decide who can reach the app and what happens to the information in
 it, with what each choice means, and the assistant goes through them with
 you.
+
+Read the [Backbar engineering handbook](https://github.com/backbar-dev/engineering) for the shared workflow. With [Induction](https://github.com/backbar-dev/cli) installed, run `backbar guide app` and `backbar guide engineering`.
 
 ## Starting an app
 
@@ -46,10 +48,10 @@ the browser check.
 
    You can also start without **Use this template**, such as on a computer
    that has Git but no GitHub account. Take a fresh copy of the template and
-   set it up offline:
+   set it up offline. Set `GAS_TEMPLATE_URL` to your Gas template URL first.
 
    ```sh
-   git clone --depth 1 https://github.com/uppertoe/vps-app-template.git myapp
+   git clone --depth 1 "$GAS_TEMPLATE_URL" myapp
    cd myapp
    scripts/init.sh --offline
    ```

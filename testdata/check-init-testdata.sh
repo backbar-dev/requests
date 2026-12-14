@@ -20,7 +20,7 @@ mkdir "$app"
 (cd "$app" && scripts/init.sh --offline --yes --name rota --title "Rota" \
   --module github.com/example-owner/rota --time-zone UTC \
   --contact "Check Person" --contact-email check@example.org \
-  --organisation "Check Hospital" >"$work/init.log" 2>&1) \
+  --organisation "Check Club" >"$work/init.log" 2>&1) \
   || { tail -40 "$work/init.log" >&2; fail "init.sh failed"; }
 
 cd "$app"
