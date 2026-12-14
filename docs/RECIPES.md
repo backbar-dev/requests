@@ -22,7 +22,7 @@ package web
 import (
 	"net/http"
 
-	"github.com/uppertoe/vps-app-kit/gateway"
+	"github.com/backbar-dev/circuit/gateway"
 )
 
 func (s *Server) rota(w http.ResponseWriter, r *http.Request) {
@@ -225,7 +225,7 @@ import (
 	"context"
 	"strings"
 
-	"github.com/uppertoe/vps-app-kit/ownership"
+	"github.com/backbar-dev/circuit/ownership"
 )
 
 // Draft is one person's draft.
@@ -305,7 +305,7 @@ package web
 import (
 	"net/http"
 
-	"github.com/uppertoe/vps-app-kit/ownership"
+	"github.com/backbar-dev/circuit/ownership"
 )
 
 func (s *Server) drafts(w http.ResponseWriter, r *http.Request) {
@@ -401,7 +401,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/uppertoe/vps-app-kit/testkit"
+	"github.com/backbar-dev/circuit/testkit"
 
 	"github.com/uppertoe/vps-app-template/internal/store"
 )
@@ -491,7 +491,7 @@ import (
 	"context"
 	"strings"
 
-	"github.com/uppertoe/vps-app-kit/ownership"
+	"github.com/backbar-dev/circuit/ownership"
 )
 
 // Article is one article, with whether its author has published it.
@@ -561,7 +561,7 @@ package web
 import (
 	"net/http"
 
-	"github.com/uppertoe/vps-app-kit/ownership"
+	"github.com/backbar-dev/circuit/ownership"
 )
 
 func (s *Server) articles(w http.ResponseWriter, r *http.Request) {
@@ -646,7 +646,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/uppertoe/vps-app-kit/testkit"
+	"github.com/backbar-dev/circuit/testkit"
 
 	"github.com/uppertoe/vps-app-template/internal/store"
 )
@@ -713,7 +713,7 @@ import (
 	"context"
 	"strings"
 
-	"github.com/uppertoe/vps-app-kit/ownership"
+	"github.com/backbar-dev/circuit/ownership"
 )
 
 // Suggestion is one suggestion. Nobody's name or address is kept with it.
@@ -776,7 +776,7 @@ import (
 	"net/http"
 	"time"
 
-	"github.com/uppertoe/vps-app-kit/secure"
+	"github.com/backbar-dev/circuit/secure"
 )
 
 // suggestLimit allows 100 suggestions an hour from one address.
@@ -848,7 +848,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/uppertoe/vps-app-kit/testkit"
+	"github.com/backbar-dev/circuit/testkit"
 
 	"github.com/uppertoe/vps-app-template/internal/store"
 )
@@ -940,7 +940,7 @@ import (
 	"context"
 	"strings"
 
-	"github.com/uppertoe/vps-app-kit/ownership"
+	"github.com/backbar-dev/circuit/ownership"
 )
 
 // Request is one request, with its comments.
@@ -1040,8 +1040,8 @@ package web
 import (
 	"net/http"
 
-	"github.com/uppertoe/vps-app-kit/gateway"
-	"github.com/uppertoe/vps-app-kit/ownership"
+	"github.com/backbar-dev/circuit/gateway"
+	"github.com/backbar-dev/circuit/ownership"
 )
 
 func (s *Server) request(w http.ResponseWriter, r *http.Request) {
@@ -1127,7 +1127,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/uppertoe/vps-app-kit/testkit"
+	"github.com/backbar-dev/circuit/testkit"
 
 	"github.com/uppertoe/vps-app-template/internal/store"
 )
@@ -1219,7 +1219,7 @@ import (
 	"context"
 	"strings"
 
-	"github.com/uppertoe/vps-app-kit/ownership"
+	"github.com/backbar-dev/circuit/ownership"
 )
 
 // Category is one entry in the list of categories.
@@ -1356,7 +1356,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/uppertoe/vps-app-kit/testkit"
+	"github.com/backbar-dev/circuit/testkit"
 
 	"github.com/uppertoe/vps-app-template/internal/store"
 )
@@ -1432,7 +1432,7 @@ import (
 	"context"
 	"strings"
 
-	"github.com/uppertoe/vps-app-kit/ownership"
+	"github.com/backbar-dev/circuit/ownership"
 )
 
 // Loan is one item lent to one member.
@@ -1503,7 +1503,7 @@ import (
 	"errors"
 	"net/http"
 
-	"github.com/uppertoe/vps-app-kit/ownership"
+	"github.com/backbar-dev/circuit/ownership"
 )
 
 func (s *Server) loans(w http.ResponseWriter, r *http.Request) {
@@ -1587,7 +1587,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/uppertoe/vps-app-kit/testkit"
+	"github.com/backbar-dev/circuit/testkit"
 
 	"github.com/uppertoe/vps-app-template/internal/store"
 )
@@ -1661,7 +1661,7 @@ import (
 	"errors"
 	"time"
 
-	"github.com/uppertoe/vps-app-kit/wallclock"
+	"github.com/backbar-dev/circuit/wallclock"
 )
 
 // localTime reads a date (YYYY-MM-DD) and a time (HH:MM) in the app's time
@@ -1694,7 +1694,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/uppertoe/vps-app-kit/wallclock"
+	"github.com/backbar-dev/circuit/wallclock"
 )
 
 func TestTimesAcrossTheChanges(t *testing.T) {
@@ -1814,9 +1814,9 @@ import (
 	"time"
 	"unicode/utf8"
 
-	"github.com/uppertoe/vps-app-kit/ownership"
-	"github.com/uppertoe/vps-app-kit/sqlitex"
-	"github.com/uppertoe/vps-app-kit/wallclock"
+	"github.com/backbar-dev/circuit/ownership"
+	"github.com/backbar-dev/circuit/sqlitex"
+	"github.com/backbar-dev/circuit/wallclock"
 )
 
 // Reservation is one booking of a room.
@@ -1942,7 +1942,7 @@ import (
 	"time"
 	"unicode/utf8"
 
-	"github.com/uppertoe/vps-app-kit/wallclock"
+	"github.com/backbar-dev/circuit/wallclock"
 
 	"github.com/uppertoe/vps-app-template/internal/store"
 )
@@ -2195,7 +2195,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/uppertoe/vps-app-kit/testkit"
+	"github.com/backbar-dev/circuit/testkit"
 
 	"github.com/uppertoe/vps-app-template/internal/store"
 )
@@ -2251,8 +2251,8 @@ import (
 	"sync"
 	"testing"
 
-	"github.com/uppertoe/vps-app-kit/gateway"
-	"github.com/uppertoe/vps-app-kit/sqlitex"
+	"github.com/backbar-dev/circuit/gateway"
+	"github.com/backbar-dev/circuit/sqlitex"
 
 	"github.com/uppertoe/vps-app-template/internal/config"
 	"github.com/uppertoe/vps-app-template/internal/store"
@@ -2417,9 +2417,9 @@ import (
 	"errors"
 	"testing"
 
-	"github.com/uppertoe/vps-app-kit/gateway"
-	"github.com/uppertoe/vps-app-kit/ownership"
-	"github.com/uppertoe/vps-app-kit/testkit"
+	"github.com/backbar-dev/circuit/gateway"
+	"github.com/backbar-dev/circuit/ownership"
+	"github.com/backbar-dev/circuit/testkit"
 )
 
 // A member cannot record a loan for anyone. The mutation run switches this
@@ -2598,7 +2598,7 @@ import (
 	"context"
 	netmail "net/mail"
 
-	"github.com/uppertoe/vps-app-kit/mail"
+	"github.com/backbar-dev/circuit/mail"
 )
 
 func (s *Server) tellCoordinator(ctx context.Context, to, link string) error {
@@ -2642,7 +2642,7 @@ import (
 	"fmt"
 	netmail "net/mail"
 
-	"github.com/uppertoe/vps-app-kit/mail"
+	"github.com/backbar-dev/circuit/mail"
 )
 
 // emailCoordinators sends one message to each member of the group, read
@@ -2702,7 +2702,7 @@ import (
 	"net/http"
 	"os"
 
-	"github.com/uppertoe/vps-app-kit/webhook"
+	"github.com/backbar-dev/circuit/webhook"
 )
 
 // newGitHubHook builds the verified handler. The secret is at least 32
@@ -2817,7 +2817,7 @@ import (
 	"context"
 	"strconv"
 
-	"github.com/uppertoe/vps-app-kit/jobs"
+	"github.com/backbar-dev/circuit/jobs"
 )
 
 // BookRoom saves a booking, from the bookings recipe above, and queues
@@ -2855,7 +2855,7 @@ package web
 import (
 	"context"
 
-	"github.com/uppertoe/vps-app-kit/jobs"
+	"github.com/backbar-dev/circuit/jobs"
 )
 
 // sendBookingEmail runs on the queue, not in a request. It may run twice
@@ -2903,7 +2903,7 @@ teams. Pass its ownership policy and the fixture identities to
 `testkit.ObserveQueries(t, policy, fixtureTeams, testkit.PlanOptions{}, run)`.
 Have `run` exercise the signed requests and finish their work before returning.
 Check the returned error, execution counts and plan findings for the app and
-each requested team. Circuit has a [worked team-file test](https://github.com/uppertoe/vps-app-kit/blob/v0.30.0/testkit/filesexample/observation_test.go).
+each requested team. Circuit has a [worked team-file test](https://github.com/backbar-dev/circuit/blob/v0.30.0/testkit/filesexample/observation_test.go).
 
 Declare teams in `app.yaml`, and name a team column on every table that
 holds a workspace's records:
@@ -3108,7 +3108,7 @@ workspace's records.
 
 The coordinator reaches them on a second listener that Caddy does not
 proxy. Build it in `main` in `cmd/server/main.go`, after `store.Open`, and
-pass it to `serve.RunWith`. Import `github.com/uppertoe/vps-app-kit/teams`
+pass it to `serve.RunWith`. Import `github.com/backbar-dev/circuit/teams`
 and call the handler `teamLifecycle`:
 
 ```go

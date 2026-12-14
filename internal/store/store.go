@@ -12,11 +12,11 @@ import (
 	"log/slog"
 	"time"
 
-	"github.com/uppertoe/vps-app-kit/jobs"
-	"github.com/uppertoe/vps-app-kit/lease"
-	"github.com/uppertoe/vps-app-kit/ownership"
-	"github.com/uppertoe/vps-app-kit/sqlitex"
-	"github.com/uppertoe/vps-app-kit/webhook"
+	"github.com/backbar-dev/circuit/jobs"
+	"github.com/backbar-dev/circuit/lease"
+	"github.com/backbar-dev/circuit/ownership"
+	"github.com/backbar-dev/circuit/sqlitex"
+	"github.com/backbar-dev/circuit/webhook"
 
 	app "github.com/uppertoe/vps-app-template"
 )

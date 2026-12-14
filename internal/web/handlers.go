@@ -4,7 +4,7 @@ import (
 	"errors"
 	"net/http"
 
-	"github.com/uppertoe/vps-app-kit/ownership"
+	"github.com/backbar-dev/circuit/ownership"
 
 	"github.com/uppertoe/vps-app-template/internal/store"
 )

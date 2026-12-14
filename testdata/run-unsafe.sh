@@ -21,8 +21,8 @@ work="$(mktemp -d)"
 trap 'rm -rf "$work"' EXIT
 
 if [[ -z "${KITLINT:-}" ]]; then
-  kit="$(cd "$root" && go list -m -f '{{.Version}}' github.com/uppertoe/vps-app-kit)"
-  GOBIN="$work/bin" go install "github.com/uppertoe/vps-app-kit/cmd/kitlint@$kit"
+  kit="$(cd "$root" && go list -m -f '{{.Version}}' github.com/backbar-dev/circuit)"
+  GOBIN="$work/bin" go install "github.com/backbar-dev/circuit/cmd/kitlint@$kit"
   KITLINT="$work/bin/kitlint"
 fi
 

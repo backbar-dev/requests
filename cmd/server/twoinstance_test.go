@@ -13,7 +13,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/uppertoe/vps-app-kit/sqlitex"
+	"github.com/backbar-dev/circuit/sqlitex"
 )
 
 // During a blue/green deploy the old and the new container run for a while

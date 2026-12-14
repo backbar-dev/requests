@@ -30,8 +30,8 @@ import (
 	"syscall"
 	"testing"
 
-	"github.com/uppertoe/vps-app-kit/gateway"
-	"github.com/uppertoe/vps-app-kit/testkit"
+	"github.com/backbar-dev/circuit/gateway"
+	"github.com/backbar-dev/circuit/testkit"
 
 	app "github.com/uppertoe/vps-app-template"
 )

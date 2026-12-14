@@ -39,9 +39,9 @@ import (
 	"strings"
 	"time"
 
-	"github.com/uppertoe/vps-app-kit/gateway"
-	"github.com/uppertoe/vps-app-kit/seed"
-	"github.com/uppertoe/vps-app-kit/sqlitex"
+	"github.com/backbar-dev/circuit/gateway"
+	"github.com/backbar-dev/circuit/seed"
+	"github.com/backbar-dev/circuit/sqlitex"
 
 	app "github.com/uppertoe/vps-app-template"
 	"github.com/uppertoe/vps-app-template/internal/store"

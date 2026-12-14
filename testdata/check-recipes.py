@@ -118,7 +118,7 @@ def main():
     srv = srv.replace("\treturn rt\n}", "\t" + "\n\t".join(route_lines) + "\n\n\treturn rt\n}")
     if "github *webhook.Endpoint" not in srv and any("s.github" in l for l in route_lines):
         srv = re.sub(r"(type Server struct \{.*?)\n\}", r"\1\n\tgithub *webhook.Endpoint\n}", srv, count=1, flags=re.S)
-        srv = srv.replace("import (\n", 'import (\n\t"github.com/uppertoe/vps-app-kit/webhook"\n', 1)
+        srv = srv.replace("import (\n", 'import (\n\t"github.com/backbar-dev/circuit/webhook"\n', 1)
         build = [b for b in go if b.lstrip().startswith("if d.Store != nil")][0]
         srv = srv.replace("\treturn s, nil\n}", build + "\treturn s, nil\n}", 1)
         srv = srv.replace("import (\n", 'import (\n\t"context"\n', 1)
@@ -157,7 +157,7 @@ def main():
         # The recipes' access matrix must catch a missing check on every
         # declared table. The run tests the app once per table, so the
         # self-test runs it weekly rather than on every push.
-        out = run(["go", "run", "github.com/uppertoe/vps-app-kit/cmd/kitmutate", "-pkg", "./internal/...", "-run", "^TestAccessMatrix$", "."], app, env)
+        out = run(["go", "run", "github.com/backbar-dev/circuit/cmd/kitmutate", "-pkg", "./internal/...", "-run", "^TestAccessMatrix$", "."], app, env)
         print(out, end="")
         if "caught   drafts" not in out:
             print("FAIL kitmutate did not report the drafts table as caught")

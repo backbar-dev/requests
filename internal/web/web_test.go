@@ -13,7 +13,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/uppertoe/vps-app-kit/gateway"
+	"github.com/backbar-dev/circuit/gateway"
 
 	"github.com/uppertoe/vps-app-template/internal/config"
 	"github.com/uppertoe/vps-app-template/internal/store"

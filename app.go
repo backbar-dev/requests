@@ -8,7 +8,7 @@ import (
 	"io/fs"
 	"path"
 
-	"github.com/uppertoe/vps-app-kit/manifest"
+	"github.com/backbar-dev/circuit/manifest"
 )
 
 //go:embed app.yaml

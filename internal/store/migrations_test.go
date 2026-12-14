@@ -3,7 +3,7 @@ package store
 import (
 	"testing"
 
-	"github.com/uppertoe/vps-app-kit/testkit"
+	"github.com/backbar-dev/circuit/testkit"
 )
 
 // TestMigrationsKeepData runs each migration against a database that

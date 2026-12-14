@@ -5,8 +5,8 @@ package web
 import (
 	"net/http"
 
-	"github.com/uppertoe/vps-app-kit/access"
-	"github.com/uppertoe/vps-app-kit/router"
+	"github.com/backbar-dev/circuit/access"
+	"github.com/backbar-dev/circuit/router"
 )
 
 // devRoutes adds /elements, which shows every element in app.css. Only a

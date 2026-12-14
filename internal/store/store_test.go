@@ -7,8 +7,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/uppertoe/vps-app-kit/gateway"
-	"github.com/uppertoe/vps-app-kit/ownership"
+	"github.com/backbar-dev/circuit/gateway"
+	"github.com/backbar-dev/circuit/ownership"
 )
 
 func open(t *testing.T) *Store {

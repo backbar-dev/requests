@@ -1,6 +1,6 @@
 .PHONY: run test lint ci perf estate estate-fit doctor seed pack generate check-generated build image image-access vendor-check standalone
 
-KIT := github.com/uppertoe/vps-app-kit
+KIT := github.com/backbar-dev/circuit
 # The kit's version from go.mod, so the checker matches the library.
 KIT_VERSION := $(shell go list -m -f '{{.Version}}' $(KIT))
 

@@ -12,7 +12,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/uppertoe/vps-app-kit/wallclock"
+	"github.com/backbar-dev/circuit/wallclock"
 )
 
 // Config is every setting the app reads.

@@ -11,7 +11,7 @@ COPY . .
 # kit's CI passes it; the build context has no .git to read it from.
 ARG RELEASE_ID=
 RUN CGO_ENABLED=0 go build -trimpath \
-    -ldflags="-s -w -X github.com/uppertoe/vps-app-kit/release.ID=${RELEASE_ID}" \
+    -ldflags="-s -w -X github.com/backbar-dev/circuit/release.ID=${RELEASE_ID}" \
     -o /out/app ./cmd/server
 # The data folder, owned by the nonroot uid, so an empty named volume
 # mounted there inherits the ownership.

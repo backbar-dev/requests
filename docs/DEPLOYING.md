@@ -140,7 +140,7 @@ the signer is the kit's shared CI workflow, so name it when verifying:
 
 ```
 gh attestation verify oci://ghcr.io/<owner>/<repo>:main --owner <owner> \
-  --signer-workflow uppertoe/vps-app-kit/.github/workflows/app-ci.yml
+  --signer-workflow backbar-dev/circuit/.github/workflows/app-ci.yml
 ```
 
 ### An app with sensitive information

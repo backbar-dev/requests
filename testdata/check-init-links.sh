@@ -58,9 +58,9 @@ $others"
 grep -q '^module github.com/example-owner/rota$' go.mod || fail "go.mod does not name the app's module path"
 grep -q '(https://github.com/uppertoe/vps-app-template)' README.md \
   || fail "the README's link to the template no longer names uppertoe/vps-app-template"
-grep -q '(https://github.com/uppertoe/vps-app-kit)' README.md \
-  || fail "the README's link to the kit no longer names uppertoe/vps-app-kit"
-grep -q 'uses: uppertoe/vps-app-kit/.github/workflows/app-ci.yml@' .github/workflows/ci.yml \
+grep -q '(https://github.com/backbar-dev/circuit)' README.md \
+  || fail "the README's link to the kit no longer names backbar-dev/circuit"
+grep -q 'uses: backbar-dev/circuit/.github/workflows/app-ci.yml@' .github/workflows/ci.yml \
   || fail "CI no longer calls the kit's workflow"
 left="$(grep -rn 'github\.com/uppertoe/vps-app-template' . --exclude-dir=.git \
   | grep -v 'https://github\.com/uppertoe/vps-app-template' || true)"
