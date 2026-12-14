@@ -1,0 +1,48 @@
+{{define "request-status"}}
+<span class="status request-status{{if eq . "resolved"}} status--success{{else if eq . "in_progress"}} status--warning{{end}}" data-request-status="{{.}}">
+  {{if eq . "resolved"}}{{template "icon-check"}}{{else if eq . "in_progress"}}{{template "icon-info"}}{{end}}{{label .}}
+</span>
+{{end}}
+
+{{define "conversation"}}
+<section class="conversation" id="conversation" aria-labelledby="conversation-heading">
+  {{if .Data.Notice}}<p class="message message--success" role="status">{{.Data.Notice}}</p>{{end}}
+  {{if .Data.Error}}<p class="message message--danger" id="thread-error" role="alert">{{.Data.Error}}</p>{{end}}
+  <h2 id="conversation-heading">Conversation</h2>
+  <article class="initial-message">
+    <h3>{{.Data.Request.AuthorName}}</h3>
+    <p class="hint"><time datetime="{{.Data.Request.Created.Format "2006-01-02T15:04:05Z07:00"}}">{{date .Data.Request.Created}}</time></p>
+    <p class="message-body">{{.Data.Request.Body}}</p>
+  </article>
+  {{if .Data.Timeline}}{{template "timeline" .Data.Timeline}}{{end}}
+  <form action="{{.Data.Action}}/comments" method="post" class="request-form reply-form stack"
+        hx-post="{{.Data.Action}}/comments" hx-target="#conversation" hx-swap="outerHTML" hx-disabled-elt="find button">
+    <div class="field">
+      <label for="comment">Comment</label>
+      <textarea id="comment" name="body" rows="4" maxlength="2000" required{{if .Data.Error}} aria-describedby="thread-error"{{end}}>{{.Data.Comment}}</textarea>
+    </div>
+    <div class="actions">
+      <button class="button button--primary" type="submit">Add comment</button>
+      <span class="htmx-indicator hint" role="status">Saving your comment…</span>
+    </div>
+  </form>
+</section>
+{{end}}
+
+{{define "timeline"}}
+<ol class="request-timeline">
+  {{range .}}
+  <li{{if .Status}} class="timeline-status"{{end}}>
+    <div class="timeline-entry">
+      {{if .Status}}
+      <p><strong>{{.Name}}</strong> changed the status to {{label .Status}}.</p>
+      {{else}}
+      <h3>{{.Name}}</h3>
+      {{end}}
+      <p class="hint"><time datetime="{{.When.Format "2006-01-02T15:04:05Z07:00"}}">{{date .When}}</time></p>
+      {{if .Body}}<p class="message-body">{{.Body}}</p>{{end}}
+    </div>
+  </li>
+  {{end}}
+</ol>
+{{end}}

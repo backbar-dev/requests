@@ -1,134 +1,110 @@
+//go:build kittest
+
 package web
 
 import (
-	"context"
-	"fmt"
-	"log/slog"
+	"database/sql"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
-	"os"
-	"path/filepath"
 	"strings"
 	"testing"
 
-	"github.com/uppertoe/vps-app-kit/sqlitex"
+	app "github.com/backbar-dev/requests"
+	"github.com/uppertoe/vps-app-kit/teamstore"
 	"github.com/uppertoe/vps-app-kit/testkit"
-
-	app "github.com/uppertoe/vps-app-template"
-	"github.com/uppertoe/vps-app-template/internal/config"
-	"github.com/uppertoe/vps-app-template/internal/store"
 )
 
-// matrixActions builds the request for each row of
-// design-docs/access-matrix.md, under the row's id. Add an entry in the same
-// change as the row; the test fails when either has no partner.
-var matrixActions = map[string]testkit.Action{
-	"note.list": testkit.List("notes", func() *http.Request {
-		return httptest.NewRequest(http.MethodGet, "/notes", nil)
-	}),
-	"note.add": testkit.Create("notes", func(marker string) *http.Request {
-		r := httptest.NewRequest(http.MethodPost, "/notes", strings.NewReader(url.Values{"body": {"Note " + marker}}.Encode()))
-		r.Header.Set("Content-Type", "application/x-www-form-urlencoded")
-		return r
-	}),
-	"note.count": testkit.List("notes", func() *http.Request {
-		return httptest.NewRequest(http.MethodGet, "/admin", nil)
-	}),
-}
-
-// matrixSeeds adds one record owned by owner to each table, with marker in
-// the text the app shows, and returns its key. Add an entry for each table
-// declared under records in app.yaml. owner holds, besides their own roles,
-// every role the table's rules name, so a seed through owner.Context passes
-// the same check as the page, even on a table only administrators change.
-var matrixSeeds = map[string]func(t *testing.T, st *store.Store, owner testkit.Identity, marker string) string{
-	"notes": func(t *testing.T, st *store.Store, owner testkit.Identity, marker string) string {
-		ctx := owner.Context(context.Background())
-		g, err := st.Records().Create(ctx, "notes")
-		if err != nil {
-			t.Fatal(err)
-		}
-		n, err := st.AddNote(ctx, g, "Note "+marker)
-		if err != nil {
-			t.Fatal(err)
-		}
-		return fmt.Sprint(n.ID)
-	},
-}
-
-// matrixChildSeeds adds one record to a child table (child_of in app.yaml)
-// under the parent record whose key is parentKey, added by owner, with
-// marker in the text the app shows, and returns its key. Add an entry for
-// each child table; see "Records that belong to another record" in
-// docs/RECIPES.md.
-var matrixChildSeeds = map[string]func(t *testing.T, st *store.Store, parentKey string, owner testkit.Identity, marker string) string{}
-
-// matrixStates puts a seeded record into a state, for a row whose action
-// names one with In, such as a request that has been resolved. Add an entry
-// for each table such a row acts on.
-var matrixStates = map[string]func(t *testing.T, st *store.Store, key string, owner testkit.Identity, state string){}
-
-// TestAccessMatrix checks the app against design-docs/access-matrix.md, as
-// the owner, another person, an administrator, a visitor who is not signed
-// in, a device on the organisation's network and a break-glass card.
-func TestAccessMatrix(t *testing.T) {
-	path := filepath.Join(t.TempDir(), "t.db")
-	// The counter makes the test fail on a list that runs a query for each
-	// record (N+1); see docs/PERFORMANCE.md.
-	queries := new(testkit.Queries)
-	st, err := store.OpenWith(context.Background(), path, queries.Wrap)
-	if err != nil {
-		t.Fatal(err)
-	}
-	t.Cleanup(func() { st.Close() })
-	db, err := sqlitex.Open(path)
-	if err != nil {
-		t.Fatal(err)
-	}
-	t.Cleanup(func() { db.Close() })
+func TestRequestsAccessMatrix(t *testing.T) {
+	s := newServer(t, nativeSite)
 	m, err := app.Manifest()
 	if err != nil {
 		t.Fatal(err)
 	}
-	// Every request carries the gateway's signed assertion, and the app
-	// runs in enforce, so testkit also checks that a missing, forged,
-	// misdirected or expired assertion is refused.
-	signer := testkit.SignedIdentity(t, m.Name)
-	srv, err := New(Deps{Config: config.Config{PublicURL: origin}, Store: st,
-		Log:  slog.New(slog.NewTextHandler(os.Stderr, &slog.HandlerOptions{Level: slog.LevelError})),
-		Site: Site{Name: m.Name, Title: "Starter app", Organisation: "Org", ContactEmail: "help@example.org", DataClass: "none"}})
-	if err != nil {
-		t.Fatal(err)
+	db, files := s.Store.MatrixStores()
+	o := testkit.Options{Manifest: m, Handler: s.Handler, DB: db, TeamStore: files, Origin: origin, Signer: s.signer}
+	o.Seed = func(t *testing.T, table string, who testkit.Identity, marker string) string {
+		key := teamstore.NewID()
+		err := files.Tx(who.Context(t.Context()), func(tx *sql.Tx) error {
+			switch table {
+			case "requests":
+				_, err := tx.Exec(`INSERT INTO requests(id,author_email,author_name,title,body,category,resource,created_at,updated_at) VALUES(?,?,?, ?,?,'maintenance','','2026-12-10T00:00:00.000000000Z','2026-12-10T00:00:00.000000000Z')`, key, who.Email, who.Email, marker, marker)
+				return err
+			default:
+				t.Fatalf("unknown matrix table %s", table)
+				return nil
+			}
+		})
+		if err != nil {
+			t.Fatal(err)
+		}
+		return key
 	}
-	testkit.Run(t, "../../design-docs/access-matrix.md", testkit.Options{
-		Handler:   srv.Handler(),
-		Origin:    origin,
-		Manifest:  m,
-		DB:        db,
-		Queries:   queries,
-		AdminRole: AdminRole,
-		Signer:    signer,
-		Seed: func(t *testing.T, table string, owner testkit.Identity, marker string) string {
-			seed, ok := matrixSeeds[table]
-			if !ok {
-				t.Fatalf("matrixSeeds has no entry for %s", table)
+	o.SeedUnder = func(t *testing.T, table, parent string, who testkit.Identity, marker string) string {
+		key := teamstore.NewID()
+		err := files.Tx(who.Context(t.Context()), func(tx *sql.Tx) error {
+			var err error
+			switch table {
+			case "comments":
+				_, err = tx.Exec("INSERT INTO comments(id,request_id,author_name,body,created_at) VALUES(?,?,?,?,'2026-12-10T00:00:00.000000000Z')", key, parent, who.Email, marker)
+			case "internal_notes":
+				_, err = tx.Exec("INSERT INTO internal_notes(id,request_id,author_name,body,created_at) VALUES(?,?,?,?,'2026-12-10T00:00:00.000000000Z')", key, parent, who.Email, marker)
+			case "status_changes":
+				_, err = tx.Exec("INSERT INTO status_changes(id,request_id,author_name,status,created_at) VALUES(?,?,?,'submitted','2026-12-10T00:00:00.000000000Z')", key, parent, marker)
+			default:
+				t.Fatalf("unknown child %s", table)
 			}
-			return seed(t, st, owner, marker)
-		},
-		SeedUnder: func(t *testing.T, table, parentKey string, owner testkit.Identity, marker string) string {
-			seed, ok := matrixChildSeeds[table]
-			if !ok {
-				t.Fatalf("matrixChildSeeds has no entry for %s", table)
-			}
-			return seed(t, st, parentKey, owner, marker)
-		},
-		State: func(t *testing.T, table, key string, owner testkit.Identity, state string) {
-			set, ok := matrixStates[table]
-			if !ok {
-				t.Fatalf("matrixStates has no entry for %s", table)
-			}
-			set(t, st, key, owner, state)
-		},
-	}, matrixActions)
+			return err
+		})
+		if err != nil {
+			t.Fatal(err)
+		}
+		return key
+	}
+	o.State = func(t *testing.T, table, key string, who testkit.Identity, state string) {
+		if table != "requests" {
+			t.Fatalf("unexpected state table %s", table)
+		}
+		if err := files.Tx(who.Context(t.Context()), func(tx *sql.Tx) error {
+			_, err := tx.Exec("UPDATE requests SET status=? WHERE id=?", state, key)
+			return err
+		}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	get := func(path string) func() *http.Request {
+		return func() *http.Request { return httptest.NewRequest("GET", origin+path, nil) }
+	}
+	record := func(prefix, suffix string) func(string) *http.Request {
+		return func(key string) *http.Request { return get(prefix + key + suffix)() }
+	}
+	post := func(path string, v url.Values) *http.Request {
+		r := httptest.NewRequest("POST", origin+path, strings.NewReader(v.Encode()))
+		r.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+		return r
+	}
+	testkit.Run(t, "../../design-docs/access-matrix.md", o, map[string]testkit.Action{
+		"request.list": testkit.List("requests", get("/requests")),
+		"request.read": testkit.OnRecord("requests", record("/requests/", "")),
+		"request.create": testkit.Create("requests", func(marker string) *http.Request {
+			return post("/requests", url.Values{"title": {marker}, "body": {marker}, "category": {"maintenance"}})
+		}),
+		"comment.create": testkit.CreateUnder("comments", func(key, marker string) *http.Request {
+			return post("/requests/"+key+"/comments", url.Values{"body": {marker}})
+		}),
+		"request.confirm": testkit.OnRecord("requests", func(key string) *http.Request { return post("/requests/"+key+"/confirm", nil) }).In("resolved"),
+		"request.triage": testkit.OnRecord("requests", func(key string) *http.Request {
+			return post("/admin/requests/"+key+"/triage", url.Values{"category": {"maintenance"}, "priority": {"normal"}, "assignee": {"worker@example.org"}})
+		}),
+		"request.progress": testkit.OnRecord("requests", func(key string) *http.Request {
+			return post("/requests/"+key+"/progress", url.Values{"status": {"in_progress"}})
+		}),
+		"request.inbox": testkit.List("requests", get("/admin")),
+		"note.read":     testkit.OnRecord("requests", record("/admin/requests/", "/notes")),
+		"note.create": testkit.CreateUnder("internal_notes", func(key, marker string) *http.Request {
+			return post("/admin/requests/"+key+"/notes", url.Values{"body": {marker}})
+		}),
+		"request.report": testkit.List("requests", get("/admin/report")),
+		"request.export": testkit.List("requests", get("/admin/report.csv")),
+	})
 }

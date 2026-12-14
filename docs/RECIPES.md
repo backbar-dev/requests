@@ -403,7 +403,7 @@ import (
 
 	"github.com/uppertoe/vps-app-kit/testkit"
 
-	"github.com/uppertoe/vps-app-template/internal/store"
+	"github.com/backbar-dev/requests/internal/store"
 )
 
 func init() {
@@ -648,7 +648,7 @@ import (
 
 	"github.com/uppertoe/vps-app-kit/testkit"
 
-	"github.com/uppertoe/vps-app-template/internal/store"
+	"github.com/backbar-dev/requests/internal/store"
 )
 
 func init() {
@@ -850,7 +850,7 @@ import (
 
 	"github.com/uppertoe/vps-app-kit/testkit"
 
-	"github.com/uppertoe/vps-app-template/internal/store"
+	"github.com/backbar-dev/requests/internal/store"
 )
 
 func init() {
@@ -1129,7 +1129,7 @@ import (
 
 	"github.com/uppertoe/vps-app-kit/testkit"
 
-	"github.com/uppertoe/vps-app-template/internal/store"
+	"github.com/backbar-dev/requests/internal/store"
 )
 
 func init() {
@@ -1358,7 +1358,7 @@ import (
 
 	"github.com/uppertoe/vps-app-kit/testkit"
 
-	"github.com/uppertoe/vps-app-template/internal/store"
+	"github.com/backbar-dev/requests/internal/store"
 )
 
 func init() {
@@ -1589,7 +1589,7 @@ import (
 
 	"github.com/uppertoe/vps-app-kit/testkit"
 
-	"github.com/uppertoe/vps-app-template/internal/store"
+	"github.com/backbar-dev/requests/internal/store"
 )
 
 func init() {
@@ -1944,7 +1944,7 @@ import (
 
 	"github.com/uppertoe/vps-app-kit/wallclock"
 
-	"github.com/uppertoe/vps-app-template/internal/store"
+	"github.com/backbar-dev/requests/internal/store"
 )
 
 type reservationsView struct {
@@ -2197,7 +2197,7 @@ import (
 
 	"github.com/uppertoe/vps-app-kit/testkit"
 
-	"github.com/uppertoe/vps-app-template/internal/store"
+	"github.com/backbar-dev/requests/internal/store"
 )
 
 func init() {
@@ -2254,8 +2254,8 @@ import (
 	"github.com/uppertoe/vps-app-kit/gateway"
 	"github.com/uppertoe/vps-app-kit/sqlitex"
 
-	"github.com/uppertoe/vps-app-template/internal/config"
-	"github.com/uppertoe/vps-app-template/internal/store"
+	"github.com/backbar-dev/requests/internal/config"
+	"github.com/backbar-dev/requests/internal/store"
 )
 
 // twoCopies starts two copies of the app on one database file, and returns
@@ -2272,7 +2272,7 @@ func twoCopies(t *testing.T) ([]http.Handler, string) {
 		t.Cleanup(func() { st.Close() })
 		srv, err := New(Deps{Config: config.Config{PublicURL: origin}, Store: st,
 			Log:  slog.New(slog.NewTextHandler(os.Stderr, &slog.HandlerOptions{Level: slog.LevelError})),
-			Site: Site{Title: "Starter app", Organisation: "Org", ContactEmail: "help@example.org", DataClass: "none"}})
+			Site: Site{Title: "Requests", Organisation: "Org", ContactEmail: "help@example.org", DataClass: "none"}})
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -2448,32 +2448,32 @@ platform creates, and mounts it read-only:
 
 ```yaml
     volumes:
-      - starterapp_data:/data
+      - requests_data:/data
       # The host's files, read-only. The server repo creates the volume.
       - evidence:/evidence:ro
 
 volumes:
-  starterapp_data:
+  requests_data:
   evidence:
-    name: starterapp-evidence
+    name: requests-evidence
     external: true
 ```
 
 `external: true` means Docker never creates the volume for the app, so a
 deploy fails until the platform owner has created it, rather than starting
 the app on an empty folder. In the server repo, the app's
-`apps/starterapp/deploy.sh` hook, which every deploy runs as root, creates
+`apps/requests/deploy.sh` hook, which every deploy runs as root, creates
 the volume once, bound to the one folder the host writes:
 
 ```bash
 #!/usr/bin/env bash
-# Release hook for starterapp: the volume holding the host's files, which
+# Release hook for requests: the volume holding the host's files, which
 # the app mounts read-only. Idempotent.
 set -euo pipefail
-install -d -m 0755 /var/lib/vps-evidence/starterapp
-docker volume inspect starterapp-evidence >/dev/null 2>&1 ||
+install -d -m 0755 /var/lib/vps-evidence/requests
+docker volume inspect requests-evidence >/dev/null 2>&1 ||
   docker volume create --driver local --opt type=none --opt o=bind \
-    --opt device=/var/lib/vps-evidence/starterapp starterapp-evidence >/dev/null
+    --opt device=/var/lib/vps-evidence/requests requests-evidence >/dev/null
 ```
 
 Whatever writes the files on the host writes them into that folder and
@@ -2564,7 +2564,7 @@ func (s *Server) interactions(ctx context.Context, names []string) ([]interactio
 ```
 
 An API key goes in the server's `.env`, never in code: add
-`EXAMPLE_API_KEY=CHANGE_ME` to `deploy/apps/starterapp/.env.example`, read
+`EXAMPLE_API_KEY=CHANGE_ME` to `deploy/apps/requests/.env.example`, read
 it in `internal/config/config.go`, and send it as a header on the request.
 Run `make generate` to update the connections page in the design docs.
 
@@ -2628,7 +2628,7 @@ moment it needs them. List the group in `app.yaml`:
 
 ```yaml
 members:
-  - starterapp_coordinators
+  - requests_coordinators
 ```
 
 Then read the members through `s.members` and send each person their own
@@ -2648,7 +2648,7 @@ import (
 // emailCoordinators sends one message to each member of the group, read
 // from the sign-in service at the moment of sending.
 func (s *Server) emailCoordinators(ctx context.Context, subject, text string) error {
-	addrs, err := s.members.Members(ctx, "starterapp_coordinators")
+	addrs, err := s.members.Members(ctx, "requests_coordinators")
 	if err != nil {
 		return fmt.Errorf("reading the coordinators: %w", err)
 	}
@@ -2894,17 +2894,6 @@ tables that hold each workspace's records. For a separate SQLite file per
 team, set `storage: files` under `teams:` and start the app through
 `ownership.NewWithStore`. Follow [Where each team's records live](https://github.com/uppertoe/vps-app-kit#where-each-teams-records-live).
 
-The starter's `OpenWith` wrapper records queries in its single row store.
-When switching to `storage: files`, have the app's ordinary store opener open
-the shared database once with `sqlitex.Open` and pass it to
-`ownership.NewWithStore`. Move the plan instrumentation into a test built with
-`-tags kittest`. Open an isolated store through that opener and seed the fixture
-teams. Pass its ownership policy and the fixture identities to
-`testkit.ObserveQueries(t, policy, fixtureTeams, testkit.PlanOptions{}, run)`.
-Have `run` exercise the signed requests and finish their work before returning.
-Check the returned error, execution counts and plan findings for the app and
-each requested team. Circuit has a [worked team-file test](https://github.com/uppertoe/vps-app-kit/blob/v0.30.0/testkit/filesexample/observation_test.go).
-
 Declare teams in `app.yaml`, and name a team column on every table that
 holds a workspace's records:
 
@@ -3048,7 +3037,7 @@ signed and name a workspace. Change these in the same commit:
   reading the manifest first. `SignedIdentity` sets the settings that
   `ownership.New`, inside `store.Open`, checks.
 - `internal/web/web_test.go`: in `newServer`, call
-  `testkit.SignedIdentity(t, "starterapp")` before `store.Open`, give the
+  `testkit.SignedIdentity(t, "requests")` before `store.Open`, give the
   site a `Name`, and sign every signed-in request:
 
   ```go

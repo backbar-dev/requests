@@ -11,6 +11,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/backbar-dev/requests/internal/store"
 	"github.com/uppertoe/vps-app-kit/gateway"
 	"github.com/uppertoe/vps-app-kit/secure"
 )
@@ -23,10 +24,14 @@ type pages struct {
 
 func parsePages(s *Server) (*pages, error) {
 	funcs := template.FuncMap{
-		"asset": s.static.URL,
-		"brand": s.brand.URL,
-		"date":  func(t time.Time) string { return t.In(s.zone).Format("2 January 2006, 3:04 pm") },
-		"pct":   func(n float64) string { return percent(n, s.site.Units) },
+		"asset":      s.static.URL,
+		"brand":      s.brand.URL,
+		"date":       func(t time.Time) string { return t.In(s.zone).Format("2 January 2006, 3:04 pm") },
+		"label":      label,
+		"categories": func() []string { return store.Categories },
+		"priorities": func() []string { return store.Priorities },
+		"resources":  func() []string { return store.Resources },
+		"pct":        func(n float64) string { return percent(n, s.site.Units) },
 	}
 	all, err := fs.Glob(embedded, "templates/*.html")
 	if err != nil {
@@ -64,6 +69,9 @@ type view struct {
 	Identity gateway.Identity
 	SignedIn bool
 	Nonce    string
+	FrameTag any
+	BuiltURL string
+	Role     string
 	// Path is the request's path, so the menu can mark the current page.
 	Path  string
 	Title string
@@ -72,7 +80,13 @@ type view struct {
 
 func (s *Server) newView(r *http.Request, title string, data any) view {
 	id, ok := gateway.From(r.Context())
-	return view{Site: s.site, Identity: id, SignedIn: ok, Nonce: secure.Nonce(r.Context()), Path: r.URL.Path, Title: title, Data: data}
+	role := "Member"
+	if id.HasRole(AdminRole) {
+		role = "Administrator"
+	} else if id.HasRole(VolunteerRole) {
+		role = "Volunteer"
+	}
+	return view{Site: s.site, Identity: id, SignedIn: ok && id.Email != "", FrameTag: s.frame.Tag(r.Context()), BuiltURL: s.frame.BuiltURL(), Role: role, Nonce: secure.Nonce(r.Context()), Path: r.URL.Path, Title: title, Data: data}
 }
 
 // render writes a whole page through layout.html.
@@ -95,10 +109,6 @@ func (s *Server) render(w http.ResponseWriter, r *http.Request, status int, page
 // renderPartial writes one partial, for an htmx response. A refused form
 // answers 422: htmx (configured in layout.html) still shows the partial, with
 // its error, but reports the request as failed, so the form keeps its text.
-// The starter's notes are its only caller; an app that removes them keeps it
-// for its own htmx responses (docs/CONVENTIONS.md).
-//
-//lint:ignore U1000 kept for htmx responses after the starter's notes are removed
 func (s *Server) renderPartial(w http.ResponseWriter, r *http.Request, status int, name string, data any) {
 	var buf bytes.Buffer
 	if err := s.pages.byName["_partials"].ExecuteTemplate(&buf, name, s.newView(r, "", data)); err != nil {
@@ -124,7 +134,7 @@ func (s *Server) fail(w http.ResponseWriter, r *http.Request, err error) {
 func (s *Server) notFound(w http.ResponseWriter, r *http.Request) {
 	v := deniedView{
 		Heading: "This page could not be found",
-		Body:    "If you followed a link, the record it pointed to may have been removed. You can return to the home page.",
+		Body:    "This request may be unavailable or you may not have permission to open it.",
 	}
 	s.render(w, r, http.StatusNotFound, "error.html", v.Heading, v)
 }

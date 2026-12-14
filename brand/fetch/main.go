@@ -17,7 +17,7 @@ import (
 	"path/filepath"
 	"strings"
 
-	"github.com/uppertoe/vps-app-template/brand"
+	"github.com/backbar-dev/requests/brand"
 	brands "github.com/uppertoe/vps-site-brands"
 	"github.com/uppertoe/vps-site-brands/contract"
 	"gopkg.in/yaml.v3"

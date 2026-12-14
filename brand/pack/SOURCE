@@ -1,0 +1,10 @@
+# Copied by make pack from the release below. Do not edit: run make pack.
+module github.com/uppertoe/vps-site-brands
+version v0.3.0
+pack sailcloth
+sum h1:VN1vU/rabcZQ9Klxzvw9cUqZArOsQMY3+ivRbe6+EIU=
+file brand.css 3e1f78d3b81d5d879b8ef0e9e367be951d930e8a052ad4df37c00965f48d5ebf
+file brand.yaml 17d4daec087b854f1a5cdb38a8ee51252cd9c1ca72a4e7c752bdaf8468c9946d
+file icon.svg 915641e741188f995eeded6b83c8087df08e6e9670037a2e9ffd0a0b8da69d81
+file logo-on-band.svg ceac909b26ed5b62e8d83b4ebc37466e4201e13602bb8ed2e3871ac88cbf1f88
+file logo.svg 9459a036c870b5301f48c52f8d39bcbd67a1613582bb1847d050a9d3acb27b8e

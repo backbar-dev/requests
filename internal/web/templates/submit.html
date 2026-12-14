@@ -1,0 +1,38 @@
+{{define "content"}}
+<p class="breadcrumbs"><a href="/requests">Requests</a></p>
+<div class="page-head">
+  <div>
+    <h1>Send a request</h1>
+    <p class="lede">Tell the club what needs attention.</p>
+  </div>
+</div>
+{{with .Data.Notice}}<p class="message message--success" role="status">{{.}}</p>{{end}}
+<form action="/requests" method="post" class="request-form stack">
+  {{with .Data.Error}}<div class="message message--danger" role="alert" id="submission-error"><p>{{.}}</p></div>{{end}}
+  <div class="field">
+    <label for="category">Category</label>
+    <select id="category" name="category">
+      {{range categories}}<option value="{{.}}"{{if eq $.Data.Category .}} selected{{end}}>{{label .}}</option>{{end}}
+    </select>
+  </div>
+  <div class="field">
+    <label for="resource">Club resource</label>
+    <select id="resource" name="resource">
+      {{range resources}}<option value="{{.}}"{{if eq $.Data.Resource .}} selected{{end}}>{{label .}}</option>{{end}}
+    </select>
+  </div>
+  <div class="field">
+    <label for="subject">Request title</label>
+    <input id="subject" name="title" required maxlength="120" value="{{.Data.Title}}"{{if .Data.Error}} aria-describedby="submission-error"{{end}}>
+  </div>
+  <div class="field">
+    <label for="description">Description</label>
+    <textarea id="description" name="body" required maxlength="4000" rows="6" aria-describedby="description-hint">{{.Data.Body}}</textarea>
+    <p id="description-hint" class="hint">Use invented details in this demonstration. Keep personal and sensitive information out of the request.</p>
+  </div>
+  <div class="actions">
+    <button class="button button--primary" type="submit">Send the request {{template "icon-arrow"}}</button>
+    <a class="button button--quiet" href="/requests">Cancel</a>
+  </div>
+</form>
+{{end}}

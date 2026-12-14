@@ -1,5 +1,4 @@
-# The owner approves changes to the app's declared data class, its
-# connections and its compliance record.
+# The owner reviews the declared data class, connections and compliance.
 /app.yaml      @uppertoe
 /compliance/   @uppertoe
 /.github/      @uppertoe

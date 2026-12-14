@@ -1,195 +1,139 @@
+//go:build kittest
+
 package web
 
 import (
-	"context"
+	"database/sql"
 	"encoding/json"
-	"errors"
-	"io"
-	"log/slog"
+	"fmt"
 	"net/http"
-	"net/http/httptest"
+	"net/url"
 	"os"
-	"path/filepath"
 	"strings"
 	"testing"
-	"time"
 
-	"github.com/uppertoe/vps-app-kit/seed"
-	"github.com/uppertoe/vps-app-kit/sqlitex"
+	"github.com/uppertoe/vps-app-kit/events"
+	"github.com/uppertoe/vps-app-kit/teamstore"
 	"github.com/uppertoe/vps-app-kit/testkit"
-
-	app "github.com/uppertoe/vps-app-template"
-	"github.com/uppertoe/vps-app-template/internal/config"
-	"github.com/uppertoe/vps-app-template/internal/store"
 )
 
-// planNotes is the size of the dataset the query plans are read on.
-const planNotes = 10000
-
-// planTeam is the team the seeded data and the administrator are
-// in, for an app that declares tenancy.
-const planTeam = testkit.TeamA
-
-// seedPlanData fills the database with the seeded data. When the app
-// removes the starter's notes, this is the function it changes: it writes
-// the app's own growing tables, in planTeam when the app declares
-// teams, as cmd/seed does.
-// errStarterNotesGone is seedPlanData's answer when app.yaml no longer
-// declares the starter's notes, which it seeds: the app replaces it.
-var errStarterNotesGone = errors.New("app.yaml declares no notes table, but seedPlanData still seeds the starter's notes; rewrite seedPlanData to seed the app's own tables, and TestQueryPlans then checks the app's pages (docs/RECIPES.md, \"Removing the starter's notes\")")
-
-func seedPlanData(ctx context.Context, path string, plan seed.Plan) error {
-	m, err := app.Manifest()
-	if err != nil {
-		return err
-	}
-	cols := []string{"body", "created_at"}
-	// A notes table kept apart for each team holds its rows in
-	// planTeam, where the administrator works.
-	rec, ok := m.RecordFor("notes")
-	if !ok {
-		return errStarterNotesGone
-	}
-	if rec.Team != "" {
-		cols = append(cols, rec.Team)
-	}
-	db, err := sqlitex.Open(path)
-	if err != nil {
-		return err
-	}
-	err = seed.Bulk(ctx, db, plan, "notes", cols, func(i int) []any {
-		row := []any{plan.Text(i, 12), plan.Time(i).UTC().Format(time.RFC3339Nano)}
-		if rec.Team != "" {
-			row = append(row, planTeam)
-		}
-		return row
-	})
-	return errors.Join(err, db.Close())
-}
-
-// TestQueryPlans reads SQLite's plan for every query the app's pages run,
-// on 10,000 seeded notes, and fails on a page that reads every row of a
-// growing table (docs/PERFORMANCE.md, "Query plans"). It writes the
-// findings, declared scans included, to perf/out/query-plans.json. It takes
-// a few seconds, so it runs with PERF_HARNESS=1, as make ci and CI set.
+// TestQueryPlans measures signed requests on two real team files. Each
+// submission also enqueues a notice on the app database. No worker is started.
 func TestQueryPlans(t *testing.T) {
 	if os.Getenv("PERF_HARNESS") != "1" {
-		t.Skip("set PERF_HARNESS=1 to run the query-plan check on 10,000 seeded notes")
+		t.Skip("set PERF_HARNESS=1 to observe Requests' signed journeys")
 	}
-	ctx := context.Background()
-	path := filepath.Join(t.TempDir(), "plans.db")
-	m, err := app.Manifest()
-	if err != nil {
-		t.Fatal(err)
+	s := newServer(t, nativeSite, withNoticeboard(t))
+	db, files := s.Store.MatrixStores()
+	teams := []testkit.Identity{
+		{Team: testkit.TeamA, Email: "member@example.invalid", Roles: []string{"user"}},
+		{Team: testkit.TeamB, Email: "member@example.invalid", Roles: []string{"user"}},
 	}
-	// Before the store opens: SignedIdentity sets the settings that the
-	// store of an app that declares teams needs.
-	signer := testkit.SignedIdentity(t, m.Name)
-
-	// The schema, through the store, then the seeded data in bulk.
-	st0, err := store.Open(ctx, path)
-	if err != nil {
-		t.Fatal(err)
-	}
-	st0.Close()
-	plan := seed.DefaultPlan(planNotes)
-	if err := seedPlanData(ctx, path, plan); errors.Is(err, errStarterNotesGone) {
-		t.Skip(err)
-	} else if err != nil {
-		t.Fatal(err)
+	sizes := []int{1000, 7}
+	for i, member := range teams {
+		seedRequestPlans(t, files, member, sizes[i])
 	}
 
-	plans := new(testkit.Plans)
-	st, err := store.OpenWith(ctx, path, plans.Wrap)
-	if err != nil {
-		t.Fatal(err)
-	}
-	t.Cleanup(func() { st.Close() })
-	srv, err := New(Deps{Config: config.Config{PublicURL: origin}, Store: st,
-		Log:  slog.New(slog.NewTextHandler(io.Discard, nil)),
-		Site: Site{Name: m.Name, Title: "Starter app", Organisation: "Org", ContactEmail: "help@example.org", DataClass: "none"}})
-	if err != nil {
-		t.Fatal(err)
-	}
-	plans.Reset()
-
-	// Every page a signed-in administrator can open, as the first and
-	// busiest of the seeded people.
-	who := testkit.Identity{Email: plan.Owner(0), Roles: []string{"user", AdminRole}}
-	if m.Teams != nil {
-		who.Team = planTeam
-	}
-	h := srv.Handler()
-	for _, rt := range srv.Routes().Routes() {
-		// "/{$}" is the exact path "/"; a path ending "/" is a whole
-		// subtree, such as static files, and a path with another "{" needs
-		// a record's id.
-		path := strings.TrimSuffix(rt.Path, "{$}")
-		if (rt.Method != "" && rt.Method != http.MethodGet) || strings.Contains(path, "{") || (strings.HasSuffix(rt.Path, "/") && rt.Path != "/") {
-			continue
+	report, err := testkit.ObserveQueries(t, s.Store.Records(), teams, testkit.PlanOptions{}, func() {
+		for _, member := range teams {
+			runRequestPlanJourney(t, s, member)
 		}
-		if !rt.Level.Anonymous() && !rt.Level.Allows(who.Gateway()) {
-			continue
-		}
-		r := httptest.NewRequest(http.MethodGet, origin+path, nil)
-		who.Sign(r)
-		signer.Sign(r)
-		w := httptest.NewRecorder()
-		h.ServeHTTP(w, r)
-		if w.Code != http.StatusOK {
-			t.Errorf("GET %s answered %d", rt.Path, w.Code)
-		}
-	}
-	if plans.Statements() == 0 {
-		t.Fatal("the pages ran no queries, so there is no plan to check")
-	}
-
-	sqlDB, err := sqlitex.Open(path)
+	})
 	if err != nil {
 		t.Fatal(err)
 	}
-	defer sqlDB.Close()
-	findings, err := testkit.CheckPlans(ctx, sqlDB, plans, testkit.PlanOptions{})
-	if err != nil {
-		t.Fatal(err)
-	}
-	type row struct {
-		Level  string `json:"level"`
-		Table  string `json:"table"`
-		Rows   int64  `json:"rows"`
-		SQL    string `json:"sql"`
-		Detail string `json:"detail"`
-		Reason string `json:"reason"`
-	}
-	report := struct {
-		Schema   string `json:"schema"`
-		Dataset  any    `json:"dataset"`
-		Findings []row  `json:"findings"`
-	}{Schema: "backbar.query-plans/1", Dataset: map[string]any{"name": "10k", "size": planNotes, "seed": plan.Seed}, Findings: []row{}}
-	for _, f := range findings {
-		var n int64
-		if err := sqlDB.QueryRowContext(ctx, `SELECT count(*) FROM "`+f.Table+`"`).Scan(&n); err != nil {
+	// Check actual queue commits after capture. An ignored enqueue error in
+	// the best-effort noticeboard path must not count as successful coverage.
+	for i, member := range teams {
+		var queued int
+		if err := db.QueryRowContext(t.Context(), "SELECT count(*) FROM kit_jobs WHERE kind=? AND tenant=? AND state='queued'", events.JobKind, member.Team).Scan(&queued); err != nil || queued != 1 {
+			t.Fatalf("fixture %d queued %d notices, want 1: %v", i+1, queued, err)
+		}
+		ctx := member.Context(t.Context())
+		if err := files.Read(ctx, func(r teamstore.Reader) error {
+			var requests, comments, notes, changes int
+			if err := r.QueryRowContext(ctx, "SELECT (SELECT count(*) FROM requests), (SELECT count(*) FROM comments), (SELECT count(*) FROM internal_notes), (SELECT count(*) FROM status_changes)").Scan(&requests, &comments, &notes, &changes); err != nil {
+				return err
+			}
+			n := sizes[i]
+			if requests != n+1 || comments != n || notes != n || changes != n {
+				t.Errorf("fixture %d counts: requests=%d comments=%d notes=%d status changes=%d", i+1, requests, comments, notes, changes)
+			}
+			return nil
+		}); err != nil {
 			t.Fatal(err)
 		}
-		report.Findings = append(report.Findings, row{f.Level, f.Table, n, f.SQL, f.Detail, f.Reason})
-		switch f.Level {
-		case "fail":
-			t.Errorf("query plan: %s (%s)", f.Reason, f.SQL)
-		case "declared":
-			t.Logf("query plan: %s (%s)", f.Reason, f.SQL)
-		default:
-			t.Logf("query plan: %s: %s (%s)", f.Level, f.Reason, f.SQL)
+	}
+	if len(report.Teams) != 2 {
+		t.Fatalf("observed %d team files, want 2", len(report.Teams))
+	}
+	if report.Teams[0].Executions != report.Teams[1].Executions {
+		t.Errorf("query count changed with fixture size: %d vs %d", report.Teams[0].Executions, report.Teams[1].Executions)
+	}
+	for i, scope := range append([]testkit.QueryScopeReport{report.App}, report.Teams...) {
+		if scope.Executions == 0 || scope.Distinct == 0 {
+			t.Errorf("scope %d had no observed statements", i)
+		}
+		for _, f := range scope.Findings {
+			if f.Level == "fail" {
+				t.Errorf("scope %d statement %d failed plan classification", i, f.Statement)
+			}
 		}
 	}
-	out := filepath.Join("..", "..", "perf", "out", "query-plans.json")
-	if err := os.MkdirAll(filepath.Dir(out), 0o755); err != nil {
-		t.Fatal(err)
-	}
-	b, err := json.MarshalIndent(report, "", "  ")
+	encoded, err := json.Marshal(report)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if err := os.WriteFile(out, append(b, '\n'), 0o644); err != nil {
+	t.Logf("signed journey query counts and plan ordinals (app, large team, small team): %s", encoded)
+}
+
+const planVolunteer = "volunteer@example.invalid"
+
+func seedRequestPlans(t *testing.T, files *teamstore.Store, member testkit.Identity, n int) {
+	t.Helper()
+	ctx := member.Context(t.Context())
+	if err := files.Ensure(ctx); err != nil {
 		t.Fatal(err)
 	}
+	err := files.Tx(ctx, func(tx *sql.Tx) error {
+		const stamp = "2001-01-01T00:00:00.000000000Z"
+		for i := 1; i <= n; i++ {
+			key := fmt.Sprintf("%026d", i)
+			if _, err := tx.ExecContext(ctx, "INSERT INTO requests(id,author_email,author_name,title,body,category,resource,created_at,updated_at) VALUES(?,?,?,'Plan fixture request','Synthetic description','maintenance','ramp',?,?)", key, member.Email, "Member", stamp, stamp); err != nil {
+				return err
+			}
+		}
+		for _, statement := range []string{
+			"INSERT INTO assignments(request_id,assignee_email) SELECT id,? FROM requests",
+			"INSERT INTO comments(id,request_id,author_name,body,created_at) SELECT id,id,?,'Synthetic comment',created_at FROM requests",
+			"INSERT INTO internal_notes(id,request_id,author_name,body,created_at) SELECT id,id,?,'Synthetic internal note',created_at FROM requests",
+			"INSERT INTO status_changes(id,request_id,author_name,status,created_at) SELECT id,id,?,status,created_at FROM requests",
+		} {
+			if _, err := tx.ExecContext(ctx, statement, planVolunteer); err != nil {
+				return err
+			}
+		}
+		return nil
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+}
+
+func runRequestPlanJourney(t *testing.T, s *testServer, member testkit.Identity) {
+	t.Helper()
+	volunteer := testkit.Identity{Team: member.Team, Email: planVolunteer, Roles: []string{"user", "volunteer"}}
+	admin := testkit.Identity{Team: member.Team, Email: "admin@example.invalid", Roles: []string{"user", "admin"}}
+	assigned := "/requests/" + fmt.Sprintf("%026d", 1)
+	data := url.Values{"title": {"New plan request"}, "body": {"Private submission"}, "category": {"maintenance"}, "resource": {"ramp"}}
+	w := s.request(member, http.MethodPost, "/requests", data, nil)
+	assertResponse(t, w, 303, "")
+	path, _, _ := strings.Cut(w.Header().Get("Location"), "?")
+	assertResponse(t, s.request(member, http.MethodGet, "/requests", nil, nil), 200, "New plan request")
+	assertResponse(t, s.request(member, http.MethodGet, path, nil, nil), 200, "Private submission")
+	w = s.request(volunteer, http.MethodGet, "/requests", nil, nil)
+	assertResponse(t, w, 200, "Plan fixture request")
+	assertResponse(t, s.request(volunteer, http.MethodGet, assigned, nil, nil), 200, "Synthetic comment")
+	assertResponse(t, s.request(admin, http.MethodGet, "/admin/report", nil, nil), 200, "New plan request")
+	assertResponse(t, s.request(admin, http.MethodGet, "/admin"+assigned+"/notes", nil, nil), 200, "Synthetic internal note")
 }

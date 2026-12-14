@@ -4,18 +4,18 @@
 # is generated from this file (make generate).
 
 # The folder and service name under apps/ in the server repo.
-name: starterapp
+name: requests
 # The app's name as people see it.
-title: Starter app
+title: Requests
 # The site is served at <subdomain>.<the server's domain>.
-subdomain: starter
+subdomain: requests
 port: 8080
 
 # The most sensitive information the app holds: none, personal or health
 # (sensitive information such as health records). A health app shows a
 # warning banner on every page until the file named in health_attestation
 # exists; see compliance/README.md.
-data_class: none
+data_class: personal
 health_attestation: compliance/health-attestation.md
 
 # Outside HTTPS services. Each needs a host, what it is for, and what
@@ -27,11 +27,16 @@ health_attestation: compliance/health-attestation.md
 #     data: The note's text
 outbound: []
 
-# Uncomment when the app sends email through SES.
-# email:
-#   smtp_host: email-smtp.ap-southeast-2.amazonaws.com
-#   purpose: Tells staff when a note is added
-#   data: The note's title and a link to it
+# Captured status mail is pending Circuit's file-aware queue and capture
+# declaration support. No email destination is declared or enabled.
+events: [request.submitted, request.resolved]
+resources:
+  dinghy: a dinghy
+  keelboat: the keelboat
+  rescue_boat: a rescue boat
+  clubroom: the clubroom
+  boat_shed: the boat shed
+  ramp: the ramp
 
 # Services that send the app signed deliveries (see the kit's webhook package).
 webhooks: []
@@ -43,26 +48,41 @@ roles:
   - name: admin
     label: Administrator
 
-# Every table that holds records people add, with who may read and who may
-# change them. The kit's ownership package enforces each rule, and
-# design-docs/records.md is generated from this list (make generate). A rule
-# is one of:
-#
-#   private         only the person who added the record
-#   managed:<role>  that person, and everyone who holds the role
-#   role:<role>     everyone who holds the role, on every record
-#   public          everyone who may open the page, with a reason
-#
-# owner names the column that holds the address of the person who added the
-# record; it may be left out only when neither rule is private or managed.
-# Agree each rule with the author, and keep design-docs/access-matrix.md and
-# its test in step (see docs/RECIPES.md).
+  - name: volunteer
+    label: Volunteer
+
+teams:
+  label: Workspace
+  storage: files
+
 records:
-  - table: notes
-    label: Shared notes
-    read: public
-    change: public
-    reason: The starter's notes are shared with everyone who can sign in, and do not record who wrote them
+  # provisional: members read their own requests and administrators review requests within the workspace. Volunteer access requires the specific recorded assignment.
+  - table: requests
+    label: Requests
+    owner: author_email
+    assignee: {column: assignee_email, role: volunteer}
+    read: managed:admin
+    change: managed:admin
+  # provisional: comments inherit the request's permissions. Assigned maintenance work allows the assignee to participate in the conversation.
+  - table: comments
+    label: Comments
+    child_of: requests
+    parent: request_id
+  # provisional: internal notes require the workspace administrator role in addition to access to the request.
+  - table: internal_notes
+    label: Internal notes
+    child_of: requests
+    parent: request_id
+    read: role:admin
+    change: role:admin
+  # provisional: status history follows the request's read permissions, including the assigned volunteer's maintenance view.
+  - table: status_changes
+    label: Status changes
+    child_of: requests
+    parent: request_id
+  # The old assignments table is only a rollback compatibility projection of
+  # requests.assignee_email. It has no independent routes or authority; triage
+  # maintains it under the request's Edit grant in the same transaction.
 
 # Gateway groups whose members the app reads when nobody is signed in, such
 # as for a weekly email to a group (see docs/RECIPES.md). The server gives

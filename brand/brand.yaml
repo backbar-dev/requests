@@ -1,7 +1,7 @@
 # The organisation the app belongs to, shown in the footer.
-organisation: Your organisation
+organisation: South Bay Sailing Club
 # Where people can ask about the app, shown in the footer and on error pages.
-contact_email: contact@example.org
+contact_email: pilot@example.invalid
 
 # The organisation's shared brand pack. name is the pack, module is the Go
 # module that holds it, and version is the release to copy. vps-site-brands
@@ -19,7 +19,7 @@ contact_email: contact@example.org
 # keeps its palette or a version 1 pack looks exactly as before. Add
 # dark_mode: false to keep an app on a version 2 pack light.
 pack:
-  name: ""
+  name: sailcloth
   module: github.com/uppertoe/vps-site-brands
   version: v0.3.0
 

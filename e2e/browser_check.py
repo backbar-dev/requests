@@ -25,7 +25,11 @@ BASE = (sys.argv[1] if len(sys.argv) > 1 else "http://localhost:8080").rstrip("/
 PAGES = [
     ("/", None),
     ("/privacy", None),
-    ("/notes", "staff@example.org|user"),
+    ("/access", None),
+    ("/requests", "staff@example.org|user"),
+    ("/requests/new", "staff@example.org|user"),
+    ("/admin/report", "staff@example.org|user,admin"),
+    ("/admin/history", "staff@example.org|user,admin"),
     ("/admin", "staff@example.org|user,admin"),
     ("/elements", None),
 ]
@@ -40,6 +44,8 @@ def sign_in(page, identity):
     page.goto(BASE + "/dev/identity")
     page.fill("input[name=email]", email)
     page.fill("input[name=roles]", roles)
+    if page.locator("input[name=team]").count():
+        page.fill("input[name=team]", "browser-team")
     page.click("form button")
 
 

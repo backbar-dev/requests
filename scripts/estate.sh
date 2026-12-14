@@ -183,7 +183,7 @@ start_box() {
 
   # The gateway, at rest: its own configuration, written by its -init.
   inner volume create auth_data >/dev/null
-  printf '@contract\t2\n\nstarter\tuser\tUser\tapp.{$DOMAIN}\n@label\tstarter\tStarter app\n@path\tstarter\t*\tuser\n' >"$work/app-roles.tsv"
+  printf '@contract\t2\n\nstarter\tuser\tUser\tapp.{$DOMAIN}\n@label\tstarter\tRequests\n@path\tstarter\t*\tuser\n' >"$work/app-roles.tsv"
   docker exec "$box" mkdir -p /estate/auth
   docker cp "$work/app-roles.tsv" "$box:/estate/auth/app-roles.tsv" >/dev/null
   inner run --rm -v /estate/auth:/work --user 0 "$INTERLOCK" -init /work/.env -init-profile personal >"$OUT/interlock-init.log" 2>&1

@@ -1,0 +1,17 @@
+{{define "content"}}
+<p class="breadcrumbs"><a href="/admin">Inbox</a></p>
+<header class="page-head"><div>
+  <h1>Club request history</h1>
+  <p class="lede">Read completed cases from previous club seasons.</p>
+</div></header>
+<ol class="history-list">
+  {{range .Data}}
+  <li>
+    <div class="history-heading"><h2>{{.Title}}</h2>{{template "request-status" "closed"}}</div>
+    <p class="hint">{{.Resource}} · {{.Date}}</p>
+    <p>{{.Summary}}</p>
+    <p>{{.Outcome}}</p>
+  </li>
+  {{end}}
+</ol>
+{{end}}

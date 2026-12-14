@@ -2,210 +2,199 @@ package web
 
 import (
 	"context"
-	"io"
-	"log/slog"
+	"fmt"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
-	"os"
 	"path/filepath"
-	"regexp"
 	"strings"
 	"testing"
 
 	"github.com/uppertoe/vps-app-kit/gateway"
+	"github.com/uppertoe/vps-app-kit/testkit"
 
-	"github.com/uppertoe/vps-app-template/internal/config"
-	"github.com/uppertoe/vps-app-template/internal/store"
+	"github.com/backbar-dev/requests/internal/config"
+	"github.com/backbar-dev/requests/internal/store"
 )
 
-const origin = "https://starter.example.org"
+const origin = "https://requests.example.org"
 
-func newServer(t *testing.T, site Site) http.Handler {
+type testServer struct {
+	http.Handler
+	signer *testkit.Signer
+	Store  *store.Store
+}
+
+func newServer(t *testing.T, site Site, configure ...func(*Deps)) *testServer {
 	t.Helper()
-	st, err := store.Open(context.Background(), filepath.Join(t.TempDir(), "t.db"))
+	site.Name = "requests"
+	t.Setenv("GATEWAY_SENDS_TEAM", "true")
+	signer := testkit.SignedIdentity(t, site.Name)
+	st, err := store.Open(context.Background(), filepath.Join(t.TempDir(), "app.db"))
 	if err != nil {
 		t.Fatal(err)
 	}
 	t.Cleanup(func() { st.Close() })
-	if site.Title == "" {
-		site = Site{Title: "Starter app", Organisation: "Org", ContactEmail: "help@example.org", AuthURL: "https://auth.example.org", DataClass: "none"}
+	deps := Deps{Config: config.Config{PublicURL: origin}, Store: st, Site: site}
+	for _, f := range configure {
+		f(&deps)
 	}
-	srv, err := New(Deps{Config: config.Config{PublicURL: origin}, Store: st, Log: slog.New(slog.NewTextHandler(os.Stderr, nil)), Site: site})
+	s, err := New(deps)
 	if err != nil {
 		t.Fatal(err)
 	}
-	return srv.Handler()
+	return &testServer{Handler: s.Handler(), signer: signer, Store: st}
 }
 
-func get(h http.Handler, path, email, roles string) *httptest.ResponseRecorder {
-	r := httptest.NewRequest("GET", path, nil)
+func get(s *testServer, path, email, roles string) *httptest.ResponseRecorder {
+	who := testkit.Identity{Email: email}
 	if email != "" {
-		r.Header.Set(gateway.HeaderEmail, email)
-		r.Header.Set(gateway.HeaderRoles, roles)
+		who.Team, who.Roles = testkit.TeamA, strings.Split(roles, ",")
+	}
+	return s.request(who, http.MethodGet, path, nil, nil)
+}
+
+func (s *testServer) request(who testkit.Identity, method, path string, data url.Values, headers map[string]string) *httptest.ResponseRecorder {
+	r := httptest.NewRequest(method, origin+path, strings.NewReader(data.Encode()))
+	if method == http.MethodPost {
+		r.Header.Set("Origin", origin)
+		r.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+		r.Header.Set("X-Kit-Team", who.Team)
+	}
+	who.Sign(r)
+	if who.Named() || len(who.Roles) != 0 {
+		s.signer.Sign(r)
+	}
+	for key, value := range headers {
+		r.Header.Set(key, value)
 	}
 	w := httptest.NewRecorder()
-	h.ServeHTTP(w, r)
+	s.ServeHTTP(w, r)
 	return w
 }
 
-func TestPagesRender(t *testing.T) {
-	h := newServer(t, Site{})
-	for _, c := range []struct {
-		path, email, roles string
-		status             int
-		contains           string
-	}{
-		{"/", "", "", 200, "Sign in to see the shared notes"},
-		{"/privacy", "", "", 200, "holds no personal information"},
-		{"/notes", "ann@example.org", "user", 200, "No notes have been saved yet."},
-		{"/notes", "", "", 401, "Sign-in is required"},
-		{"/admin", "ann@example.org", "user", 403, "You do not have access to this page"},
-		{"/admin", "ann@example.org", "user,admin", 200, "0 notes have been saved."},
+func TestPublicPages(t *testing.T) {
+	s := newServer(t, nativeSite)
+	for _, c := range []struct{ path, text string }{
+		{"/", "Club requests"}, {"/privacy", "What the app holds"}, {"/access", "Access by action and role"},
 	} {
-		w := get(h, c.path, c.email, c.roles)
-		if w.Code != c.status || !strings.Contains(w.Body.String(), c.contains) {
-			t.Errorf("%s as %q: %d, want %d containing %q", c.path, c.roles, w.Code, c.status, c.contains)
+		t.Run(c.path, func(t *testing.T) {
+			assertResponse(t, get(s, c.path, "", ""), 200, c.text)
+		})
+	}
+}
+
+func TestRequestsWorkflow(t *testing.T) {
+	testkit.SkipInMutationRun(t)
+	s := newServer(t, nativeSite)
+	member := testkit.Identity{Email: "alex@demo.example.invalid", Roles: []string{"user"}, Team: testkit.TeamA}
+	peer := testkit.Identity{Email: "jamie@demo.example.invalid", Roles: []string{"user"}, Team: testkit.TeamA}
+	admin := testkit.Identity{Email: "taylor@demo.example.invalid", Roles: []string{"user", "admin"}, Team: testkit.TeamA}
+	outsider := admin
+	outsider.Team = testkit.TeamB
+	sub := url.Values{"title": {"=HYPERLINK(trolley)"}, "body": {"The trolley <script>needs work</script>."},
+		"category": {"maintenance"}, "resource": {"ramp"}, "author_email": {peer.Email}}
+	assertResponse(t, s.request(member, "POST", "/requests", sub, map[string]string{"Origin": "https://foreign.example.org"}), 403, "")
+	assertResponse(t, s.request(member, "POST", "/requests", sub, map[string]string{"X-Kit-Team": testkit.TeamB}), 409, "")
+	assertResponse(t, s.request(member, "POST", "/requests", sub, map[string]string{"X-Kit-Team": ""}), 409, "")
+	assertResponse(t, s.request(member, "POST", "/requests", sub, map[string]string{gateway.HeaderAssertion: ""}), 401, "")
+	w := s.request(member, "POST", "/requests", sub, nil)
+	assertResponse(t, w, 303, "")
+	path, _, _ := strings.Cut(w.Header().Get("Location"), "?")
+	if !strings.HasPrefix(path, "/requests/") || len(strings.TrimPrefix(path, "/requests/")) != 26 {
+		t.Fatalf("unexpected new request location %q", path)
+	}
+	w = s.request(member, "GET", path, nil, nil)
+	assertResponse(t, w, 200, "&lt;script&gt;needs work&lt;/script&gt;")
+	assertAbsent(t, w, "<script>needs work</script>", "Internal notes")
+	missing := s.request(peer, "GET", path+"-missing", nil, nil)
+	for _, who := range []testkit.Identity{peer, outsider} {
+		w = s.request(who, "GET", path, nil, nil)
+		assertResponse(t, w, 404, "Read the access matrix")
+		assertAbsent(t, w, "needs work", "HYPERLINK")
+		if stripNonce(w.Body.String()) != stripNonce(missing.Body.String()) && who.Email == peer.Email {
+			t.Error("known and missing records produced different refusals")
 		}
+		assertResponse(t, s.request(who, "GET", path, nil, map[string]string{"HX-Request": "true"}), 404, "")
 	}
+	assertResponse(t, s.request(member, "POST", path+"/confirm", nil, nil), 409, "This status change is no longer available")
+	assertResponse(t, s.request(member, "POST", path+"/progress", url.Values{"status": {"resolved"}}, nil), 404, "")
+	assertResponse(t, s.request(admin, "POST", path+"/progress", url.Values{"status": {"resolved"}}, nil), 409, "")
+	assertResponse(t, s.request(member, "POST", path+"/comments", url.Values{"body": {"   "}},
+		map[string]string{"HX-Request": "true"}), 422, "Enter a message")
+	w = s.request(member, "POST", path+"/comments", url.Values{"body": {"The wheel has seized."}}, map[string]string{"HX-Request": "true"})
+	assertResponse(t, w, 200, "The wheel has seized.")
+	assertAbsent(t, w, "<!doctype html>")
+	adminPath := "/admin" + path
+	assertResponse(t, s.request(admin, "POST", adminPath+"/triage",
+		url.Values{"priority": {"high"}, "category": {"maintenance"}, "assignee": {peer.Email}}, nil), 303, "")
+	assertResponse(t, s.request(admin, "POST", adminPath+"/notes", url.Values{"body": {"Committee-only detail."}}, nil), 303, "")
+	assertResponse(t, s.request(admin, "GET", adminPath+"/notes", nil, nil), 200, "Committee-only detail.")
+	assertResponse(t, s.request(member, "GET", adminPath+"/notes", nil, nil), 403, "")
+	assertResponse(t, s.request(outsider, "GET", adminPath+"/notes", nil, nil), 404, "")
+	assertAbsent(t, s.request(member, "GET", path, nil, nil), "Committee-only detail.")
+	w = s.request(admin, "GET", "/admin/report.csv", nil, nil)
+	assertResponse(t, w, 200, "'=HYPERLINK(trolley)")
+	if w.Header().Get("Content-Type") != "text/csv; charset=utf-8" {
+		t.Fatalf("CSV content type %q", w.Header().Get("Content-Type"))
+	}
+	assertAbsent(t, w, "The wheel", "Committee-only", member.Email)
+	assertAbsent(t, s.request(outsider, "GET", "/admin/report.csv", nil, nil), "HYPERLINK")
+	assertResponse(t, s.request(member, "GET", "/admin/report.csv", nil, nil), 403, "")
+	for _, status := range []string{"in_progress", "resolved"} {
+		assertResponse(t, s.request(admin, "POST", path+"/progress", url.Values{"status": {status}}, nil), 303, "")
+	}
+	assertAbsent(t, s.request(admin, "GET", "/admin/report.csv", nil, nil), "HYPERLINK")
+	assertResponse(t, s.request(admin, "POST", path+"/confirm", nil, nil), 404, "")
+	assertResponse(t, s.request(member, "POST", path+"/confirm", nil, nil), 303, "")
+	assertResponse(t, s.request(member, "GET", path, nil, nil), 200, `data-request-status="closed"`)
+	assertResponse(t, s.request(member, "POST", path+"/confirm", nil, nil), 409, "")
 }
 
-func TestAdminLinkOnlyForAdmins(t *testing.T) {
-	h := newServer(t, Site{})
-	if strings.Contains(get(h, "/notes", "a@example.org", "user").Body.String(), `href="/admin"`) {
-		t.Error("a user who is not in the group sees the admin link")
-	}
-	if !strings.Contains(get(h, "/notes", "a@example.org", "user,admin").Body.String(), `href="/admin"`) {
-		t.Error("a group member does not see the admin link")
-	}
-}
-
-func TestAddNote(t *testing.T) {
-	h := newServer(t, Site{})
-	post := func(body string, htmx bool) *httptest.ResponseRecorder {
-		r := httptest.NewRequest("POST", "/notes", strings.NewReader(url.Values{"body": {body}}.Encode()))
-		r.Header.Set("Content-Type", "application/x-www-form-urlencoded")
-		r.Header.Set("Origin", origin)
-		r.Header.Set(gateway.HeaderEmail, "ann@example.org")
-		r.Header.Set(gateway.HeaderRoles, "user")
-		if htmx {
-			r.Header.Set("HX-Request", "true")
+func stripNonce(s string) string {
+	// Forms and layout may carry a response-specific CSP nonce.
+	for {
+		prefix, after, ok := strings.Cut(s, ` nonce="`)
+		if !ok {
+			return s
 		}
-		w := httptest.NewRecorder()
-		h.ServeHTTP(w, r)
-		return w
-	}
-	if w := post("<script>alert(1)</script>", true); w.Code != 200 || strings.Contains(w.Body.String(), "<script>alert") {
-		t.Fatalf("htmx add: %d %s", w.Code, w.Body.String())
-	}
-	if w := post("plain form", false); w.Code != 303 {
-		t.Fatalf("form add: %d", w.Code)
-	}
-	// A refused htmx submission answers 422 with the error, so htmx shows it
-	// but does not treat the request as a success (which would clear the form).
-	if w := post("   ", true); w.Code != http.StatusUnprocessableEntity || !strings.Contains(w.Body.String(), "between 1 and 2,000 characters") {
-		t.Fatalf("blank htmx note: %d %s", w.Code, w.Body.String())
-	}
-	// A note of exactly the limit in characters is saved, however many bytes
-	// or UTF-16 units it takes; one more is refused.
-	if w := post(strings.Repeat("😀", 2000), true); w.Code != http.StatusOK {
-		t.Fatalf("2,000 emoji: %d", w.Code)
-	}
-	if w := post(strings.Repeat("😀", 2001), true); w.Code != http.StatusUnprocessableEntity {
-		t.Fatalf("2,001 emoji: %d", w.Code)
-	}
-	// Without JavaScript, a refused note shows the page again with the
-	// error and the typed text, never a redirect that hides the refusal.
-	long := strings.Repeat("x", 2001)
-	w := post(long, false)
-	if w.Code != http.StatusUnprocessableEntity || !strings.Contains(w.Body.String(), "between 1 and 2,000 characters") || !strings.Contains(w.Body.String(), long) {
-		t.Fatalf("refused form post: %d", w.Code)
+		_, rest, _ := strings.Cut(after, `"`)
+		s = prefix + rest
 	}
 }
 
-func TestHealthBanner(t *testing.T) {
-	banner := "It is not yet approved to hold the sensitive information it is built for"
-	if strings.Contains(get(newServer(t, Site{}), "/", "", "").Body.String(), banner) {
-		t.Fatal("banner shown on an app that is not a health app")
+func TestPaginationAndFormulaProtection(t *testing.T) {
+	testkit.SkipInMutationRun(t)
+	s := newServer(t, nativeSite)
+	who := testkit.Identity{Email: "alex@demo.example.invalid", Roles: []string{"user"}, Team: testkit.TeamA}
+	for i := 1; i <= 32; i++ {
+		data := url.Values{"title": {fmt.Sprintf("Request item %02d", i)}, "body": {"The wheel needs work."}, "category": {"maintenance"}}
+		assertResponse(t, s.request(who, "POST", "/requests", data, nil), 303, "")
 	}
-	h := newServer(t, Site{Title: "x", ContactEmail: "h@example.org", HealthUnattested: true})
-	for _, p := range []string{"/", "/notes"} {
-		if !strings.Contains(get(h, p, "a@example.org", "user").Body.String(), banner) {
-			t.Errorf("%s lacks the banner", p)
+	w := s.request(who, "GET", "/requests", nil, nil)
+	assertResponse(t, w, 200, "Request item 32")
+	assertAbsent(t, w, "Request item 01")
+	href := strings.SplitN(strings.SplitN(w.Body.String(), `href="/requests?before=`, 2)[1], `"`, 2)[0]
+	w = s.request(who, "GET", "/requests?before="+href, nil, nil)
+	assertResponse(t, w, 200, "Request item 01")
+	assertAbsent(t, w, "Request item 32")
+	if got := csvText("\t=1+1"); got != "'\t=1+1" {
+		t.Fatalf("CSV formula was not escaped: %q", got)
+	}
+}
+
+func assertResponse(t *testing.T, w *httptest.ResponseRecorder, status int, contains string) {
+	t.Helper()
+	if w.Code != status || !strings.Contains(w.Body.String(), contains) {
+		t.Fatalf("status %d, want %d and %q: %.700s", w.Code, status, contains, w.Body.String())
+	}
+}
+
+func assertAbsent(t *testing.T, w *httptest.ResponseRecorder, values ...string) {
+	t.Helper()
+	for _, value := range values {
+		if strings.Contains(w.Body.String(), value) {
+			t.Errorf("unexpected %q in response", value)
 		}
-	}
-}
-
-// Every URL a page refers to must be served, with the immutable cache.
-func TestAssetURLsResolve(t *testing.T) {
-	h := newServer(t, Site{})
-	page := get(h, "/", "", "").Body.String()
-	urls := regexp.MustCompile(`(?:href|src)="(/(?:static|brand)/[^"]+)"`).FindAllStringSubmatch(page, -1)
-	if len(urls) < 6 {
-		t.Fatalf("found only %d asset URLs", len(urls))
-	}
-	for _, m := range urls {
-		u := strings.ReplaceAll(m[1], "&amp;", "&")
-		w := get(h, u, "", "")
-		body, _ := io.ReadAll(w.Body)
-		if w.Code != 200 || len(body) == 0 || !strings.Contains(w.Header().Get("Cache-Control"), "immutable") {
-			t.Errorf("%s: %d, %d bytes, %q", u, w.Code, len(body), w.Header().Get("Cache-Control"))
-		}
-	}
-}
-
-// The kit's router caps every request body at 64 KiB before anything parses
-// it; an oversized post is refused and saves nothing.
-func TestOversizedBodyRefused(t *testing.T) {
-	h := newServer(t, Site{})
-	big := strings.Repeat("x", 70<<10)
-	r := httptest.NewRequest("POST", "/notes", strings.NewReader(url.Values{"body": {big}}.Encode()))
-	r.Header.Set("Content-Type", "application/x-www-form-urlencoded")
-	r.Header.Set("Origin", origin)
-	r.Header.Set("HX-Request", "true")
-	r.Header.Set(gateway.HeaderEmail, "ann@example.org")
-	r.Header.Set(gateway.HeaderRoles, "user")
-	w := httptest.NewRecorder()
-	h.ServeHTTP(w, r)
-	if w.Code == http.StatusOK {
-		t.Fatalf("an oversized post was accepted")
-	}
-	if strings.Contains(get(h, "/notes", "ann@example.org", "user").Body.String(), "xxxxxxxxxx") {
-		t.Fatal("an oversized note was saved")
-	}
-}
-
-// Signing out and back in returns to the app, not the gateway's welcome page.
-func TestSignOutReturnsHere(t *testing.T) {
-	h := newServer(t, Site{})
-	want := `href="https://auth.example.org/logout?rd=` + url.QueryEscape(origin+"/") + `"`
-	if body := get(h, "/notes", "a@example.org", "user").Body.String(); !strings.Contains(body, want) {
-		t.Errorf("the sign-out link does not carry the app's address; want %s", want)
-	}
-}
-
-// The menu says who is signed in, by the name the gateway gives or, without
-// one, the email address, and says nothing to a visitor.
-func TestSignedInAs(t *testing.T) {
-	h := newServer(t, Site{})
-	label := `<span class="menu-who-label">You are signed in as:</span>`
-	r := httptest.NewRequest("GET", "/notes", nil)
-	r.Header.Set(gateway.HeaderEmail, "silver.heron@example.org")
-	r.Header.Set(gateway.HeaderUser, "Silver Heron")
-	r.Header.Set(gateway.HeaderRoles, "user")
-	w := httptest.NewRecorder()
-	h.ServeHTTP(w, r)
-	body := w.Body.String()
-	if !strings.Contains(body, label+` <span class="menu-who-name">Silver Heron</span>`) {
-		t.Errorf("the menu does not show the display name under the label:\n%s", body)
-	}
-	if strings.Index(body, label) > strings.Index(body, ">Sign out<") {
-		t.Error("the label comes after Sign out")
-	}
-	if !strings.Contains(get(h, "/notes", "ann@example.org", "user").Body.String(), `<span class="menu-who-name">ann@example.org</span>`) {
-		t.Error("without a display name the menu does not show the email address")
-	}
-	if strings.Contains(get(h, "/", "", "").Body.String(), "You are signed in as:") {
-		t.Error("a visitor who is not signed in sees the label")
 	}
 }

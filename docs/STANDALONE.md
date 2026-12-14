@@ -4,7 +4,7 @@ The app can run on any Linux host with Docker, without the platform
 and its sign-in gateway. The files in `deploy/standalone/` start three
 containers: Caddy, which serves the app over HTTPS; Authelia, which signs
 people in; and the app. Caddy reads the same generated routes,
-`deploy/apps/starterapp/starterapp.caddy`, that the platform reads, so every
+`deploy/apps/requests/requests.caddy`, that the platform reads, so every
 page keeps the access level the code gives it.
 
 An app with workspaces (`tenancy` in `app.yaml`) needs Interlock, the
@@ -39,10 +39,10 @@ and the template's CI runs it on every change to the template.
 
 1. **Prepare the host.** Any Linux host with Docker Engine and Compose
    v2.24 or later will do. Point two DNS names at the host:
-   `starter.<DOMAIN>` for the app and `auth.<DOMAIN>` for Authelia. Open
+   `requests.<DOMAIN>` for the app and `auth.<DOMAIN>` for Authelia. Open
    ports 80 and 443.
 2. **Copy the files.** Copy `deploy/standalone/` and
-   `deploy/apps/starterapp/` from the app's repository to the host, side by
+   `deploy/apps/requests/` from the app's repository to the host, side by
    side under one `deploy/` folder. Run the commands below in
    `deploy/standalone/`.
 3. **Fill in the settings.** Copy each example file, then edit the copy:
@@ -57,10 +57,10 @@ and the template's CI runs it on every change to the template.
    Set `DOMAIN` and `ACME_EMAIL` in `.env`. Replace each value in
    `authelia.env` with the output of `openssl rand -hex 32`, and keep a copy
    in the password manager. Set `PUBLIC_URL` in `app.env` to
-   `https://starter.<DOMAIN>`.
+   `https://requests.<DOMAIN>`.
 4. **Pin the app's image.** In `docker-compose.yml`, replace
-   `image: ghcr.io/OWNER/REPO:main` with the image pinned by its digest,
-   which `docker buildx imagetools inspect ghcr.io/OWNER/REPO:main` shows. If
+   `image: ghcr.io/example-owner/requests:main` with the image pinned by its digest,
+   which `docker buildx imagetools inspect ghcr.io/example-owner/requests:main` shows. If
    the image is private, sign the host in to GHCR first with
    `docker login ghcr.io` and a token that can read packages.
 5. **List the people.** Each person in `authelia/users.yml` needs a password
@@ -125,13 +125,13 @@ live file taken mid-write may not restore.
 
 Ask the platform owner for the app's latest snapshot. On the server the
 snapshot is in
-`/var/lib/docker/volumes/deploy_starterapp_data/_data/snapshot/app.db`, and
+`/var/lib/docker/volumes/deploy_requests_data/_data/snapshot/app.db`, and
 the platform's backup holds the earlier ones. Put the file in
 `deploy/standalone/` on the new host as `app.db`, then stop the app, copy the
 file into its volume and start the app again:
 
 ```sh
-docker compose stop starterapp
+docker compose stop requests
 docker compose run --rm --no-deps -v "$PWD/app.db:/in/app.db:ro" --entrypoint sh volume-init \
   -c 'rm -f /app-data/app.db-wal /app-data/app.db-shm && cp /in/app.db /app-data/app.db && chown 65532:65532 /app-data/app.db'
 docker compose up -d
@@ -146,7 +146,7 @@ theirs.
 Copy the snapshot off the host every night, for example from cron:
 
 ```sh
-cd /path/to/deploy/standalone && docker compose cp starterapp:/data/snapshot/app.db "/backup/app-$(date +%F).db"
+cd /path/to/deploy/standalone && docker compose cp requests:/data/snapshot/app.db "/backup/app-$(date +%F).db"
 ```
 
 Then copy the backup folder to storage away from the host. Back up Authelia's

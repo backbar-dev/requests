@@ -24,21 +24,23 @@ import (
 
 	"github.com/uppertoe/vps-app-kit/declaration"
 	"github.com/uppertoe/vps-app-kit/egress"
+	"github.com/uppertoe/vps-app-kit/events"
+	"github.com/uppertoe/vps-app-kit/frame"
 	"github.com/uppertoe/vps-app-kit/gateway"
 	"github.com/uppertoe/vps-app-kit/jobs"
 	"github.com/uppertoe/vps-app-kit/lease"
 	"github.com/uppertoe/vps-app-kit/lifecycle"
-	"github.com/uppertoe/vps-app-kit/mail"
 	"github.com/uppertoe/vps-app-kit/ownership"
 	"github.com/uppertoe/vps-app-kit/router"
 	"github.com/uppertoe/vps-app-kit/serve"
 	"github.com/uppertoe/vps-app-kit/sqlitex"
+	"github.com/uppertoe/vps-app-kit/teams"
 
-	app "github.com/uppertoe/vps-app-template"
-	"github.com/uppertoe/vps-app-template/brand"
-	"github.com/uppertoe/vps-app-template/internal/config"
-	"github.com/uppertoe/vps-app-template/internal/store"
-	"github.com/uppertoe/vps-app-template/internal/web"
+	app "github.com/backbar-dev/requests"
+	"github.com/backbar-dev/requests/brand"
+	"github.com/backbar-dev/requests/internal/config"
+	"github.com/backbar-dev/requests/internal/store"
+	"github.com/backbar-dev/requests/internal/web"
 )
 
 // logSQLiteCounters is false in the perf build, whose profiler reads the
@@ -156,7 +158,21 @@ func main() {
 	if err != nil {
 		fatal(err)
 	}
+	if os.Getenv("MAIL_TRANSPORT") != "" || cfg.EmailBackend == "smtp" {
+		fatal(errors.New("status mail is not available for the workspace-file pilot"))
+	}
+	if cfg.ZoneUnset {
+		cfg.Zone, err = config.Zone("Australia/Melbourne")
+		if err != nil {
+			fatal(err)
+		}
+		cfg.ZoneUnset = false
+	}
 	site.AuthURL = cfg.AuthURL
+	fr, err := frame.FromEnv(cfg.PublicURL, m.Name)
+	if err != nil {
+		fatal(err)
+	}
 	for _, w := range cfg.Warnings() {
 		log.Warn(w)
 	}
@@ -175,6 +191,10 @@ func main() {
 	}
 	defer st.Close()
 	lc.Check("database", st.Ready)
+	internal, err := teams.FromEnv(st.Records(), log)
+	if err != nil {
+		fatal(err)
+	}
 	// The database's waits, retries, slow transactions and a large WAL, in
 	// the log once a minute when there is something to report. The perf
 	// build reads the same counters itself, so it leaves this off.
@@ -203,6 +223,16 @@ func main() {
 	if err != nil {
 		fatal(err)
 	}
+	eventOpts, err := events.FromEnv()
+	if err != nil {
+		fatal(err)
+	}
+	eventOpts.Log = log
+	emitter, err := events.New(queue, m, eventOpts)
+	if err != nil {
+		fatal(err)
+	}
+	defer emitter.Close()
 
 	membersClient, err := gateway.NewMembersClient(cfg.MembersURL, cfg.MembersToken)
 	if err != nil {
@@ -215,8 +245,9 @@ func main() {
 		Jobs:    queue,
 		Log:     log,
 		HTTP:    egress.New(m.Hosts()),
-		Mail:    mailer(cfg, log),
 		Site:    site,
+		Frame:   fr,
+		Events:  emitter,
 	})
 	if err != nil {
 		fatal(err)
@@ -228,6 +259,7 @@ func main() {
 		Handler:       lc.Track(srv.Handler()),
 		Log:           log,
 		Ready:         lc.Ready,
+		Internal:      internal,
 		OnDrain:       lc.Drain,
 		AfterShutdown: lc.Wait,
 	}); err != nil {
@@ -242,25 +274,6 @@ func snapshotLoop(ctx context.Context, log *slog.Logger, dbPath, dest string) {
 	})
 }
 
-// mailer picks the email back end from EMAIL_BACKEND.
-func mailer(cfg config.Config, log *slog.Logger) mail.Sender {
-	switch cfg.EmailBackend {
-	case "smtp":
-		return mail.SMTP{Host: cfg.SMTPHost, Port: 587, Username: cfg.SMTPUser, Password: cfg.SMTPPass}
-	case "log":
-		return mail.Log{Logger: log}
-	}
-	return noMail{}
-}
-
-// noMail refuses to send, so a feature that sends email fails visibly when
-// EMAIL_BACKEND is off rather than dropping the message.
-type noMail struct{}
-
-func (noMail) Send(context.Context, mail.Message) error {
-	return errors.New("email is off (EMAIL_BACKEND=off)")
-}
-
 func envOr(k, def string) string {
 	if v := os.Getenv(k); v != "" {
 		return v
@@ -269,6 +282,6 @@ func envOr(k, def string) string {
 }
 
 func fatal(err error) {
-	fmt.Fprintln(os.Stderr, "starterapp:", err)
+	fmt.Fprintln(os.Stderr, "requests:", err)
 	os.Exit(1)
 }

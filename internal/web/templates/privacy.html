@@ -1,17 +1,13 @@
 {{define "content"}}
 <h1>Privacy</h1>
-{{if eq .Site.DataClass "none"}}
-<p>{{.Site.Title}} holds no personal information. The sign-in service records who signs in and when, as it does for every app on this server.</p>
-{{else}}
-<p>Replace this page with the app's privacy policy, written for the people whose information it holds. Keep it in step with design-docs/privacy.md.</p>
+<p>Requests is a demonstration for South Bay Sailing Club. Use invented details when sending requests or adding comments.</p>
 <h2>What the app holds</h2>
-<p>State each kind of information the app holds, and about whom.</p>
+<p>The app keeps the name and address supplied by the sign-in service, the request and its conversation, its assignment and status history, and any internal notes.</p>
 <h2>Who can see it</h2>
-<p>State who can see each kind of information.</p>
+<p>Members see their own requests. The assigned volunteer can see the maintenance requests allocated to them. Administrators in the same workspace can see requests and internal notes.</p>
 <h2>Where it is kept</h2>
-<p>State where the information is stored and backed up, and which outside services receive any of it.</p>
+<p>Each workspace keeps its records in a separate database file. The pilot has status emails switched off while the captured inbox is being connected. An administrator can download a CSV of unresolved requests in their workspace.</p>
 <h2>How long it is kept</h2>
-<p>State how long each kind of information is kept, including in backups, and how a person can ask for their information to be corrected or deleted.</p>
-{{end}}
+<p>The demonstration keeps requests while the workspace is retained. The demonstration coordinator can clear an expired workspace. Backup copies follow the server’s retention policy.</p>
 <p>If you have a question about your information, you can contact <a href="mailto:{{.Site.ContactEmail}}">{{.Site.ContactEmail}}</a>.</p>
 {{end}}

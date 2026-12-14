@@ -1,0 +1,103 @@
+# Generated from the app's route list by vps-app-kit. Do not edit:
+# change the routes in the app, then run make generate.
+# Keep comments free of braces: the server's route renderer counts them.
+# scaffold-signed-identity -- checks the gateway's signed identity on gated requests
+# scaffold-app-label: "Requests"
+# scaffold-roles: admin "Administrator" volunteer "Volunteer"
+requests.{$DOMAIN} {
+	# GET /admin/report.csv: role admin
+	@r1 path /admin/report.csv
+	handle @r1 {
+		import role "requests" "admin" requests:8080
+	}
+	# GET /admin/history: role admin
+	@r2 path /admin/history
+	handle @r2 {
+		import role "requests" "admin" requests:8080
+	}
+	# GET /admin/report: role admin
+	@r3 path /admin/report
+	handle @r3 {
+		import role "requests" "admin" requests:8080
+	}
+	# GET /requests/new: role user
+	@r4 path /requests/new
+	handle @r4 {
+		import role "requests" "user" requests:8080
+	}
+	# GET /requests, POST /requests: role user
+	@r5 path /requests
+	handle @r5 {
+		import role "requests" "user" requests:8080
+	}
+	# GET /healthz: public (container health check)
+	@r6 path /healthz
+	handle @r6 {
+		# scaffold-lint: open-path -- /healthz: container health check
+		reverse_proxy requests:8080 {
+			import strip_public
+		}
+	}
+	# GET /privacy: public (the privacy policy)
+	@r7 path /privacy
+	handle @r7 {
+		# scaffold-lint: open-path -- /privacy: the privacy policy
+		reverse_proxy requests:8080 {
+			import strip_public
+		}
+	}
+	# GET /access: public (the access matrix contains policy without club records)
+	@r8 path /access
+	handle @r8 {
+		# scaffold-lint: open-path -- /access: the access matrix contains policy without club records
+		reverse_proxy requests:8080 {
+			import strip_public
+		}
+	}
+	# GET /admin: role admin
+	@r9 path /admin
+	handle @r9 {
+		import role "requests" "admin" requests:8080
+	}
+	# GET /<$>: public (the landing page)
+	@r10 path /
+	handle @r10 {
+		# scaffold-lint: open-path -- /: the landing page
+		reverse_proxy requests:8080 {
+			import strip_public
+		}
+	}
+	# GET /admin/requests/<id>/notes, POST /admin/requests/<id>/notes, POST /admin/requests/<id>/triage: role admin
+	@r11 path /admin/requests/*
+	handle @r11 {
+		import role "requests" "admin" requests:8080
+	}
+	# GET /requests/<id>, POST /requests/<id>/comments, POST /requests/<id>/confirm, POST /requests/<id>/progress: role user
+	@r12 path /requests/*
+	handle @r12 {
+		import role "requests" "user" requests:8080
+	}
+	# GET /static/: public (stylesheets, scripts and fonts)
+	@r13 path /static /static/*
+	handle @r13 {
+		# scaffold-lint: open-path -- /static /static/*: stylesheets, scripts and fonts
+		reverse_proxy requests:8080 {
+			import strip_public
+		}
+	}
+	# GET /brand/: public (logo and icons)
+	@r14 path /brand /brand/*
+	handle @r14 {
+		# scaffold-lint: open-path -- /brand /brand/*: logo and icons
+		reverse_proxy requests:8080 {
+			import strip_public
+		}
+	}
+	# Any path the app did not register: answered 404 by Caddy, so nothing
+	# undeclared reaches the app. On a site with roles it is answered only
+	# to a holder of the user role, as the renderer requires of a catch-all.
+	handle {
+		import role_gate "requests" "user"
+		respond 404
+	}
+}

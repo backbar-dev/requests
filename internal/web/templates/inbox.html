@@ -1,0 +1,36 @@
+{{define "content"}}
+<header class="page-head requests-heading">
+  <div>
+    <h1>{{.Data.Heading}}</h1>
+    <p class="lede">{{.Data.Lead}}</p>
+  </div>
+  {{if .Data.Submit}}<a class="button button--primary" href="/requests/new">Send a request</a>{{end}}
+</header>
+{{if .Data.Admin}}
+<nav class="inbox-nav" aria-label="Administration">
+  <a href="/admin"{{if eq .Path "/admin"}} aria-current="page"{{end}}>Inbox</a>
+  <a href="/admin/report"{{if eq .Path "/admin/report"}} aria-current="page"{{end}}>Unresolved report</a>
+  <a href="/admin/history">Club history</a>
+  {{if eq .Path "/admin/report"}}<a class="button" href="/admin/report.csv">Download CSV</a>{{else}}<a href="/requests/new">Send a request</a>{{end}}
+</nav>
+{{end}}
+{{if .Data.Items}}
+<ol class="inbox-list" aria-label="{{.Data.Heading}}">
+  {{range .Data.Items}}
+  <li class="inbox-row">
+    <div class="inbox-main">
+      <h2><a href="{{$.Data.Prefix}}{{.ID}}">{{.Title}}</a></h2>
+      <p class="hint">{{label .Category}}{{if .Resource}} · {{label .Resource}}{{end}}{{if $.Data.Admin}} · {{.AuthorName}}{{end}}</p>
+    </div>
+    <div class="inbox-details">
+      {{template "request-status" .Status}}
+      <p class="hint">{{if $.Data.Admin}}{{label .Priority}} priority · {{end}}{{date .Updated}}</p>
+    </div>
+  </li>
+  {{end}}
+</ol>
+{{with .Data.Next}}<p class="pagination"><a href="{{.}}">Older requests</a></p>{{end}}
+{{else}}
+<div class="empty request-empty"><p>{{.Data.Empty}}</p></div>
+{{end}}
+{{end}}

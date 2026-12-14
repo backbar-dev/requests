@@ -1,4 +1,4 @@
-module github.com/uppertoe/vps-app-template
+module github.com/backbar-dev/requests
 
 go 1.26.0
 

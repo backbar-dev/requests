@@ -6,7 +6,7 @@ import (
 	"fmt"
 	"os"
 
-	"github.com/uppertoe/vps-app-template/internal/web/cssmin"
+	"github.com/backbar-dev/requests/internal/web/cssmin"
 )
 
 const dir = "internal/web/static/"

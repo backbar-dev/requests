@@ -6,22 +6,24 @@ package store
 import (
 	"context"
 	"database/sql"
-	"database/sql/driver"
 	"embed"
+	"errors"
 	"io/fs"
 	"log/slog"
+	"path/filepath"
 	"time"
 
 	"github.com/uppertoe/vps-app-kit/jobs"
 	"github.com/uppertoe/vps-app-kit/lease"
 	"github.com/uppertoe/vps-app-kit/ownership"
 	"github.com/uppertoe/vps-app-kit/sqlitex"
+	"github.com/uppertoe/vps-app-kit/teamstore"
 	"github.com/uppertoe/vps-app-kit/webhook"
 
-	app "github.com/uppertoe/vps-app-template"
+	app "github.com/backbar-dev/requests"
 )
 
-//go:embed migrations/*.sql
+//go:embed migrations/*.sql migrations/team/*.sql
 var migrations embed.FS
 
 // Migrations returns the app's migrations, the files sqlitex.Migrate runs,
@@ -31,11 +33,18 @@ func Migrations() fs.FS {
 	return sub
 }
 
-// Store wraps the database.
+// TeamMigrations is the schema used by each workspace file.
+func TeamMigrations() fs.FS {
+	sub, _ := fs.Sub(migrations, "migrations/team")
+	return sub
+}
+
+// Store wraps the app database and the workspace file store.
 type Store struct {
 	db    *sql.DB
 	path  string
 	own   *ownership.Policy
+	teams *teamstore.Store
 	clock func() time.Time
 }
 
@@ -43,14 +52,7 @@ type Store struct {
 // builds the ownership policy from records in app.yaml, which refuses a
 // declared table or column that the database lacks.
 func Open(ctx context.Context, path string) (*Store, error) {
-	return OpenWith(ctx, path, nil)
-}
-
-// OpenWith opens the store as Open does, with the SQLite driver passed
-// through wrap first. The access-matrix test passes testkit's query counter,
-// so that a list which runs a query for each record fails the test.
-func OpenWith(ctx context.Context, path string, wrap func(driver.Driver) driver.Driver) (*Store, error) {
-	db, err := sqlitex.OpenWith(path, wrap)
+	db, err := sqlitex.Open(path)
 	if err != nil {
 		return nil, err
 	}
@@ -67,12 +69,18 @@ func OpenWith(ctx context.Context, path string, wrap func(driver.Driver) driver.
 		db.Close()
 		return nil, err
 	}
-	own, err := ownership.New(ctx, db, m)
+	files, err := teamstore.New(teamstore.Options{DataDir: filepath.Dir(path), Migrations: TeamMigrations()})
 	if err != nil {
 		db.Close()
 		return nil, err
 	}
-	return &Store{db: db, path: path, own: own}, nil
+	own, err := ownership.NewWithStore(ctx, db, files, m)
+	if err != nil {
+		files.Close()
+		db.Close()
+		return nil, err
+	}
+	return &Store{db: db, path: path, own: own, teams: files}, nil
 }
 
 // Records is the ownership policy for the tables under records in
@@ -81,7 +89,7 @@ func OpenWith(ctx context.Context, path string, wrap func(driver.Driver) driver.
 func (s *Store) Records() *ownership.Policy { return s.own }
 
 // Close closes the database.
-func (s *Store) Close() error { return s.db.Close() }
+func (s *Store) Close() error { return errors.Join(s.teams.Close(), s.db.Close()) }
 
 // Path is the live database's path, for the snapshot.
 func (s *Store) Path() string { return s.path }
@@ -100,7 +108,7 @@ func (s *Store) now() string {
 	if s.clock != nil {
 		t = s.clock()
 	}
-	return t.UTC().Format(time.RFC3339Nano)
+	return stampTime(t)
 }
 
 // WithClock makes the store stamp records with now's time instead of the

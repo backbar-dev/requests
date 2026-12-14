@@ -97,7 +97,7 @@ The [Backbar charter](https://github.com/uppertoe/vps-base-template/blob/main/do
   everything under `/cases/`. Put an action with a narrower level under its
   own prefix (see `docs/RECIPES.md`).
 - After changing routes, run `make generate`. It rewrites
-  `deploy/apps/starterapp/starterapp.caddy` from the route list. Never edit
+  `deploy/apps/requests/requests.caddy` from the route list. Never edit
   that file by hand; CI fails if it differs from a fresh generation. An app
   with `site: false` in `app.yaml` has no website, so `make generate` writes
   no snippet and deletes the one the template ships.
@@ -275,7 +275,7 @@ address, and never for the organisation's network or a card, which name nobody.
   shows each.
 - Secrets live in the server's encrypted settings file, never in code,
   `app.yaml`, the design docs or a commit to this repository. Add the
-  setting's name to `deploy/apps/starterapp/.env.example` with the value
+  setting's name to `deploy/apps/requests/.env.example` with the value
   `CHANGE_ME`.
 - Never run other programs (`os/exec`, `os.StartProcess`) or load code at run
   time (`plugin`).
@@ -300,7 +300,7 @@ for one of these:
 
 Never wire one of them that the brief does not ask for. The settings each
 one reads are listed, commented out, at the end of
-`deploy/apps/starterapp/.env.example`, and `optin_test.go` fails if one is
+`deploy/apps/requests/.env.example`, and `optin_test.go` fails if one is
 set. When the app takes up a capability, remove its settings from
 `offByDefault` in that test, and its `app.yaml` keys from
 `TestAppYAMLDeclaresNoCapability`, in the same change.
@@ -363,7 +363,7 @@ it or what it holds, update `design-docs/`.
 
 ## Files you must not edit
 
-- `deploy/apps/starterapp/starterapp.caddy`, `deploy/declaration.json`,
+- `deploy/apps/requests/requests.caddy`, `deploy/declaration.json`,
   `design-docs/connections.md` and `design-docs/records.md`, which are
   generated.
 - `internal/web/static/js/vendor/`, which is changed only with its

@@ -8,7 +8,7 @@ import (
 )
 
 // nativeSite is an app's settings before the pack's choices are added.
-var nativeSite = Site{Title: "Starter app", Organisation: "Org", ContactEmail: "help@example.org", AuthURL: "https://auth.example.org", DataClass: "none", Pack: "example", HeadingFont: "fonts/pack/Figtree-Variable.woff2"}
+var nativeSite = Site{Title: "Requests", Organisation: "Org", ContactEmail: "help@example.org", AuthURL: "https://auth.example.org", DataClass: "none", Pack: "example", HeadingFont: "fonts/pack/Figtree-Variable.woff2"}
 
 // With a version 2 pack, the layout opts in to the native structure: the
 // stylesheet and script, the pack's choices on <body>, the small title, the
@@ -18,12 +18,12 @@ func TestNativeShell(t *testing.T) {
 	site.Pack, site.Native, site.BodyFont = "sailcloth", true, "fonts/pack/AtkinsonHyperlegibleNext-Variable.woff2"
 	site.Material, site.Navigation, site.Texture, site.States, site.Units, site.Masthead = "layers", "top", "none", "symbols", "plain", "plain"
 	h := newServer(t, site)
-	body := get(h, "/notes", "ann@example.org", "user").Body.String()
+	body := get(h, "/requests", "ann@example.org", "user").Body.String()
 	for _, want := range []string{
 		`/static/native.min.css?v=`, `/static/js/native.js?v=`,
 		`class="layout layout--pack native" data-material="layers" data-nav="top" data-texture="none" data-states="symbols" data-masthead="plain"`,
-		`<p class="bar-title" aria-hidden="true">Shared notes</p>`,
-		`<nav class="tabbar" aria-label="Sections">`, `href="/notes" aria-current="page"`,
+		`<p class="bar-title" aria-hidden="true">My requests</p>`,
+		`<nav class="tabbar" aria-label="Sections">`, `href="/requests" aria-current="page"`,
 		`popovertarget="account"`, `<div class="sheet" id="account" popover`,
 		`href="/brand/fonts/pack/AtkinsonHyperlegibleNext-Variable.woff2`,
 	} {
@@ -48,7 +48,7 @@ func TestNativeMastheadBand(t *testing.T) {
 	site := nativeSite
 	site.Pack, site.Native = "acme", true
 	site.Material, site.Navigation, site.Texture, site.States, site.Units, site.Masthead = "paper", "top", "edge", "symbols", "plain", "band"
-	body := get(newServer(t, site), "/notes", "ann@example.org", "user").Body.String()
+	body := get(newServer(t, site), "/requests", "ann@example.org", "user").Body.String()
 	if !strings.Contains(body, `data-masthead="band"`) {
 		t.Error("the layout does not mark the band masthead")
 	}

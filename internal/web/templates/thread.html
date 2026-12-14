@@ -1,0 +1,80 @@
+{{define "content"}}
+<p class="breadcrumbs"><a href="{{.Data.Back}}">Requests</a>{{if .Data.Notes}} <span aria-hidden="true">/</span> <a href="{{.Data.Action}}">Conversation</a>{{end}}</p>
+<header class="page-head requests-heading">
+  <div>
+    {{if .Data.Notes}}<p class="club-name">Internal notes</p>{{end}}
+    <h1>{{.Data.Request.Title}}</h1>
+    <p class="lede">{{label .Data.Request.Category}}{{if .Data.Request.Resource}} · {{label .Data.Request.Resource}}{{end}}</p>
+  </div>
+  {{template "request-status" .Data.Request.Status}}
+</header>
+{{if .Data.Notes}}
+<section aria-labelledby="notes-heading">
+  <h2 id="notes-heading">Internal notes</h2>
+  <p class="hint">Only administrators in this workspace can read these notes.</p>
+  {{if .Data.Notice}}<p class="message message--success" role="status">{{.Data.Notice}}</p>{{end}}
+  {{if .Data.Timeline}}{{template "timeline" .Data.Timeline}}{{else}}<p class="hint">No internal notes have been added.</p>{{end}}
+  <form action="/admin/requests/{{.Data.Request.ID}}/notes" method="post" class="request-form stack">
+    {{with .Data.Error}}<p class="message message--danger" role="alert">{{.}}</p>{{end}}
+    <div class="field">
+      <label for="internal-note">Internal note</label>
+      <textarea id="internal-note" name="body" rows="4" maxlength="2000" required>{{.Data.InternalNote}}</textarea>
+    </div>
+    <button type="submit" class="button button--primary">Save the internal note</button>
+  </form>
+</section>
+{{else}}
+<div class="thread-layout">
+  <div class="thread-column">{{template "conversation" .}}</div>
+  {{if or .Data.Admin .Data.Progress .Data.Confirm}}
+  <aside class="request-actions" aria-label="Request actions">
+    {{if .Data.Admin}}
+    <section aria-labelledby="triage-heading">
+      <h2 id="triage-heading">Triage</h2>
+      <form action="/admin/requests/{{.Data.Request.ID}}/triage" method="post" class="request-form stack">
+        <div class="field">
+          <label for="triage-category">Category</label>
+          <select id="triage-category" name="category">
+            {{range categories}}<option value="{{.}}"{{if eq $.Data.Triage.Category .}} selected{{end}}>{{label .}}</option>{{end}}
+          </select>
+        </div>
+        <div class="field">
+          <label for="priority">Priority</label>
+          <select id="priority" name="priority">
+            {{range priorities}}<option value="{{.}}"{{if eq $.Data.Triage.Priority .}} selected{{end}}>{{label .}}</option>{{end}}
+          </select>
+        </div>
+        <div class="field">
+          <label for="assignee">Volunteer’s club email</label>
+          <input id="assignee" type="email" name="assignee" value="{{.Data.Triage.Assignee}}" maxlength="254" aria-describedby="assignee-hint">
+          <p id="assignee-hint" class="hint">Assign maintenance work to a volunteer in this workspace. Leave the field blank to remove the assignment.</p>
+        </div>
+        <button class="button" type="submit">Save triage</button>
+      </form>
+      <p><a href="/admin/requests/{{.Data.Request.ID}}/notes">Open internal notes</a></p>
+    </section>
+    {{end}}
+    {{if .Data.Progress}}
+    <section aria-labelledby="status-heading">
+      <h2 id="status-heading">Change status</h2>
+      <form action="/requests/{{.Data.Request.ID}}/progress" method="post">
+        {{if eq .Data.Request.Status "submitted"}}<button class="button" name="status" value="in_progress" type="submit">Start work</button>{{end}}
+        {{if eq .Data.Request.Status "in_progress"}}<button class="button" name="status" value="resolved" type="submit">Mark as resolved</button>{{end}}
+        {{if eq .Data.Request.Status "resolved"}}<button class="button" name="status" value="in_progress" type="submit">Return to in progress</button>{{end}}
+      </form>
+    </section>
+    {{end}}
+    {{if .Data.Confirm}}
+    <section aria-labelledby="resolution-heading">
+      <h2 id="resolution-heading">Confirm resolution</h2>
+      <p>Confirm if the club has resolved your request. This closes the request.</p>
+      <form action="/requests/{{.Data.Request.ID}}/confirm" method="post">
+        <button class="button button--primary" type="submit">Confirm resolution</button>
+      </form>
+    </section>
+    {{end}}
+  </aside>
+  {{end}}
+</div>
+{{end}}
+{{end}}

@@ -14,17 +14,19 @@ import (
 	"time"
 
 	"github.com/uppertoe/vps-app-kit/sqlitex"
+	"github.com/uppertoe/vps-app-kit/testkit"
 )
 
 // During a blue/green deploy the old and the new container run for a while
 // against one database file. This test starts the built app twice on one
 // data directory and checks what a deploy relies on: both processes become
-// ready, a note saved through one is read through the other, one process
+// ready, a request saved in a workspace through one is read through the other, one process
 // alone holds the snapshot lease, and both stop cleanly.
 func TestTwoInstancesShareOneDataDirectory(t *testing.T) {
 	if testing.Short() {
 		t.Skip("builds and starts the app")
 	}
+	envSigner := testkit.SignedIdentity(t, "requests")
 	dir := t.TempDir()
 	bin := filepath.Join(dir, "server")
 	if out, err := exec.Command("go", "build", "-o", bin, ".").CombinedOutput(); err != nil {
@@ -36,13 +38,13 @@ func TestTwoInstancesShareOneDataDirectory(t *testing.T) {
 	green, greenURL := startInstance(t, bin, data)
 	waitReady(t, greenURL)
 
-	addNote(t, blueURL, "Saved through blue")
-	addNote(t, greenURL, "Saved through green")
+	addRequest(t, envSigner, blueURL, "Saved through blue")
+	addRequest(t, envSigner, greenURL, "Saved through green")
 	for _, base := range []string{blueURL, greenURL} {
-		page := get(t, base+"/notes")
+		page := get(t, envSigner, base+"/requests")
 		for _, want := range []string{"Saved through blue", "Saved through green"} {
 			if !strings.Contains(page, want) {
-				t.Errorf("%s/notes does not show %q", base, want)
+				t.Errorf("%s/requests does not show %q", base, want)
 			}
 		}
 	}
@@ -105,7 +107,7 @@ func startInstance(t *testing.T, bin, data string) (*exec.Cmd, string) {
 		"LISTEN_ADDR="+addr, "PUBLIC_URL="+base,
 		"SQLITE_PATH="+filepath.Join(data, "app.db"),
 		"SNAPSHOT_PATH="+filepath.Join(data, "snapshot", "app.db"),
-		"EMAIL_BACKEND=off", "TIME_ZONE=UTC")
+		"EMAIL_BACKEND=off", "MAIL_TRANSPORT=", "TIME_ZONE=Australia/Melbourne", "EVENTS_URL=", "EVENTS_TOKEN=", "KIT_TEAM_TOKEN=")
 	cmd.Stdout = io.Discard
 	cmd.Stderr = io.Discard
 	if err := cmd.Start(); err != nil {
@@ -138,43 +140,43 @@ func waitReady(t *testing.T, base string) {
 	}
 }
 
-// identify sets the headers the gateway would, for a person with the user
-// role.
-func identify(r *http.Request) {
-	r.Header.Set("Remote-Email", "person@example.org")
-	r.Header.Set("Remote-User", "person@example.org")
-	r.Header.Set("Remote-Roles", "user")
+// identify sends the verified synthetic workspace and user together.
+func identify(r *http.Request, signer *testkit.Signer) {
+	id := testkit.Identity{Email: "person@example.org", Roles: []string{"user"}, Team: testkit.TeamA}
+	id.Sign(r)
+	signer.Sign(r)
 }
 
-func addNote(t *testing.T, base, body string) {
+func addRequest(t *testing.T, signer *testkit.Signer, base, title string) {
 	t.Helper()
-	req, err := http.NewRequest(http.MethodPost, base+"/notes", strings.NewReader(url.Values{"body": {body}}.Encode()))
+	req, err := http.NewRequest(http.MethodPost, base+"/requests", strings.NewReader(url.Values{"title": {title}, "body": {"Maintenance example"}, "category": {"maintenance"}}.Encode()))
 	if err != nil {
 		t.Fatal(err)
 	}
-	identify(req)
+	identify(req, signer)
 	req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
 	req.Header.Set("Origin", base)
 	req.Header.Set("Sec-Fetch-Site", "same-origin")
-	req.Header.Set("HX-Request", "true")
-	res, err := http.DefaultClient.Do(req)
+	req.Header.Set("X-Kit-Team", testkit.TeamA)
+	client := &http.Client{CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}
+	res, err := client.Do(req)
 	if err != nil {
 		t.Fatal(err)
 	}
 	defer res.Body.Close()
-	if res.StatusCode != http.StatusOK {
+	if res.StatusCode != http.StatusSeeOther {
 		b, _ := io.ReadAll(res.Body)
-		t.Fatalf("saving a note through %s: %d %s", base, res.StatusCode, b)
+		t.Fatalf("saving a request through %s: %d %s", base, res.StatusCode, b)
 	}
 }
 
-func get(t *testing.T, u string) string {
+func get(t *testing.T, signer *testkit.Signer, u string) string {
 	t.Helper()
 	req, err := http.NewRequest(http.MethodGet, u, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
-	identify(req)
+	identify(req, signer)
 	res, err := http.DefaultClient.Do(req)
 	if err != nil {
 		t.Fatal(err)

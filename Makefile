@@ -12,7 +12,7 @@ run:
 	DEV_DB=$${DEV_DB:-./data/dev.db}; mkdir -p ./data; \
 	LISTEN_ADDR=127.0.0.1:$(PORT) PUBLIC_URL=http://127.0.0.1:$(PORT) SQLITE_PATH=$$DEV_DB \
 	SNAPSHOT_PATH=./data/snapshot/dev.db EMAIL_BACKEND=log EMAIL_FROM='Dev <dev@example.org>' \
-	TIME_ZONE=$${TIME_ZONE:-$$(sed -n 's/^TIME_ZONE=//p' deploy/apps/starterapp/.env.example)} \
+	TIME_ZONE=$${TIME_ZONE:-$$(sed -n 's/^TIME_ZONE=//p' deploy/apps/requests/.env.example)} \
 	go run -tags dev ./cmd/server
 
 test:
@@ -35,7 +35,6 @@ lint:
 # Everything CI runs, on this computer: lint, the race tests, the generated
 # files, then gitleaks, the image, the locked-down probe and kitgate when
 # Docker is running, and kitmutate. scripts/ci.sh says what it skipped.
-# If local port 18080 is busy, use CI_SMOKE_HTTP_PORT=28080 make ci.
 ci:
 	scripts/ci.sh
 
@@ -82,9 +81,9 @@ generate:
 	go run ./brand/gen
 	go run ./cmd/cssbundle
 	@if grep -Eq '^site:[[:space:]]*false' app.yaml; then \
-		rm -f deploy/apps/starterapp/starterapp.caddy; \
+		rm -f deploy/apps/requests/requests.caddy; \
 	else \
-		go run ./cmd/server -caddy > deploy/apps/starterapp/starterapp.caddy; \
+		go run ./cmd/server -caddy > deploy/apps/requests/requests.caddy; \
 	fi
 	go run ./cmd/server -connections > design-docs/connections.md
 	go run ./cmd/server -records > design-docs/records.md
@@ -95,10 +94,10 @@ check-generated: generate
 	  { echo "make generate changed the files above. Check the diff, then commit it." >&2; exit 1; }
 
 build:
-	CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o bin/starterapp ./cmd/server
+	CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o bin/requests ./cmd/server
 
 image:
-	docker build -t starterapp .
+	docker build -t requests .
 
 # Run the standalone profile (deploy/standalone/, docs/STANDALONE.md) with a
 # fresh image, and check its boundary: who is refused, who gets in, forged
