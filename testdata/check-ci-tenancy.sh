@@ -23,7 +23,7 @@ cat >"$fakes/go" <<'SH'
 printf '%s\n' "$*" >> "$FAKE_DIR/go.log"
 case "$*" in
   "list -m -f {{.Version}} github.com/uppertoe/vps-app-kit") echo v0.0.0-check ;;
-  "env GOVERSION") echo go1.27.4 ;;
+  "env GOVERSION") echo go1.27.5 ;;
 esac
 exit 0
 SH
