@@ -6,7 +6,7 @@ toolchain go1.27.5
 
 require (
 	github.com/backbar-dev/circuit v0.31.2
-	github.com/uppertoe/vps-site-brands v0.3.1
+	github.com/uppertoe/vps-site-brands v0.5.0
 	gopkg.in/yaml.v3 v3.0.1
 )
 
