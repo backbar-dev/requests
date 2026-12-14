@@ -5,7 +5,7 @@ Replace this paragraph with one sentence on what the app helps people do.
 The app was started from
 [vps-app-template](https://github.com/uppertoe/vps-app-template) and runs on
 Backbar behind its sign-in service. The shared parts come
-from [Circuit](https://github.com/backbar-dev/circuit), which Renovate
+from [vps-app-kit](https://github.com/uppertoe/vps-app-kit), which Renovate
 keeps up to date.
 
 ## Working on the app
@@ -30,7 +30,7 @@ and Python with Playwright only to run the browser check.
 
 ## Keeping the app up to date
 
-Renovate proposes each new version of Circuit as a pull request. Patch
+Renovate proposes each new version of `vps-app-kit` as a pull request. Patch
 releases merge on their own once CI passes; minor and major releases, and the
 CI workflow, wait for you to merge them. If such a pull request fails because
 a generated file changed, run `make generate`, commit, and push to its
