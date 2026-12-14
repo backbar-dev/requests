@@ -7,5 +7,5 @@ load.
 
 When brand.yaml names a pack, make generate copies the pack's heading font
 and its licence into pack/ here, from the pack's own fonts/ folder or from
-vps-site-brands. Never edit pack/ by hand: make generate
+Label. Never edit pack/ by hand: make generate
 rewrites it.

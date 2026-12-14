@@ -95,7 +95,7 @@ the committed file is stale. The pack sets the five colours, the heading font an
 masthead, which becomes the pack's header band with its one motif and the
 line beneath it, so that the app looks like the organisation's sites. The
 generator copies the heading font into `brand/fonts/pack/`, whether the
-pack ships it or vps-site-brands serves it, and the app serves it from its
+pack ships it or Label serves it, and the app serves it from its
 own address under the CSP's `font-src 'self'`. Body text stays Atkinson
 Hyperlegible Next. `brand.yaml`'s own palette and `lead` are then not used.
 

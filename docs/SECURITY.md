@@ -3,7 +3,7 @@
 The app's security rests on a few invariants. This page states each one and
 names the test that proves it, so that a reviewer can check the evidence
 rather than the intent. Most of the enforcement lives in
-[vps-app-kit](https://github.com/uppertoe/vps-app-kit), which every app
+[Circuit](https://github.com/backbar-dev/circuit), which every app
 shares, and in the platform's sign-in gateway and Caddy.
 
 | Invariant | How it is enforced | Proven by |

@@ -69,10 +69,10 @@ The app is written in Go, keeps its data in SQLite and renders its pages as
 HTML on the server, with htmx and Alpine for the parts that change. Never
 replace any part of that stack, and never add a front-end framework, a build
 step or npm. The kit's page "Why this stack"
-(https://github.com/uppertoe/vps-app-kit/blob/main/design-docs/why-this-stack.md)
+(https://github.com/backbar-dev/circuit/blob/main/design-docs/why-this-stack.md)
 explains the choice and says what to do when an app needs something else.
 
-The [Backbar charter](https://github.com/uppertoe/vps-base-template/blob/main/docs/charter.md) sets out the principles that every change keeps, and says which changes an agent decides alone, which need an independent review and which need the owner's approval.
+The [Backbar charter](https://github.com/backbar-dev/machine/blob/main/docs/charter.md) sets out the principles that every change keeps, and says which changes an agent decides alone, which need an independent review and which need the owner's approval.
 
 ## Who may reach a page
 
@@ -190,12 +190,12 @@ address, and never for the organisation's network or a card, which name nobody.
   Propose each new row's cells to the author in plain words, and record the
   answer.
 - The kit's README sets out exactly how each cell passes, under "How a cell
-  passes" (https://github.com/uppertoe/vps-app-kit#how-a-cell-passes): how
+  passes" (https://github.com/backbar-dev/circuit#how-a-cell-passes): how
   testkit seeds records, how it searches every answer for records the reader
   may not see, and which status codes count as a refusal. A table with no
   owner column, such as a list that administrators keep, has only `yes` and
   `no` cells; "Tables with no owner column"
-  (https://github.com/uppertoe/vps-app-kit#tables-with-no-owner-column)
+  (https://github.com/backbar-dev/circuit#tables-with-no-owner-column)
   says how such a table is seeded and tested.
 - Never turn a `no` cell into `yes` or `own`, or an `own` cell into `yes`,
   to make a test pass. A failing matrix test means the code does something
@@ -310,7 +310,7 @@ set. When the app takes up a capability, remove its settings from
 Setting a value on the server, checking a deploy, or running a command there
 follows the scaffold's guide, "Working on a server"
 (`scaffold/docs/16-working-on-a-server.md` in the server repo, or
-https://github.com/uppertoe/vps-base-template/blob/main/docs/16-working-on-a-server.md). Read it before touching a server. Never edit a `.env` file on the box,
+https://github.com/backbar-dev/machine/blob/main/docs/16-working-on-a-server.md). Read it before touching a server. Never edit a `.env` file on the box,
 never run `docker compose` there, and never put a password or token in a
 command line, because the server's audit log records every command's
 arguments.

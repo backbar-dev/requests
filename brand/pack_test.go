@@ -179,7 +179,7 @@ func cssToken(block, name string) string {
 
 // fontPack is the kit's example pack, renamed acme, with a heading font of
 // its own: Test Sans, a one-glyph font generated for the tests (see
-// make-test-font.py in vps-site-brands' contract/testdata).
+// make-test-font.py in Label's contract/testdata).
 func fontPack(t *testing.T) fstest.MapFS {
 	t.Helper()
 	m := fstest.MapFS{}

@@ -38,7 +38,7 @@ on the server by the platform owner, or handed over in person.
 These steps run in the server repo, as the scaffold's
 `docs/04-server-repo.md` describes. The scaffold's
 `docs/16-working-on-a-server.md` covers settings and one-off commands on the
-server in detail (https://github.com/uppertoe/vps-base-template/blob/main/docs/16-working-on-a-server.md).
+server in detail (https://github.com/backbar-dev/machine/blob/main/docs/16-working-on-a-server.md).
 
 1. **Add the app.** Copy `deploy/apps/<name>/` from the app's repository to
    `apps/<name>/`. Pin the image by digest:
