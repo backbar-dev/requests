@@ -33,7 +33,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/uppertoe/vps-app-kit/manifest"
+	"github.com/backbar-dev/circuit/manifest"
 )
 
 var repoRoot = func() string {

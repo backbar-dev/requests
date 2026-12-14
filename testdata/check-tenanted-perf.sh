@@ -44,7 +44,7 @@ import (
 	"fmt"
 	"os"
 
-	"github.com/uppertoe/vps-app-kit/sqlitex"
+	"github.com/backbar-dev/circuit/sqlitex"
 )
 
 func main() {

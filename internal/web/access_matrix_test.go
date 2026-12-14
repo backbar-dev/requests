@@ -12,8 +12,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/uppertoe/vps-app-kit/sqlitex"
-	"github.com/uppertoe/vps-app-kit/testkit"
+	"github.com/backbar-dev/circuit/sqlitex"
+	"github.com/backbar-dev/circuit/testkit"
 
 	app "github.com/uppertoe/vps-app-template"
 	"github.com/uppertoe/vps-app-template/internal/config"

@@ -69,7 +69,7 @@ jobs:
           go-version-file: go.mod
       - name: Use the newest kit on the weekly run
         if: github.event_name == 'schedule'
-        run: go get github.com/uppertoe/vps-app-kit@latest && go mod tidy
+        run: go get github.com/backbar-dev/circuit@latest && go mod tidy
       - run: testdata/run-unsafe.sh
       - name: init.sh keeps the links to the template and the kit
         run: testdata/check-init-links.sh
@@ -115,7 +115,7 @@ jobs:
           go-version-file: go.mod
       - name: Use the newest kit on the weekly run
         if: github.event_name == 'schedule'
-        run: go get github.com/uppertoe/vps-app-kit@latest && go mod tidy
+        run: go get github.com/backbar-dev/circuit@latest && go mod tidy
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: "3.15"

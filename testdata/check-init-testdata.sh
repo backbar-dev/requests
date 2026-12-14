@@ -44,7 +44,7 @@ import (
 	"fmt"
 	"os"
 
-	"github.com/uppertoe/vps-app-kit/gateway"
+	"github.com/backbar-dev/circuit/gateway"
 )
 
 func main() {

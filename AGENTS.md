@@ -77,7 +77,7 @@ The [Backbar charter](https://github.com/backbar-dev/machine/blob/main/docs/char
 ## Who may reach a page
 
 - Every route is registered in `internal/web/server.go`, in `Routes`, with an
-  access level from `github.com/uppertoe/vps-app-kit/access`. A route without
+  access level from `github.com/backbar-dev/circuit/access`. A route without
   a level does not compile.
 - Choose the narrowest level that works: `Role("admin")` for administration,
   `Role("user")` for the app's ordinary users, `Public("reason")` only for

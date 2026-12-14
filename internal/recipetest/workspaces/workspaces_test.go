@@ -16,12 +16,12 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/uppertoe/vps-app-kit/access"
-	"github.com/uppertoe/vps-app-kit/manifest"
-	"github.com/uppertoe/vps-app-kit/ownership"
-	"github.com/uppertoe/vps-app-kit/router"
-	"github.com/uppertoe/vps-app-kit/sqlitex"
-	"github.com/uppertoe/vps-app-kit/testkit"
+	"github.com/backbar-dev/circuit/access"
+	"github.com/backbar-dev/circuit/manifest"
+	"github.com/backbar-dev/circuit/ownership"
+	"github.com/backbar-dev/circuit/router"
+	"github.com/backbar-dev/circuit/sqlitex"
+	"github.com/backbar-dev/circuit/testkit"
 )
 
 const origin = "https://workspaces.example.org"

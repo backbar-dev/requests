@@ -7,7 +7,7 @@ import (
 	"time"
 	"unicode/utf8"
 
-	"github.com/uppertoe/vps-app-kit/ownership"
+	"github.com/backbar-dev/circuit/ownership"
 )
 
 // Note is one note.

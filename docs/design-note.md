@@ -22,8 +22,8 @@ separate project.
 | Piece | Repository (public) | Holds | Who edits it |
 |---|---|---|---|
 | Template | `uppertoe/vps-app-template` | The skeleton an app starts from and then owns | The app's author, once copied |
-| Kit | `uppertoe/vps-app-kit` | A small Go module for the parts that must stay identical across apps | Only us, with semantic versioning |
-| Reusable workflow | `vps-app-kit/.github/workflows/app-ci.yml` | The checks every app runs | Only us |
+| Kit | `backbar-dev/circuit` | A small Go module for the parts that must stay identical across apps | Only us, with semantic versioning |
+| Reusable workflow | `circuit/.github/workflows/app-ci.yml` | The checks every app runs | Only us |
 
 An app refers to the kit with one line in `go.mod` and to the workflow with one
 `uses:` line. Renovate keeps both current. Both repositories must be public so
@@ -320,7 +320,7 @@ The owner decided the following on 2026-11-03.
 
 | Question | Decision |
 |---|---|
-| Names and home | `uppertoe/vps-app-template` and `uppertoe/vps-app-kit`, both public |
+| Names and home | `uppertoe/vps-app-template` and `backbar-dev/circuit`, both public |
 | Alpine build | The CSP build, with every component defined in `app.js`, so the CSP carries no `'unsafe-eval'` |
 | Connections | Declared in `app.yaml` and enforced at run time |
 | Health data | A warning, not a refusal, so that prototypes can be built |

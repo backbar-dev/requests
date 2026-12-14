@@ -19,8 +19,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/uppertoe/vps-app-kit/seed"
-	"github.com/uppertoe/vps-app-kit/sqlitex"
+	"github.com/backbar-dev/circuit/seed"
+	"github.com/backbar-dev/circuit/sqlitex"
 )
 
 // --- Static checks: always run. ---

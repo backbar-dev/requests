@@ -20,7 +20,7 @@ probe_url="http://127.0.0.1:$smoke_http_port"
 
 cd "$(dirname "$0")/.."
 
-KIT=github.com/uppertoe/vps-app-kit
+KIT=github.com/backbar-dev/circuit
 KIT_VERSION="$(go list -m -f '{{.Version}}' "$KIT")"
 # Every tool runs with the toolchain go.mod names, as CI does.
 GOTOOLCHAIN="$(go env GOVERSION)"

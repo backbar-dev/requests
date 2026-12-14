@@ -181,7 +181,7 @@ func TestStandInIsNotInTheServerBuild(t *testing.T) {
 		args = append(args, "./cmd/server")
 		out := runGo(t, args...)
 		for _, l := range strings.Split(out, "\n") {
-			if strings.HasSuffix(l, "/"+standIn) || strings.Contains(l, "/perf/") || strings.HasSuffix(l, "vps-app-kit/testkit") {
+			if strings.HasSuffix(l, "/"+standIn) || strings.Contains(l, "/perf/") || strings.HasSuffix(l, "circuit/testkit") {
 				t.Errorf("the server's build (tags %q) depends on %s", tags, l)
 			}
 		}
