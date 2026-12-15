@@ -8,7 +8,7 @@
     </div>
     {{if or .Data.Submit (and .Data.Admin (ne .Path "/admin/report"))}}<a class="button button--primary" href="/requests/new">Send a request</a>{{end}}
   </header>
-  {{if and .DemoMail (eq .Role "Member")}}<div class="club-tools"><a class="button button--primary" href="/requests?mail=1" data-open-mail aria-controls="mail-panel">✉ Club mail</a>
+  {{if eq .Role "Member"}}<div class="club-tools">{{if .DemoMail}}<a class="button button--primary" href="/requests?mail=1" data-open-mail aria-controls="mail-panel">✉ Club mail</a>{{end}}
 <details class="club-hire" id="clubroom"{{if .Data.HireExample}} open{{end}}><summary>Hire the clubroom</summary><div class="club-intro"><div>
 <p>Planning a community event? The clubroom seats 60 on weekdays. You can include the galley with the room.</p>
 <a href="https://southbay.backbar.run/about/clubhouse/#hiring-the-clubroom" target="_blank" rel="noopener">Read the club handbook</a></div>

@@ -3,7 +3,7 @@
   {{if and .DemoMail (eq .Role "Member") (not .Data.Admin) (eq .Path "/requests")}}
   <p class="shed-example">{{with .Data.ShedRequest}}<a id="shed-{{.}}" href="/requests/{{.}}{{$.Data.Origin}}">Follow the boat shed repair</a>{{else}}<a id="shed-example" href="/requests/new?example=shed">Try a maintenance request</a> · The boat shed door has a loose latch.{{end}}</p>
   {{end}}
-  {{if and .DemoMail .Data.Admin .Data.PreviewLinks}}
+  {{if and .Data.Admin .Data.PreviewLinks}}
   {{with .Data.ClashLink}}<p class="shed-example"><a href="{{.}}">Compare overlapping enquiries</a> · Check when each group needs the room for setup and packing up.</p>{{end}}
   {{end}}
   {{with .Data.Missing}}

@@ -67,9 +67,7 @@ func (s *Server) requests(w http.ResponseWriter, r *http.Request) {
 	}
 	v := inboxView{Heading: "My requests", Lead: "Follow the requests you have sent to the club.",
 		Prefix: "/requests/", Empty: "You have not sent a request yet.", Submit: true}
-	if demoMail {
-		v.prepareHire(r)
-	}
+	v.prepareHire(r)
 	if volunteerView(id) {
 		v.Heading, v.Lead = "Assigned maintenance", "Follow the maintenance requests assigned to you."
 		v.Empty = "There are no maintenance requests assigned to you."
@@ -333,7 +331,7 @@ func (s *Server) submit(w http.ResponseWriter, r *http.Request) {
 		s.render(w, r, http.StatusOK, "submit.html", "Send a request", v.separateDraft())
 		return
 	}
-	if demoMail && !mail && r.PostFormValue("room") == "clubroom" {
+	if !mail && r.PostFormValue("room") == "clubroom" {
 		room := prepareRoom(r, &v, time.Now())
 		if room.Error != "" {
 			s.render(w, r, http.StatusUnprocessableEntity, "room.html", "Check event details", room)

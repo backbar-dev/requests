@@ -1,5 +1,3 @@
-//go:build dev
-
 package web
 
 import (
@@ -226,5 +224,23 @@ func TestRoomOption(t *testing.T) {
 	clear.compareRoomHours()
 	if clear.RoomOption != "" {
 		t.Fatal("resolved enquiry blocked the room")
+	}
+}
+
+func TestRoomHireWithoutDemoMail(t *testing.T) {
+	pages, err := parsePages(&Server{zone: time.UTC})
+	if err != nil {
+		t.Fatal(err)
+	}
+	page := pages.byName["inbox.html"].Funcs(template.FuncMap{"asset": func(name string) string { return "/static/" + name }})
+	v := inboxView{Submit: true}
+	v.prepareHire(httptest.NewRequest("GET", "/requests?hire=setup", nil))
+	var out strings.Builder
+	if err := page.ExecuteTemplate(&out, "content", view{Data: v, Role: "Member", Site: Site{Pack: "chartroom"}, Path: "/requests"}); err != nil {
+		t.Fatal(err)
+	}
+	html := out.String()
+	if v.RoomAttempt == "" || !strings.Contains(html, v.RoomAttempt) || !strings.Contains(html, "Hire the clubroom") || strings.Contains(html, "data-open-mail") {
+		t.Fatal("expected a usable hire form without demo mail")
 	}
 }
