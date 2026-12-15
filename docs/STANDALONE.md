@@ -1,17 +1,16 @@
 # Running the app without the platform
 
-The app can run on any Linux host with Docker, without the platform
-and its sign-in gateway. The files in `deploy/standalone/` start three
-containers: Caddy, which serves the app over HTTPS; Authelia, which signs
-people in; and the app. Caddy reads the same generated routes,
-`deploy/apps/starterapp/starterapp.caddy`, that the platform reads, so every
-page keeps the access level the code gives it.
+The files in `deploy/standalone/` demonstrate hosting an app on a Linux
+host with Docker. They start Caddy for HTTPS, Authelia for sign-in and the
+app. Caddy uses the platform’s generated route file
+`deploy/apps/requests/requests.caddy`.
 
-An app with workspaces (`tenancy` in `app.yaml`) needs Interlock, the
-platform's sign-in gateway, and cannot run in this profile. Interlock signs
-the workspace each person works in, and the app takes the workspace only
-from that signature. Authelia signs no workspace, so the app refuses to
-start here, and `scripts/standalone-check.sh` skips such an app and says why.
+Requests declares workspaces with `teams` in `app.yaml` and needs a
+gateway that supplies compatible signed team identity, such as Interlock.
+The bundled Authelia profile cannot supply that claim. Requests refuses to
+start under that profile, and `scripts/standalone-check.sh` records the
+skip. Use the platform or an equivalently configured signed-team environment
+to serve restored Requests data.
 
 `scripts/standalone-check.sh` starts this profile with test people and checks
 its boundary. `make standalone` and `make ci` run the check on your computer,
@@ -27,7 +26,7 @@ and the template's CI runs it on every change to the template.
 | Signed identity | The gateway signs every identity it sends, and an app set to enforce refuses any identity the gateway did not sign. | Signed identity is off. The app trusts the identity headers because Caddy is the only way in, as the next section explains. |
 | Workspaces | Interlock signs the workspace each person works in, and an app with workspaces keeps each workspace's records apart. | An app with workspaces cannot run. |
 | The host | The platform hardens the host to CIS Level 2, audits it, and applies security updates. | The host's owner hardens and updates the host. |
-| Backups | The platform copies the hourly snapshot off the server and checks the copies every week. | The hourly snapshot stays on the host until you copy it off. |
+| Backups | Machine stages the shared and team databases for restic and excludes the legacy hourly copy. | The operator arranges backup and verifies recovery of the complete data set. |
 | Deploying | Once push to deploy is on, each push to `main` reaches the server within about fifteen minutes. | You pin the new image and restart the app. |
 | Updates | Renovate keeps every image on the server current. | Renovate proposes new Caddy and Authelia images in the app's repository, and you apply them on the host. |
 | Alerts and logs | The platform sends alerts, keeps the access log and exports the logs. | Docker keeps each container's log on the host. |
@@ -39,10 +38,10 @@ and the template's CI runs it on every change to the template.
 
 1. **Prepare the host.** Any Linux host with Docker Engine and Compose
    v2.24 or later will do. Point two DNS names at the host:
-   `starter.<DOMAIN>` for the app and `auth.<DOMAIN>` for Authelia. Open
+   `requests.<DOMAIN>` for the app and `auth.<DOMAIN>` for Authelia. Open
    ports 80 and 443.
 2. **Copy the files.** Copy `deploy/standalone/` and
-   `deploy/apps/starterapp/` from the app's repository to the host, side by
+   `deploy/apps/requests/` from the app's repository to the host, side by
    side under one `deploy/` folder. Run the commands below in
    `deploy/standalone/`.
 3. **Fill in the settings.** Copy each example file, then edit the copy:
@@ -57,10 +56,10 @@ and the template's CI runs it on every change to the template.
    Set `DOMAIN` and `ACME_EMAIL` in `.env`. Replace each value in
    `authelia.env` with the output of `openssl rand -hex 32`, and keep a copy
    in the password manager. Set `PUBLIC_URL` in `app.env` to
-   `https://starter.<DOMAIN>`.
+   `https://requests.<DOMAIN>`.
 4. **Pin the app's image.** In `docker-compose.yml`, replace
-   `image: ghcr.io/OWNER/REPO:main` with the image pinned by its digest,
-   which `docker buildx imagetools inspect ghcr.io/OWNER/REPO:main` shows. If
+   `image: ghcr.io/example-owner/requests:main` with the image pinned by its digest,
+   which `docker buildx imagetools inspect ghcr.io/example-owner/requests:main` shows. If
    the image is private, sign the host in to GHCR first with
    `docker login ghcr.io` and a token that can read packages.
 5. **List the people.** Each person in `authelia/users.yml` needs a password
@@ -116,47 +115,61 @@ app's `app.yaml`.
 
 ## Moving the data
 
-The app keeps everything in one SQLite file, `/data/app.db`, on the
-`app_data` volume, and writes a consistent copy to `/data/snapshot/app.db`
-every hour. The snapshot is the file to move or back up, because a copy of the
-live file taken mid-write may not restore.
+Requests stores shared state and team expiry records in `/data/app.db`
+and requests in `/data/teams/<team>/team.db`. The legacy hourly
+`/data/snapshot/app.db` file only covers the shared database.
 
 ### Bringing the data from the platform
 
-Ask the platform owner for the app's latest snapshot. On the server the
-snapshot is in
-`/var/lib/docker/volumes/deploy_starterapp_data/_data/snapshot/app.db`, and
-the platform's backup holds the earlier ones. Put the file in
-`deploy/standalone/` on the new host as `app.db`, then stop the app, copy the
-file into its volume and start the app again:
+Choose a capture taken with every Requests writer on the source volume
+stopped when you need one recovery point across the shared database and
+team files. Check that the backup contains the shared database and the team
+files expected at capture. Keep the destination isolated from user traffic.
+Stop all Requests writers there and use an empty application data volume.
+Restoring over an earlier volume can leave unrelated team files in place.
 
-```sh
-docker compose stop starterapp
-docker compose run --rm --no-deps -v "$PWD/app.db:/in/app.db:ro" --entrypoint sh volume-init \
-  -c 'rm -f /app-data/app.db-wal /app-data/app.db-shm && cp /in/app.db /app-data/app.db && chown 65532:65532 /app-data/app.db'
-docker compose up -d
-```
+- **Latest backup at the original paths.** Machine’s files-only restore
+  selects the latest snapshot tagged `requests-files` and writes to the
+  original absolute paths. Named snapshots and alternate targets use the
+  separate extraction route below. Machine places the staged SQLite copies
+  at their original destinations and clears stale SQLite sidecars beside
+  those files. Existing databases supply owner, group and mode. For a new
+  database, placement takes owner and group from its parent and uses mode
+  0644. Confirm the target directory ownership and database access for the
+  account that runs Requests.
+- **Named backup or a different volume.** Use Restic to extract the selected
+  snapshot into scratch. Take the SQLite files from the service staging
+  subtree and remap each recorded original path into the empty destination.
+  Preserve `app.db` and `teams/<team>/team.db` relative to the volume root.
+  Set the ownership and permissions required by the Requests service. The
+  supplied container runs as UID and GID 65532. Check them before starting
+  the app.
 
-The people who used the app on the platform need an entry each in `users.yml`,
-with the same address as before, so that the records they added remain
-theirs.
+Before exposing the restored app, obtain the complete team lifecycle
+changes since capture from the current authority. Start Requests with
+public traffic disconnected, and apply later expiries through the
+authenticated Circuit lifecycle endpoint `/_kit/team/expire`. Captured tombstones keep teams
+already expired at capture closed. Later expiries need this separate
+reconciliation. Verify that the restored service opens a known active
+record and refuses a known expired team under compatible signed team
+identity. Verify later-expiry tombstones persist and record the selected
+backup, affected teams and result. Reconnect public traffic only after
+those checks pass.
 
 ### Backing up
 
-Copy the snapshot off the host every night, for example from cron:
+Set Machine’s backup path to the app volume root as shown in
+`backup.env.example`. Keep SQLite staging enabled and exclude the legacy
+`snapshot/` directory. Each staged database is an individually consistent
+SQLite copy. To get one recovery point across the shared database and the
+team directory, run the backup while all Requests processes using that
+volume are stopped. Without Machine's backup role, take a cold copy of
+the app volume after an orderly stop. Repeat the restore checks on a
+disposable volume before relying on the backup.
 
-```sh
-cd /path/to/deploy/standalone && docker compose cp starterapp:/data/snapshot/app.db "/backup/app-$(date +%F).db"
-```
-
-Then copy the backup folder to storage away from the host. Back up Authelia's
-database, `/var/lib/authelia/db.sqlite3` on the `authelia_data` volume, in
-the same way: it holds each person's authenticator, and without it everyone
-adds their authenticator again. Keep `.env`, `authelia.env`, `app.env` and
-`users.yml` in the password manager.
-
-The snapshot is an ordinary SQLite file, which any SQLite tool opens, and
-`sqlite3 app.db .dump` writes it out as SQL.
+Back up Authelia's database, `/var/lib/authelia/db.sqlite3` on the
+`authelia_data` volume, separately. Keep `.env`, `authelia.env`, `app.env`
+and `users.yml` in the password manager.
 
 ## Using oauth2-proxy instead of Authelia
 

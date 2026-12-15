@@ -8,8 +8,8 @@ import (
 	"testing"
 	"testing/fstest"
 
-	brands "github.com/uppertoe/vps-site-brands"
-	"github.com/uppertoe/vps-site-brands/contract"
+	brands "github.com/backbar-dev/label"
+	"github.com/backbar-dev/label/contract"
 )
 
 // kitPack is one of the kit's packs as a folder of its own, as make pack
@@ -179,7 +179,7 @@ func cssToken(block, name string) string {
 
 // fontPack is the kit's example pack, renamed acme, with a heading font of
 // its own: Test Sans, a one-glyph font generated for the tests (see
-// make-test-font.py in Label's contract/testdata).
+// make-test-font.py in vps-site-brands' contract/testdata).
 func fontPack(t *testing.T) fstest.MapFS {
 	t.Helper()
 	m := fstest.MapFS{}

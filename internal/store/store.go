@@ -6,8 +6,8 @@ package store
 import (
 	"context"
 	"database/sql"
-	"database/sql/driver"
 	"embed"
+	"errors"
 	"io/fs"
 	"log/slog"
 	"time"
@@ -18,7 +18,7 @@ import (
 	"github.com/backbar-dev/circuit/sqlitex"
 	"github.com/backbar-dev/circuit/webhook"
 
-	app "github.com/uppertoe/vps-app-template"
+	app "github.com/backbar-dev/requests"
 )
 
 //go:embed migrations/*.sql
@@ -31,32 +31,39 @@ func Migrations() fs.FS {
 	return sub
 }
 
-// Store wraps the database.
+// Store wraps one installation’s database.
 type Store struct {
-	db    *sql.DB
-	path  string
-	own   *ownership.Policy
+	db   *sql.DB
+	path string
+	own  *ownership.Policy
+
 	clock func() time.Time
+	// No production writer. Only kittest can install a local transaction probe.
+	observeProgress func(context.Context, *sql.Tx, progressChange) error
 }
 
 // Open opens the database at path, checks it, runs the migrations and
 // builds the ownership policy from records in app.yaml, which refuses a
 // declared table or column that the database lacks.
 func Open(ctx context.Context, path string) (*Store, error) {
-	return OpenWith(ctx, path, nil)
-}
-
-// OpenWith opens the store as Open does, with the SQLite driver passed
-// through wrap first. The access-matrix test passes testkit's query counter,
-// so that a list which runs a query for each record fails the test.
-func OpenWith(ctx context.Context, path string, wrap func(driver.Driver) driver.Driver) (*Store, error) {
-	db, err := sqlitex.OpenWith(path, wrap)
+	db, err := sqlitex.Open(path)
 	if err != nil {
 		return nil, err
 	}
 	if err := sqlitex.Check(ctx, db); err != nil {
 		db.Close()
 		return nil, err
+	}
+	// The previous shared starter database contains no campus requests.
+	// Opening it would silently create an empty inbox beside the old notes.
+	var starter bool
+	if err := db.QueryRowContext(ctx, "SELECT EXISTS (SELECT 1 FROM sqlite_master WHERE type='table' AND name='notes')").Scan(&starter); err != nil {
+		db.Close()
+		return nil, err
+	}
+	if starter {
+		db.Close()
+		return nil, errors.New("found the starter notes database, use the campus request database or a new empty database")
 	}
 	if err := sqlitex.Migrate(ctx, db, Migrations()); err != nil {
 		db.Close()
@@ -83,6 +90,18 @@ func (s *Store) Records() *ownership.Policy { return s.own }
 // Close closes the database.
 func (s *Store) Close() error { return s.db.Close() }
 
+func (s *Store) write(ctx context.Context, apply func(*sql.Tx) error) error {
+	tx, err := s.db.BeginTx(ctx, nil)
+	if err != nil {
+		return err
+	}
+	defer tx.Rollback()
+	if err := apply(tx); err != nil {
+		return err
+	}
+	return tx.Commit()
+}
+
 // Path is the live database's path, for the snapshot.
 func (s *Store) Path() string { return s.path }
 
@@ -100,7 +119,7 @@ func (s *Store) now() string {
 	if s.clock != nil {
 		t = s.clock()
 	}
-	return t.UTC().Format(time.RFC3339Nano)
+	return stampTime(t)
 }
 
 // WithClock makes the store stamp records with now's time instead of the

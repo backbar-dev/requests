@@ -21,7 +21,7 @@ permissions: {}
 
 jobs:
   mutation:
-    uses: backbar-dev/circuit/.github/workflows/app-mutation.yml@2f50ff8a184c41acdd9ad45e5684cdb181ee811e # v0.31.2
+    uses: backbar-dev/circuit/.github/workflows/app-mutation.yml@d9bdffa4809a71652456e0d16be84871936a03fc # v0.32.0
     permissions:
       contents: read
     # Also switch off each operation on each table in turn (read, list,

@@ -2,7 +2,7 @@
 # image-access.sh: say whether a server can pull this app's image without
 # signing in to GitHub's container registry.
 #
-#   scripts/image-access.sh [ghcr.io/OWNER/REPO]
+#   scripts/image-access.sh [ghcr.io/example-owner/requests]
 #
 # Without an argument it reads OWNER/REPO from the git remote. It asks GHCR
 # anonymously for the image's "main" tag, as a server that has not signed in

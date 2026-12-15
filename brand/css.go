@@ -7,7 +7,7 @@ import (
 	"path"
 	"strings"
 
-	brands "github.com/uppertoe/vps-site-brands"
+	brands "github.com/backbar-dev/label"
 	"gopkg.in/yaml.v3"
 )
 

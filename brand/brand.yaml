@@ -1,7 +1,7 @@
 # The organisation the app belongs to, shown in the footer.
-organisation: Your organisation
+organisation: South Bay Sailing Club
 # Where people can ask about the app, shown in the footer and on error pages.
-contact_email: contact@example.org
+contact_email: pilot@example.invalid
 
 # The organisation's shared brand pack. name is the pack, module is the Go
 # module that holds it, and version is the release to copy. Label
@@ -12,16 +12,15 @@ contact_email: contact@example.org
 # not used. Leave name empty to use the app's own palette. Run make pack and
 # then make generate after changing it.
 #
-# Label also holds four version 2 packs: sailcloth (member apps),
-# chartroom (staff apps), datasheet (Monitor and operator apps) and
-# harbour-glass (the demonstration only). A version 2 pack brings dark mode
+# Label includes Chartroom for staff apps and Sailcloth for member apps.
+# A version 2 pack brings dark mode
 # and the native structure (docs/DESIGN.md). It is an option: an app that
 # keeps its palette or a version 1 pack looks exactly as before. Add
 # dark_mode: false to keep an app on a version 2 pack light.
 pack:
-  name: ""
-  module: github.com/uppertoe/vps-site-brands
-  version: v0.3.0
+  name: chartroom
+  module: github.com/backbar-dev/label
+  version: v0.5.0
 
 # The app's five colours: paste a Coolors link (https://coolors.co), or give
 # five hex values in quotes, on one line or as a list:

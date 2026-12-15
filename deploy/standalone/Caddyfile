@@ -1,5 +1,5 @@
 # Caddy for the standalone profile. The app's own routes come from
-# apps/starterapp.caddy, which the app generates from its code (make
+# apps/requests.caddy, which the app generates from its code (make
 # generate) and which is the same file the platform serves. It uses three
 # guards, defined below in terms of Authelia:
 #

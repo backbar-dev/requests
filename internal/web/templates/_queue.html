@@ -1,0 +1,116 @@
+{{define "queue-results"}}
+  <div id="queue-results">
+  {{if and .DemoMail (eq .Role "Member") (not .Data.Admin) (eq .Path "/requests")}}
+  <p class="shed-example">{{with .Data.ShedRequest}}<a id="shed-{{.}}" href="/requests/{{.}}{{$.Data.Origin}}">Follow the boat shed repair</a>{{else}}<a id="shed-example" href="/requests/new?example=shed">Try a maintenance request</a> · The boat shed door has a loose latch.{{end}}</p>
+  {{end}}
+  {{if and .DemoMail .Data.Admin .Data.PreviewLinks}}
+  {{with .Data.ClashLink}}<p class="shed-example"><a href="{{.}}">Compare overlapping enquiries</a> · Check when each group needs the room for setup and packing up.</p>{{end}}
+  {{end}}
+  {{with .Data.Missing}}
+  <p class="message" role="status"><span>This request isn’t on this page.{{if eq $.Path "/admin/report"}} Resolved and closed requests leave the unresolved report.{{end}}
+    <br><a id="request-{{.}}" href="/requests/{{.}}{{$.Data.Origin}}">Open this request</a> · {{if eq $.Path "/admin/report"}}<a href="/admin">All requests</a>{{else}}<a href="{{$.Path}}">First page</a>{{end}}</span>
+  </p>
+  {{end}}
+  {{$showID := and (eq .Site.Pack "chartroom") (or (eq .Role "Member") (eq .Path "/admin/report"))}}
+  {{if .Data.Items}}
+  {{if and .DemoMail .Data.Admin (eq .Path "/admin/report") (eq .Site.Pack "chartroom")}}
+  {{with .Data.ReportSummary}}
+  <section class="report-summary" aria-label="Work on this page">
+    <p>On this page · <strong>{{.Submitted}}</strong> submitted · <strong>{{.InProgress}}</strong> in progress</p>
+    {{with .Next}}
+    <h2>Next to start</h2>
+    <a id="next-{{.ID}}" href="{{$.Data.Prefix}}{{.ID}}{{$.Data.Origin}}">{{.Title}} · <span class="figures">{{$.Data.Reference .ID}}</span></a>
+    <p class="hint">{{label .Priority}} priority · Submitted {{date .Created}}</p>
+    <p class="hint">The highest priority comes first. The oldest submission breaks a tie.</p>
+    {{else}}<p>Work has started on every request on this page.</p>{{end}}
+  </section>
+  {{end}}
+  {{end}}
+  <div class="request-queue">
+    <section class="queue-list" aria-label="{{.Data.Heading}}">
+      {{if .Data.CompareLink}}<p><a class="bb-button" id="compare-descriptions" href="{{.Data.CompareLink}}">{{if .Data.Cues}}Hide descriptions{{else}}Compare my descriptions{{end}}</a></p>{{end}}
+      <ol class="inbox-list">
+        {{range $i, $item := .Data.Items}}
+        <li class="inbox-row{{if and (not $showID) (eq $i $.Data.PreviewIndex) (not $.Data.Missing)}} queue-row--preview{{end}}">
+          <a class="queue-row-link" href="{{$.Data.Prefix}}{{.ID}}{{$.Data.Origin}}"{{if eq $.Site.Pack "chartroom"}} id="request-{{.ID}}"{{end}}>
+            <span class="queue-type" data-category="{{.Category}}" aria-hidden="true"><svg class="i"><use href="{{asset "icons.svg"}}#{{if eq .Category "maintenance"}}i-settings{{else}}i-list{{end}}"/></svg></span>
+            <div class="inbox-main">
+              <h2>{{.Title}}</h2>
+              {{if index $.Data.RoomOverlap .ID}}<p><strong>Overlapping enquiry on this page</strong></p>{{end}}
+              {{with $.Data.RoomSummary $i}}<p>{{.}}</p>{{else}}{{with index $.Data.Cues .ID}}<p><strong>{{.}}</strong></p>{{end}}{{end}}
+              {{if $showID}}{{template "request-id" .ID}}{{end}}
+              <p class="hint">{{label .Category}}{{if .Resource}} · {{label .Resource}}{{end}}{{if $.Data.Admin}} · {{.AuthorName}}{{end}}</p>
+            </div>
+            <div class="inbox-details">
+              {{template "request-status" .Status}}
+              <p class="hint">{{if $.Data.Admin}}{{label .Priority}} priority · {{end}}{{date .Updated}}</p>
+            </div>
+          </a>
+          {{if and $.DemoMail (or (eq $.Role "Member") $.Data.Admin)}}
+          {{if and (eq $.Role "Member") (eq .Status "resolved")}}
+          <a class="inspect-link" id="review-{{.ID}}" href="{{$.Data.Prefix}}{{.ID}}{{$.Data.Origin}}#resolution-heading">Review the result<span class="visually-hidden"> for {{.Title}} · {{$.Data.Reference .ID}}</span></a>
+          {{else if eq .Status "submitted" "in_progress"}}
+          <a class="inspect-link" id="comment-{{.ID}}" href="{{$.Data.Prefix}}{{.ID}}{{$.Data.Origin}}#comment">Add comment<span class="visually-hidden"> for {{.Title}} · {{$.Data.Reference .ID}}</span></a>
+          {{end}}
+          {{end}}
+          {{if $.Data.PreviewLinks}}
+          <a class="inspect-link" id="preview-{{.ID}}" href="{{index $.Data.PreviewLinks $i}}"{{if and $.Data.PreviewChosen (eq $i $.Data.PreviewIndex)}} aria-current="true"{{end}}>Preview <span class="figures">{{$.Data.Reference .ID}}</span></a>
+          {{end}}
+          {{if and (or $.Data.PreviewLinks (and $.DemoMail $.Data.Admin (eq $.Path "/admin/report"))) (eq .Status "submitted" "resolved" "in_progress")}}
+          {{$origin := or $.Data.Origin "?from=inbox"}}
+          {{$panel := printf "follow-%s-%d" .ID .Updated.UnixNano}}
+          <a class="inspect-link" id="replies-{{.ID}}" href="{{$.Data.Prefix}}{{.ID}}{{$origin}}{{if eq .Status "resolved"}}#follow-up{{else}}#conversation{{end}}"
+             hx-get="{{$.Data.Prefix}}{{.ID}}{{$origin}}&amp;followup=1" hx-target="#{{$panel}}"
+             aria-controls="{{$panel}}">Check replies<span class="visually-hidden"> for {{.Title}} · {{$.Data.Reference .ID}}</span></a>
+          <div id="{{$panel}}" hx-preserve class="follow-up" aria-live="polite"></div>
+          {{end}}
+        </li>
+        {{end}}
+      </ol>
+      {{with .Data.Next}}<p class="pagination"><a id="older-requests" href="{{.}}">Older requests</a></p>{{end}}
+    </section>
+    {{if and (not $showID) (eq .Site.Pack "chartroom") (not .Data.Missing)}}
+    {{$item := index .Data.Items .Data.PreviewIndex}}
+    <aside class="queue-preview" aria-labelledby="queue-preview-label" id="preview" tabindex="-1"{{if .Data.PreviewChosen}} data-chosen{{end}}>
+      {{if .Data.PreviewLinks}}
+      {{/* Label v0.5.0 Chartroom spot illustration, cmd/showcase/assets/scenes.html */}}
+      <div class="cr-illustration" aria-hidden="true">
+            <svg viewBox="0 0 360 116" preserveAspectRatio="xMidYMid slice">
+              <g fill="none" stroke="currentColor" stroke-width="2" opacity=".22"><path d="M-15 76C55 68 70 29 141 33s93 54 164 42l76-18M-15 86C55 78 70 39 141 43s93 54 164 42l76-18M-15 96C55 88 70 49 141 53s93 54 164 42l76-18M-15 106C55 98 70 59 141 63s93 54 164 42l76-18"/></g>
+              <g transform="translate(202 58) rotate(29)" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path stroke-width="8" d="M0-65v34m-12 63v29m24-39v39"/><rect x="-10" y="-38" width="20" height="20" rx="9" stroke-width="5"/><rect x="-24" y="-19" width="48" height="53" rx="22" fill="var(--cr-art)" stroke-width="5"/><circle cy="8" r="13" stroke-width="4"/><circle cy="8" r="3" fill="currentColor"/></g>
+            </svg>
+          </div>
+      {{end}}
+      <p class="queue-preview-label" id="queue-preview-label">{{if .Data.PreviewLinks}}Request preview · <span class="figures">{{$.Data.Reference $item.ID}}</span>{{else}}Latest in this list{{end}}</p>
+      <h2>{{$item.Title}}</h2>
+      {{template "request-status" $item.Status}}
+      {{if .Data.RoomPreview}}<p class="message-body">{{$item.Body}}</p>{{else}}<p class="queue-preview-body">{{$item.Body}}</p>{{end}}
+      {{if .Data.RoomMatches}}
+      <p><strong>Overlapping enquiries</strong></p>
+      <ul>
+        {{range .Data.RoomMatches}}<li><strong>Both groups need the room from {{.Overlap}}.</strong><br><a id="overlap-{{$item.ID}}-{{(index $.Data.Items .Index).ID}}" href="{{index $.Data.PreviewLinks .Index}}">{{or ($.Data.RoomSummary .Index) .Hours}} · {{$.Data.Reference (index $.Data.Items .Index).ID}}</a></li>{{end}}
+      </ul>
+      {{if .Data.RoomOption}}
+      <p><strong>Later option for this group</strong><br>{{.Data.RoomOption}}</p>
+      <a class="button button--quiet" id="suggest-{{$item.ID}}" href="{{.Data.Prefix}}{{$item.ID}}{{or .Data.Origin "?from=inbox"}}&amp;shift={{.Data.RoomShift}}#comment">Draft a reply with these times</a>
+      {{end}}
+      {{end}}
+      {{if .Data.RoomPreview}}
+      <p class="hint">This comparison uses the original times from open clubroom forms on this page only. Check the club calendar and any later messages before you reply.</p>
+      {{end}}
+      <dl class="queue-preview-facts">
+        <div><dt>Category</dt><dd>{{label $item.Category}}</dd></div>
+        {{with $item.Resource}}<div><dt>Resource</dt><dd>{{label .}}</dd></div>{{end}}
+        {{if .Data.Admin}}<div><dt>Priority</dt><dd>{{label $item.Priority}}</dd></div>{{end}}
+        <div><dt>Updated</dt><dd><time datetime="{{$item.Updated.Format "2006-01-02T15:04:05Z07:00"}}">{{date $item.Updated}}</time></dd></div>
+      </dl>
+      <a class="button button--primary" id="open-{{$item.ID}}" href="{{.Data.Prefix}}{{$item.ID}}{{if .Data.Origin}}{{.Data.Origin}}{{else if .Data.PreviewLinks}}?from=inbox{{end}}">Open request</a>
+      {{if .Data.PreviewLinks}}<a class="button button--quiet" id="back-{{$item.ID}}" href="#request-{{$item.ID}}">Back to row</a>{{end}}
+    </aside>
+    {{end}}
+  </div>
+  {{else}}
+  <div class="empty request-empty">{{template "post-art"}}<p>{{.Data.Empty}}</p></div>
+  {{end}}
+  </div>
+{{end}}

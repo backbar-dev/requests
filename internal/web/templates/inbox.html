@@ -1,0 +1,38 @@
+{{define "content"}}
+{{if and .Mail (not .Data.Admin)}}{{template "club-mail" .}}{{else}}
+<div class="request-workspace">
+  <header class="page-head requests-heading">
+    <div>
+      <h1>{{.Data.Heading}}</h1>
+      <p class="lede">{{.Data.Lead}}</p>
+    </div>
+    {{if or .Data.Submit (and .Data.Admin (ne .Path "/admin/report"))}}<a class="button button--primary" href="/requests/new">Send a request</a>{{end}}
+  </header>
+  {{if and .DemoMail (eq .Role "Member")}}<div class="club-tools"><a class="button button--primary" href="/requests?mail=1" data-open-mail aria-controls="mail-panel">✉ Club mail</a>
+<details class="club-hire" id="clubroom"{{if .Data.HireExample}} open{{end}}><summary>Hire the clubroom</summary><div class="club-intro"><div>
+<p>Planning a community event? The clubroom seats 60 on weekdays. You can include the galley with the room.</p>
+<a href="https://southbay.backbar.run/about/clubhouse/#hiring-the-clubroom" target="_blank" rel="noopener">Read the club handbook</a></div>
+<svg viewBox="0 0 280 130" aria-hidden="true" stroke="currentColor" stroke-width="3" stroke-linejoin="round" fill="none">
+<circle cx="209" cy="50" r="40" fill="var(--brand-highlight)" stroke="none"/>
+<path d="M15 108h245M35 118h80m17 0h101M96 108V69l42-34 42 34v39M138 35V6l29 7-29 8" fill="var(--brand-surface)"/>
+<path d="M82 74l56-45 56 45M115 108V80h46v28m-23 0V80M188 108V76h52v32m-38-20h24M30 97h51l-10 11H40zM53 92V46L30 92zm6 0V61l18 31z" fill="var(--brand-accent-1-tint)"/>
+<circle cx="138" cy="59" r="7"/></svg></div>
+{{template "room-form" .Data.RoomForm}}</details></div>{{end}}
+  {{if .Data.Admin}}
+  {{$tabs := eq .Site.Pack "chartroom"}}
+  <nav{{if not $tabs}} class="inbox-nav"{{end}} aria-label="Administration">
+    {{if $tabs}}<ul class="bb-tabs">{{end}}
+    {{if $tabs}}<li>{{end}}<a href="/admin"{{if ne .Path "/admin/report"}} aria-current="page"{{end}}>Inbox</a>{{if $tabs}}</li>{{end}}
+    {{if $tabs}}<li>{{end}}<a href="/admin/report"{{if eq .Path "/admin/report"}} aria-current="page"{{end}}>Unresolved report</a>{{if $tabs}}</li>{{end}}
+    {{if $tabs}}<li>{{end}}<a href="/admin/history">Club history</a>{{if $tabs}}</li>{{end}}
+    {{if $tabs}}</ul>{{end}}
+  </nav>
+  {{end}}
+  {{/* Refresh the current page and preview without replacing an open form.
+       Keep hx-select off the queue itself so inline reply checks stay independent. */}}
+  <span hidden hx-get="" hx-trigger="focus from:window" hx-target="#queue-results"
+        hx-select="#queue-results" hx-swap="outerHTML ignoreTitle:true"></span>
+  {{template "queue-results" .}}
+</div>
+{{end}}
+{{end}}

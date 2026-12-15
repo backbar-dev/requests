@@ -1,49 +1,55 @@
-// The app's behaviour. Alpine's CSP build cannot evaluate expressions written
-// in the HTML, so every component is defined here with Alpine.data and the
-// templates refer to it by name (x-data="counter"). Attributes may name a
-// property or call a method, nothing more.
 document.addEventListener("alpine:init", () => {
-  // The masthead menu on narrow screens.
+  Alpine.data("requestSend", () => ({
+    pending: false,
+    uncertain: false,
+    get locked() { return this.pending || this.uncertain; },
+    get hideCheck() { return !this.locked; },
+    get hideResume() { return !this.uncertain; },
+    send(event) {
+      if (this.locked) {
+        event.preventDefault();
+        return;
+      }
+      if (event.defaultPrevented) return;
+      this.pending = true;
+      // Stop can follow a save. Never infer failure from an abort.
+      const action = event.currentTarget.action;
+      window.navigation?.addEventListener("navigate", nav => {
+        if (nav.destination.url !== action) return;
+        nav.signal.addEventListener("abort", () => {
+          if (this.pending) {
+            this.pending = false;
+            this.uncertain = true;
+          }
+        }, { once: true });
+      }, { once: true });
+    },
+    get notice() {
+      if (this.uncertain) return "We can’t confirm whether your request was saved. Check Requests before sending again.";
+      if (!this.pending) return "";
+      if (!window.navigation) return "If you stopped sending, check Requests. A saved request may take time to appear.";
+      return "Sending your request…";
+    },
+    checkQueue() {
+      // Without abort signals, offer recovery after a deliberate queue check.
+      if (this.pending && !window.navigation) {
+        this.pending = false;
+        this.uncertain = true;
+      }
+    },
+    resume() {
+      this.uncertain = false;
+      this.$refs.subject.focus();
+    },
+    restore(event) {
+      if (event.persisted) this.pending = false;
+    },
+  }));
+
   Alpine.data("menu", () => ({
     open: false,
     toggle() { this.open = !this.open; },
     get expanded() { return this.open ? "true" : "false"; },
     get menuClass() { return this.open ? "is-open" : ""; },
-  }));
-
-  // Characters left in a text box. The limit comes from data-max on the
-  // component's own element, read once in init: inside a getter, $el is the
-  // element doing the reading, not the component.
-  Alpine.data("counter", () => ({
-    text: "",
-    max: 0,
-    init() {
-      this.max = Number(this.$el.dataset.max) || 0;
-      // Keep what the page was rendered with, such as a refused form shown
-      // again: x-model would otherwise replace it with the empty default.
-      const box = this.$el.querySelector("textarea, input[type=text]");
-      if (box) { this.text = box.value; }
-    },
-    // Characters as the server counts them (Unicode code points), so an emoji
-    // counts once, not twice. The server decides; this only informs.
-    get remaining() {
-      const left = this.max - Array.from(this.text).length;
-      if (left < 0) {
-        return -left === 1 ? "1 character over the limit" : -left + " characters over the limit";
-      }
-      return left === 1 ? "1 character left" : left + " characters left";
-    },
-    clear(event) {
-      if (event.detail && event.detail.successful) { this.text = ""; }
-    },
-  }));
-
-  // A dialog that asks before something that cannot be undone. A button
-  // with x-on:click="ask" opens the <dialog x-ref="dialog"> inside the
-  // component, and x-on:click="cancel" closes it. The confirming button is
-  // an ordinary submit button in a form inside the dialog.
-  Alpine.data("confirm", () => ({
-    ask() { this.$refs.dialog.showModal(); },
-    cancel() { this.$refs.dialog.close(); },
   }));
 });

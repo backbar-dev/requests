@@ -13,15 +13,15 @@ import (
 
 	"github.com/backbar-dev/circuit/access"
 	"github.com/backbar-dev/circuit/assets"
+	"github.com/backbar-dev/circuit/frame"
 	"github.com/backbar-dev/circuit/gateway"
 	"github.com/backbar-dev/circuit/jobs"
-	"github.com/backbar-dev/circuit/mail"
 	"github.com/backbar-dev/circuit/ownership"
 	"github.com/backbar-dev/circuit/router"
 
-	"github.com/uppertoe/vps-app-template/brand"
-	"github.com/uppertoe/vps-app-template/internal/config"
-	"github.com/uppertoe/vps-app-template/internal/store"
+	"github.com/backbar-dev/requests/brand"
+	"github.com/backbar-dev/requests/internal/config"
+	"github.com/backbar-dev/requests/internal/store"
 )
 
 //go:embed static all:templates
@@ -31,6 +31,9 @@ var embedded embed.FS
 // roles in app.yaml, and the gateway's admin pages decide who holds it.
 const AdminRole = "admin"
 
+// VolunteerRole opens the assigned maintenance workflow.
+const VolunteerRole = "volunteer"
+
 // Deps are what the server is built from. main.go fills every field.
 type Deps struct {
 	Config config.Config
@@ -39,17 +42,15 @@ type Deps struct {
 	// HTTP is the only client for outside services. It reaches only the
 	// hosts listed under outbound in app.yaml (see docs/RECIPES.md).
 	HTTP *http.Client
-	// Mail sends email: through SES, to the log, or nowhere, as
-	// EMAIL_BACKEND says.
-	Mail mail.Sender
 	// Members reads a group's members from the gateway, for work done when
 	// nobody is signed in. It answers ErrMembersNotConfigured until the
 	// platform owner has enabled it for the app (see docs/RECIPES.md).
 	Members *gateway.MembersClient
 	// Jobs is the queue for work done outside a request. Register each
 	// kind's handler in New, before the app starts (see docs/RECIPES.md).
-	Jobs *jobs.Queue
-	Site Site
+	Jobs  *jobs.Queue
+	Site  Site
+	Frame frame.Config
 }
 
 // Server holds what the handlers share.
@@ -61,12 +62,13 @@ type Server struct {
 	own     *ownership.Policy
 	log     *slog.Logger
 	http    *http.Client
-	mail    mail.Sender
 	members *gateway.MembersClient
 	static  *assets.Set
 	brand   *assets.Set
 	pages   *pages
 	site    Site
+	frame   frame.Config
+
 	// zone is the app's time zone, TIME_ZONE: dates and times are shown
 	// in it and read in it (see "Dates, times and time zones" in
 	// docs/RECIPES.md).
@@ -135,8 +137,8 @@ func New(d Deps) (*Server, error) {
 	} else if d.Site.AuthURL != "" {
 		d.Site.SignOutURL = d.Site.AuthURL + "/logout"
 	}
-	s := &Server{cfg: d.Config, store: d.Store, log: d.Log, http: d.HTTP, mail: d.Mail, members: d.Members,
-		static: static, brand: brandSet, site: d.Site, zone: d.Config.Zone}
+	s := &Server{cfg: d.Config, store: d.Store, log: d.Log, http: d.HTTP, members: d.Members,
+		static: static, brand: brandSet, site: d.Site, frame: d.Frame, zone: d.Config.Zone}
 	if s.zone == nil {
 		s.zone = time.UTC
 	}
@@ -154,17 +156,29 @@ func New(d Deps) (*Server, error) {
 // line says who may reach a path. Add a route here and run make generate.
 func (s *Server) Routes() *router.Router {
 	rt := router.New(router.Options{PublicOrigin: s.cfg.PublicURL, App: s.site.Name, Log: s.log, Deny: s.deny,
-		AppName: s.site.Title, Busy: s.busy})
+		AppName: s.site.Title, Busy: s.busy, Frame: s.frame, WordFilterRefused: s.wordRefused})
 
 	rt.Handle("GET /static/", access.Public("stylesheets, scripts and fonts"), s.static.Handler())
 	rt.Handle("GET /brand/", access.Public("logo and icons"), s.brand.Handler())
 	rt.HandleFunc("GET /{$}", access.Public("the landing page"), s.home)
 	rt.HandleFunc("GET /privacy", access.Public("the privacy policy"), s.privacy)
 
-	rt.HandleFunc("GET /notes", access.Role("user"), s.notes)
-	rt.HandleFunc("POST /notes", access.Role("user"), s.addNote)
+	rt.HandleFunc("GET /access", access.Public("the access matrix contains policy without club records"), s.permissions)
+
+	rt.HandleFunc("GET /requests", access.Role("user"), s.requests)
+	rt.HandleFunc("GET /requests/new", access.Role("user"), s.newRequest)
+	rt.HandleFunc("POST /requests", access.Role("user"), s.submit)
+	rt.HandleFunc("GET /requests/{id}", access.Role("user"), s.thread)
+	rt.HandleFunc("POST /requests/{id}/comments", access.Role("user"), s.comment)
+	rt.HandleFunc("POST /requests/{id}/progress", access.Role("user"), s.progress)
+	rt.HandleFunc("POST /requests/{id}/confirm", access.Role("user"), s.confirm)
 
 	rt.HandleFunc("GET /admin", access.Role(AdminRole), s.admin)
+	rt.HandleFunc("GET /admin/report", access.Role(AdminRole), s.report)
+	rt.HandleFunc("GET /admin/history", access.Role(AdminRole), s.history)
+	rt.HandleFunc("POST /admin/requests/{id}/triage", access.Role(AdminRole), s.triage)
+	rt.HandleFunc("GET /admin/requests/{id}/notes", access.Role(AdminRole), s.notes)
+	rt.HandleFunc("POST /admin/requests/{id}/notes", access.Role(AdminRole), s.saveNote)
 
 	s.devRoutes(rt)
 

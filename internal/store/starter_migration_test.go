@@ -1,0 +1,43 @@
+package store
+
+import (
+	"context"
+
+	"path/filepath"
+	"testing"
+
+	"github.com/backbar-dev/circuit/sqlitex"
+)
+
+// Never initialise Requests in the shared starter file.
+func TestStarterNotesRemainSeparate(t *testing.T) {
+	ctx := context.Background()
+	path := filepath.Join(t.TempDir(), "app.db")
+	db, err := sqlitex.Open(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer db.Close()
+	if _, err := db.ExecContext(ctx, "CREATE TABLE notes(id INTEGER PRIMARY KEY,body TEXT,created_at TEXT)"); err != nil {
+		t.Fatal(err)
+	}
+	const stamp = "2026-12-13T00:00:00Z"
+	if _, err := db.ExecContext(ctx, "INSERT INTO notes(id, body, created_at) VALUES(?, ?, ?)", 17, "starter fixture", stamp); err != nil {
+		t.Fatal(err)
+	}
+	if st, err := Open(ctx, path); err == nil {
+		st.Close()
+		t.Fatal("opened the starter database")
+	}
+	var n int
+	if err := db.QueryRow("SELECT count(*) FROM sqlite_master WHERE name IN ('requests','kit_migrations')").Scan(&n); err != nil || n != 0 {
+		t.Fatal("starter schema changed", err)
+	}
+	var body, created string
+	if err := db.QueryRowContext(ctx, "SELECT body, created_at FROM notes WHERE id = ?", 17).Scan(&body, &created); err != nil {
+		t.Fatal(err)
+	}
+	if body != "starter fixture" || created != stamp {
+		t.Fatal("starter row changed")
+	}
+}

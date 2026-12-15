@@ -1,11 +1,4 @@
-// Format checks when leaving a field, for an app on a version 2 pack. A
-// field marked data-check is checked by the browser's own rules (type,
-// pattern, required, min and max) when the reader leaves it, and again as
-// they correct it. When it fails, the field's own message, written in the
-// page beside it as <p class="field-error" id="…" hidden>, is shown and
-// the field is marked invalid. The server still checks everything when the
-// form is sent; this only catches a format the browser can judge, sooner.
-// The script holds no wording of its own.
+// Check formats on blur. The server still validates every submission.
 (() => {
   "use strict";
   const message = (el) => {

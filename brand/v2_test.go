@@ -5,14 +5,14 @@ import (
 	"strings"
 	"testing"
 
-	brands "github.com/uppertoe/vps-site-brands"
-	"github.com/uppertoe/vps-site-brands/tokens"
+	brands "github.com/backbar-dev/label"
+	"github.com/backbar-dev/label/tokens"
 )
 
 // Every version 2 pack in the kit generates light and dark tokens, every
 // pair of which meets its floor, with its faces and their licences copied.
 func TestV2PacksGenerate(t *testing.T) {
-	n := 0
+	var generated []string
 	for _, name := range brands.Names() {
 		packFS := kitPack(t, name)
 		v, ok, err := packV2(packFS)
@@ -22,7 +22,7 @@ func TestV2PacksGenerate(t *testing.T) {
 		if !ok {
 			continue
 		}
-		n++
+		generated = append(generated, name)
 		out, err := GenerateFrom(packYAML(name), packFS)
 		if err != nil {
 			t.Fatalf("%s: %v", name, err)
@@ -68,8 +68,9 @@ func TestV2PacksGenerate(t *testing.T) {
 			t.Errorf("%s: dark_mode: false did not keep the app light", name)
 		}
 	}
-	if n != 4 {
-		t.Errorf("%d version 2 packs in the kit, want 4", n)
+	const want = "atlas backbar chartroom drydock harbour-glass helm sailcloth"
+	if got := strings.Join(generated, " "); got != want {
+		t.Errorf("version 2 packs generated: %q, want %q", got, want)
 	}
 }
 

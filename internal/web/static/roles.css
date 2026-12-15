@@ -1,0 +1,19 @@
+.actor-label,#mail-heading{display:flex;align-items:center;gap:.55rem;font-size:1rem;line-height:1.3}
+.actor-label{margin-bottom:1rem}
+.actor-symbol{flex:none}
+#mail-heading .actor-symbol{outline:1px solid white;border-radius:50%;width:24px;height:24px}
+#mail-panel .mail-head{background:#103c65;gap:.45rem}
+#mail-panel #mail-sync{font-size:.8rem}
+#mail-panel #hide-mail{padding-inline:.65rem}
+
+.cr .report-summary {
+  margin-block: 1rem;
+  padding: 1rem;
+  background: var(--brand-surface);
+  border-inline-start: .25rem solid var(--brand-highlight);
+  border-radius: var(--chartroom-radius);
+  overflow-wrap: anywhere;
+}
+.cr .report-summary :is(h2,p) { margin: 0; }
+.cr .report-summary h2 { margin-block-start: .5rem; font-size: 1.125rem; }
+.cr .report-summary a { display: inline-block; padding-block: .65rem; font-weight: 700; }

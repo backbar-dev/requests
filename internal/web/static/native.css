@@ -136,7 +136,7 @@
   transition: background-color var(--brand-dur-fast) var(--brand-ease-std), transform var(--brand-dur-fast) var(--brand-ease-std);
 }
 .native .button--primary { border-color: var(--brand-primary); box-shadow: none; }
-.native .button--primary:hover { transform: none; box-shadow: none; background: var(--brand-primary-deep); border-color: var(--brand-primary-deep); }
+.native .button--primary:hover { transform: none; box-shadow: none; background: color-mix(in srgb, var(--brand-primary), var(--brand-primary-deep) 50%); border-color: var(--brand-primary-deep); }
 .native .button--primary:active { transform: translateY(1px); box-shadow: none; }
 .native .button--quiet { border-color: transparent; color: var(--brand-link); text-decoration-color: currentColor; text-decoration-thickness: 1px; text-underline-offset: 3px; }
 .native .button--danger { border-color: var(--brand-danger); }
@@ -153,14 +153,6 @@
 .native label, .native legend { font-weight: 600; }
 .native .field-error[hidden] { display: none; }
 
-/* Choices. The segmented control becomes underlined tabs, whose label can
-   wrap; glass keeps a squared track. The switch keeps real corners. */
-.native .segmented { gap: var(--space-4); padding: 0; border: 0; border-bottom: 1px solid var(--hairline); border-radius: 0; }
-.native .segmented label { padding: var(--space-2) 0; border-radius: 0; color: var(--brand-muted); font-weight: 600; box-shadow: inset 0 -2px 0 transparent; transition: box-shadow var(--brand-dur-fast) var(--brand-ease-std); }
-.native .segmented label:has(input:checked) { background: none; color: var(--brand-ink); box-shadow: inset 0 -2px 0 var(--brand-primary); }
-[data-material="glass"] .segmented { gap: 2px; padding: 3px; border: 0; border-radius: 10px; background: var(--brand-surface-2); }
-[data-material="glass"] .segmented label { padding: var(--space-2) var(--space-3); border-radius: 7px; box-shadow: none; }
-[data-material="glass"] .segmented label:has(input:checked) { background: var(--brand-surface); box-shadow: var(--layer-edge); }
 .native .switch-track { border-width: var(--border); border-color: var(--brand-edge); border-radius: 7px; }
 .native .switch-track::after { border-radius: 4px; }
 .native .check input { accent-color: var(--brand-primary); }
@@ -179,16 +171,9 @@
 
 /* Things that were round. Nothing is rounded beyond a quarter of its
    height, and nothing that wraps is rounded much at all. */
-.native .sticker { width: auto; height: auto; padding: var(--space-3) var(--space-4); border-radius: var(--radius-m); transform: none; }
-.native .sticker:hover { transform: none; }
-.native .sticker-number { font-size: var(--text-2xl); }
-.native .bar-track, .native .bar { border-radius: 2px; }
 .native .placeholder > span, .native .placeholder-lines > span { border-radius: var(--radius-s); }
-.native .notes--numbered > li { --shape: var(--radius-s); }
-.native .notes--numbered > li:nth-child(n) { --shape: var(--radius-s); }
 .native .shapes { display: none; }
 .native .toast, .native .to-top { border-radius: min(var(--radius-m), 10px); }
-.native .week-item { border-radius: var(--radius-s); }
 
 /* Layers: cards, the main list and dialogs. A panel is a tinted region on
    the page; facts and the page head sit on the page itself. */
@@ -200,36 +185,25 @@
 .native .facts > div { border-top-color: var(--hairline); }
 .native thead th { border-bottom: 1px solid var(--brand-ink); }
 
-/* Lists: plain rows on a layer (layers, glass), or ruled rows on the page
-   (paper, sheet). */
-.native .notes { max-width: 44rem; border-top: 0; }
-.native .notes > li { min-height: 52px; max-width: none; padding: var(--row-pad) 0; border-bottom: 1px solid var(--hairline); }
 .native * + h3 { margin-top: var(--space-5); }
-.native .notes > li:last-child { border-bottom: 0; }
-:is([data-material="layers"], [data-material="glass"]) .notes { border-radius: var(--radius-l); background: var(--layer-bg); box-shadow: var(--layer-shadow); }
-:is([data-material="layers"], [data-material="glass"]) .notes > li { padding-inline: var(--space-4); }
-:is([data-material="paper"], [data-material="sheet"]) .notes { border-top: 1px solid var(--brand-ink); }
-:is([data-material="paper"], [data-material="sheet"]) .notes > li:last-child { border-bottom: 1px solid var(--hairline); }
-.native .notes .row-end { margin-left: auto; flex-shrink: 0; align-self: center; }
 
 /* Outside normal: a row, cell or band that is out of service, past its
    limit or without recent data. With texture: edge, the edge strip: a
    faint tint and a 5 px striped strip on the left edge only, never under
    a word. With texture: none, a solid strip in the edge colour. The words
    always say what is wrong. */
-.native .outside, .native .notes > li.outside { position: relative; padding-left: calc(5px + var(--space-3)); background: linear-gradient(var(--brand-edge), var(--brand-edge)) left / 5px 100% no-repeat; }
-:is([data-material="layers"], [data-material="glass"]) .notes > li.outside { padding-left: calc(5px + var(--space-4)); }
-[data-texture="edge"] .outside, [data-texture="edge"] .notes > li.outside {
+.native .outside { position: relative; padding-left: calc(5px + var(--space-3)); background: linear-gradient(var(--brand-edge), var(--brand-edge)) left / 5px 100% no-repeat; }
+[data-texture="edge"] .outside {
   background-color: var(--t-faint);
   background-image: repeating-linear-gradient(45deg, var(--t-strong) 0 2px, transparent 2px 5px);
   background-size: 5px 100%;
   background-repeat: no-repeat;
 }
 @media (prefers-reduced-transparency: reduce), (prefers-contrast: more), print {
-  [data-texture="edge"] .outside, [data-texture="edge"] .notes > li.outside { background-image: linear-gradient(var(--t-strong), var(--t-strong)); }
+  [data-texture="edge"] .outside { background-image: linear-gradient(var(--t-strong), var(--t-strong)); }
 }
 @media (forced-colors: active) {
-  .native .outside, .native .notes > li.outside { background: none; border-left: 5px solid CanvasText; }
+  .native .outside { background: none; border-left: 5px solid CanvasText; }
 }
 
 /* Undo rather than confirm: after a reversible action, a message says what
@@ -240,19 +214,6 @@
 /* The footer, in the pack's footer colour. */
 .native .footer { background: var(--brand-footer); color: var(--brand-on-footer); }
 .native .footer a { color: inherit; }
-
-/* Wide screens with a sidebar: the menu stands down the left. */
-@media (min-width: 1024px) {
-  [data-nav="sidebar"] .masthead { position: sticky; }
-  /* A height, not bottom: 0, because glass's backdrop filter makes the bar
-     the containing block of this fixed menu. */
-  [data-nav="sidebar"] .masthead-nav { position: fixed; top: var(--bar-h); left: 0; height: calc(100vh - var(--bar-h)); box-sizing: border-box; width: 15rem; padding: var(--space-4) var(--space-3); border-right: 1px solid var(--hairline); background: var(--brand-ground); overflow-y: auto; }
-  [data-nav="sidebar"] .menu { flex-direction: column; align-items: stretch; flex-wrap: nowrap; gap: var(--space-1); }
-  [data-nav="sidebar"] .menu a { display: block; padding: var(--space-2) var(--space-3); border-bottom: 0; border-radius: min(var(--radius-m), 10px); }
-  [data-nav="sidebar"] .menu a[aria-current="page"] { background: var(--brand-primary-tint); box-shadow: inset 3px 0 0 var(--brand-primary); }
-  [data-nav="sidebar"] .menu-who { margin-top: var(--space-4); padding: 0 var(--space-3); }
-  [data-nav="sidebar"] .page, [data-nav="sidebar"] .footer { margin-left: 15rem; width: auto; }
-}
 
 /* Phones: a bar with the small title, a large title on the page, and a tab
    bar of sections at the foot, each with a symbol and a word. */
@@ -266,8 +227,7 @@
     .native .bar-title { animation: bar-title linear both; animation-timeline: scroll(root); animation-range: 40px 96px; }
   }
   .native .masthead-name { flex-shrink: 1; min-width: 0; min-height: 44px; }
-  .native .segmented label, .native .check, .native .switch { min-height: 44px; display: flex; align-items: center; }
-  .native .segmented label { display: inline-flex; }
+  .native .check, .native .switch { min-height: 44px; display: flex; align-items: center; }
   .native:has(.tabbar) { padding-bottom: calc(var(--tabbar-h) + env(safe-area-inset-bottom)); }
   .native .page-head h1 { font-size: var(--text-2xl); }
   .native .page-head--display h1, .native .page-head--error h1 { font-size: var(--text-display); }

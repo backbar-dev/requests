@@ -33,7 +33,7 @@ import (
 	"github.com/backbar-dev/circuit/gateway"
 	"github.com/backbar-dev/circuit/testkit"
 
-	app "github.com/uppertoe/vps-app-template"
+	app "github.com/backbar-dev/requests"
 )
 
 // standIn is the stand-in's handler. A request that names a person in
@@ -68,7 +68,7 @@ func standIn(signer *testkit.Signer, next http.Handler) http.Handler {
 // A request that names nobody reaches the app with no Remote-* header at
 // all; a named one reaches it signed, in tenant-a unless it names another.
 func TestStandInHeaders(t *testing.T) {
-	signer := testkit.SignedIdentity(t, "starterapp")
+	signer := testkit.SignedIdentity(t, "requests")
 	var got http.Header
 	echo := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) { got = r.Header.Clone() })
 	h := standIn(signer, echo)

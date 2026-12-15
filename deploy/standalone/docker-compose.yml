@@ -17,7 +17,7 @@
 # This profile cannot run an app with workspaces (tenancy in app.yaml). Such
 # an app needs Interlock, which signs the workspace each person works in,
 # and Authelia signs no workspace, so the app refuses to start here.
-name: starterapp
+name: requests
 
 services:
   # Fresh named volumes are created owned by root, and the containers below
@@ -79,7 +79,7 @@ services:
       - ./Caddyfile:/etc/caddy/Caddyfile:ro
       # The app's routes, generated from its code (make generate). The same
       # file serves the platform and this profile.
-      - ../apps/starterapp/starterapp.caddy:/etc/caddy/apps/starterapp.caddy:ro
+      - ../apps/requests/requests.caddy:/etc/caddy/apps/requests.caddy:ro
       - caddy_data:/data
       - caddy_config:/config
     networks:
@@ -132,10 +132,10 @@ services:
       start_period: 30s
 
   # The service is named after the app, because the generated routes send
-  # requests to starterapp:8080. Pin the image by digest before the first
-  # start: image: ghcr.io/OWNER/REPO:main@sha256:...
-  starterapp:
-    image: ghcr.io/OWNER/REPO:main
+  # requests to requests:8080. Pin the image by digest before the first
+  # start: image: ghcr.io/example-owner/requests:main@sha256:...
+  requests:
+    image: ghcr.io/example-owner/requests:main
     restart: unless-stopped
     depends_on:
       volume-init:

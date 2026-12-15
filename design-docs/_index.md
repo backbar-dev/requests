@@ -1,38 +1,56 @@
 ---
-title: Starter app
-summary: Replace this with one sentence on what the app helps people do.
+title: Requests
+summary: Members send and follow enquiries, and the club coordinates the work in its workspace inbox.
 status: in development
-contact: Your name
-decided-by: Your name
+contact: Pilot coordinator
+decided-by: Pilot coordinator
 weight: 50
 ---
 
-Replace this page with a short account of the app, written for the people
-who decide or question the rules it applies. Say who uses it, what it holds
-and what it does for them. The design docs site publishes everything in this
-folder, so keep secrets, personal information and internal identifiers out.
+Members can report maintenance issues, send an administrative or general enquiry, comment on the conversation, and confirm resolution. The administrator allocates maintenance work, controls priority and category, and reviews unresolved requests. Each workspace has its own SQLite file. The club's archived examples are fixed synthetic release data.
+
+In Chartroom, a member can compare descriptions when several requests on the page have the same title. While descriptions are visible, Older requests keeps the comparison on. Hide descriptions returns to the same page without the excerpts.
 
 ## Who does what
 
 | Role | Held by | Does in the app |
 |---|---|---|
-| Staff member | Anyone who signs in through the gateway | Reads and adds notes |
-| Administrator | Holders of the app's Administrator role | Sees the administration page |
+| Member | Alex Morgan and the other signed-in personas | Sends requests, follows the member's own requests, and confirms resolution |
+| Volunteer | Jamie Chen | Works on assigned maintenance requests |
+| Administrator | Taylor Reid | Reviews the workspace inbox, triages work, adds internal notes and reviews unresolved requests on screen |
 
 ## Decisions
 
-Replace each line with the author's answer to the decision of the same number
-in `docs/DECISIONS.md`. This section is the app's decisions log.
+1. provisional: requests require sign-in. The landing page, privacy information and access policy are readable before sign-in.
+2. The organisation's network opens no signed-in page. The demonstration access contract gives the network no record permissions.
+3. The sign-in service assigns the app roles to the three demonstration personas.
+4. provisional: members see their own requests, volunteers see assigned maintenance requests and administrators see the workspace inbox. Only the sender confirms resolution.
+5. South Bay demo only. The data class is personal because Requests stores names and email addresses. Use invented details only. Never enter real or sensitive information. Existing workspace lifetime, reset and eviction limits remain unchanged.
+6. South Bay demo only. Only administrators of the current workspace can view its unresolved report, on screen only. No CSV download, status mail, external delivery or optional Front desk events are enabled for this increment. A future private demo inbox is separate.
+7. No card opens signed-in pages in the demonstration.
 
-1. Who may open each page:
-2. Whether the organisation's network opens any page without sign-in:
-3. Who holds each of the app's roles:
-4. Who may read and change each kind of record:
-5. The data class:
-6. What leaves the server:
-7. Which pages, if any, a break-glass card opens:
+provisional: retain the starter’s shared notes in the app database so the previous release can still use them after rollback. The storage policy limits them to the administrator role. Requests provides no route to read or change them. Workspace internal notes remain separate.
+
+## Workflow
+
+provisional: a request starts Submitted, proceeds to In progress, reaches Resolved, then closes when its sender confirms. The administrator can return a resolved request to In progress when work resumes. Submitted and In progress are the statuses in the unresolved report. Titles can contain identifying details. The Chartroom preview can also show the first listed request’s description. Use invented details only.
+
+provisional: triage accepts a volunteer's club address as the assignment destination. Only the club sign-in service can issue the volunteer role. A maintenance request may have one current assignment. Assigning a request does not change its status.
+
+The South Bay report shows Submitted and In progress requests in the administrator’s current workspace.
+
+provisional: a volunteer can send requests and confirm their own, but the assigned-only volunteer list omits an unassigned request they sent. The demonstration brief has not specified how a volunteer finds such a confirmation. No second personal inbox is implied.
+
+provisional: in the local demonstration a clubroom form goes directly to administration as a clubroom request. A community group can ask about a weekday for up to 60 people, with or without the galley. The South Bay clubhouse handbook supplies these rules. The enquiry does not establish availability. The optional arrival and departure times extend the period compared against other open enquiries on the page. The original event time stays in the title. The description records any extra room use.
 
 ## Connections
 
-The [connections](connections.md) page lists every service that sends
-information to the app and every service the app sends information to.
+The [connections](connections.md) page lists the app's declared services. The [privacy notice](privacy.md) describes workspace retention and the on-screen report and proposed status messages.
+
+In the Chartroom demonstration, the unresolved report counts submissions and work in progress on the current page. It suggests the highest priority submitted request on that page, then the oldest by submission time. This leaves the report order and pagination unchanged. The administrator chooses whether to start work.
+
+The administrator can check replies before starting work from the inbox or the unresolved report. A reopened request shows comments since the last resolution, including the follow-up that prompted the committee to reopen it. The conversation retains earlier work.
+
+provisional: the member demonstration uses a loose boat shed latch because the starting records already contain the trolley fault. The shortcut follows the most recently updated matching maintenance request on the current page through resolution. It uses the existing form and never submits or combines records automatically.
+
+provisional: for overlapping clubroom enquiries, the committee can suggest a later time on the same day. The example preserves the event length, setup and pack-up and checks other open enquiries on this page. Only an explicit comment submission records the proposal. It never changes the requested times or books the room.

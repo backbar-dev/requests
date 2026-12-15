@@ -24,21 +24,21 @@ import (
 
 	"github.com/backbar-dev/circuit/declaration"
 	"github.com/backbar-dev/circuit/egress"
+	"github.com/backbar-dev/circuit/frame"
 	"github.com/backbar-dev/circuit/gateway"
 	"github.com/backbar-dev/circuit/jobs"
 	"github.com/backbar-dev/circuit/lease"
 	"github.com/backbar-dev/circuit/lifecycle"
-	"github.com/backbar-dev/circuit/mail"
 	"github.com/backbar-dev/circuit/ownership"
 	"github.com/backbar-dev/circuit/router"
 	"github.com/backbar-dev/circuit/serve"
 	"github.com/backbar-dev/circuit/sqlitex"
 
-	app "github.com/uppertoe/vps-app-template"
-	"github.com/uppertoe/vps-app-template/brand"
-	"github.com/uppertoe/vps-app-template/internal/config"
-	"github.com/uppertoe/vps-app-template/internal/store"
-	"github.com/uppertoe/vps-app-template/internal/web"
+	app "github.com/backbar-dev/requests"
+	"github.com/backbar-dev/requests/brand"
+	"github.com/backbar-dev/requests/internal/config"
+	"github.com/backbar-dev/requests/internal/store"
+	"github.com/backbar-dev/requests/internal/web"
 )
 
 // logSQLiteCounters is false in the perf build, whose profiler reads the
@@ -156,7 +156,21 @@ func main() {
 	if err != nil {
 		fatal(err)
 	}
+	if os.Getenv("MAIL_TRANSPORT") != "" || cfg.EmailBackend == "smtp" {
+		fatal(errors.New("status mail is off for Requests, leave MAIL_TRANSPORT unset and SMTP disabled"))
+	}
+	if cfg.ZoneUnset {
+		cfg.Zone, err = config.Zone("Australia/Melbourne")
+		if err != nil {
+			fatal(err)
+		}
+		cfg.ZoneUnset = false
+	}
 	site.AuthURL = cfg.AuthURL
+	fr, err := frame.FromEnv(cfg.PublicURL, m.Name)
+	if err != nil {
+		fatal(err)
+	}
 	for _, w := range cfg.Warnings() {
 		log.Warn(w)
 	}
@@ -203,7 +217,6 @@ func main() {
 	if err != nil {
 		fatal(err)
 	}
-
 	membersClient, err := gateway.NewMembersClient(cfg.MembersURL, cfg.MembersToken)
 	if err != nil {
 		fatal(err)
@@ -215,19 +228,21 @@ func main() {
 		Jobs:    queue,
 		Log:     log,
 		HTTP:    egress.New(m.Hosts()),
-		Mail:    mailer(cfg, log),
 		Site:    site,
+		Frame:   fr,
 	})
 	if err != nil {
 		fatal(err)
 	}
 	lc.OnActive("jobs", queue.Run)
+	handler := lc.Track(srv.Handler())
 	lc.Started()
 	if err := serve.RunWith(ctx, serve.Options{
-		Addr:          cfg.ListenAddr,
-		Handler:       lc.Track(srv.Handler()),
-		Log:           log,
-		Ready:         lc.Ready,
+		Addr:    cfg.ListenAddr,
+		Handler: handler,
+		Log:     log,
+		Ready:   lc.Ready,
+
 		OnDrain:       lc.Drain,
 		AfterShutdown: lc.Wait,
 	}); err != nil {
@@ -242,25 +257,6 @@ func snapshotLoop(ctx context.Context, log *slog.Logger, dbPath, dest string) {
 	})
 }
 
-// mailer picks the email back end from EMAIL_BACKEND.
-func mailer(cfg config.Config, log *slog.Logger) mail.Sender {
-	switch cfg.EmailBackend {
-	case "smtp":
-		return mail.SMTP{Host: cfg.SMTPHost, Port: 587, Username: cfg.SMTPUser, Password: cfg.SMTPPass}
-	case "log":
-		return mail.Log{Logger: log}
-	}
-	return noMail{}
-}
-
-// noMail refuses to send, so a feature that sends email fails visibly when
-// EMAIL_BACKEND is off rather than dropping the message.
-type noMail struct{}
-
-func (noMail) Send(context.Context, mail.Message) error {
-	return errors.New("email is off (EMAIL_BACKEND=off)")
-}
-
 func envOr(k, def string) string {
 	if v := os.Getenv(k); v != "" {
 		return v
@@ -269,6 +265,6 @@ func envOr(k, def string) string {
 }
 
 func fatal(err error) {
-	fmt.Fprintln(os.Stderr, "starterapp:", err)
+	fmt.Fprintln(os.Stderr, "requests:", err)
 	os.Exit(1)
 }

@@ -2,7 +2,7 @@
 // it into bin/k6 from this module, so every computer runs the same k6 and
 // go.sum checks its source. This module is separate from the app's, so k6's
 // dependencies never reach the app.
-module github.com/uppertoe/vps-app-template/tools/perf
+module github.com/backbar-dev/requests/tools/perf
 
 go 1.26.0
 

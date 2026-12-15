@@ -1,4 +1,4 @@
-// A signed-in person reading the app: the landing page, then the notes
+// A signed-in person reading the app: the landing page, then the requests
 // list. make perf runs this against a local build; see docs/PERFORMANCE.md.
 // Copy this file for each page that lists records or does heavy work, and
 // keep the thresholds.
@@ -25,7 +25,7 @@ export const options = {
   // requests. make perf reports every route that has one.
   thresholds: {
     'http_req_duration{route:home}': ['p(95)<200', 'p(99)<500'],
-    'http_req_duration{route:notes}': ['p(95)<200', 'p(99)<500'],
+    'http_req_duration{route:requests}': ['p(95)<200', 'p(99)<500'],
     http_req_failed: ['rate<0.01'],
     checks: ['rate>0.99'],
     dropped_iterations: ['count<1'],
@@ -47,6 +47,6 @@ export default function () {
   const headers = person();
   const home = http.get(`${BASE}/`, { headers, tags: { route: 'home' } });
   check(home, { 'home 200': (r) => r.status === 200 });
-  const notes = http.get(`${BASE}/notes`, { headers, tags: { route: 'notes' } });
-  check(notes, { 'notes 200': (r) => r.status === 200 });
+  const requests = http.get(`${BASE}/requests`, { headers, tags: { route: 'requests' } });
+  check(requests, { 'requests 200': (r) => r.status === 200 });
 }

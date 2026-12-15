@@ -9,7 +9,7 @@ import (
 	"os"
 	"path/filepath"
 
-	"github.com/uppertoe/vps-app-template/brand"
+	"github.com/backbar-dev/requests/brand"
 )
 
 func main() {

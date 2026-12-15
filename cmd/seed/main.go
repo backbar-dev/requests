@@ -1,25 +1,6 @@
 //go:build perf && (kitseed || kittest)
 
-// Command seed builds a deterministic dataset for make perf (make seed;
-// docs/PERFORMANCE.md, "Seeded data"). Build it with the perf and kitseed tags.
-//
-//	go run -tags perf,kitseed ./cmd/seed -size 10k [-seed 1] [-dir perf/data] [-facts FILE]
-//
-// It writes perf/data/<size>-<seed>.db and a sidecar <size>-<seed>.json
-// naming the plan, the method, the dataset's checksum and a hash of the
-// migrations. A cache whose sidecar, migrations or checksum no longer match
-// is rebuilt; a good one is reused untouched. Up to 10,000 notes are added
-// through the store, as people add them; above that they are written in
-// bulk and a sample is read back through the store.
-//
-// For an app that keeps its records apart for each team (teams in
-// app.yaml), every seeded person acts in the team seedTeam, which is
-// the one make perf's stand-in for the gateway signs, and the command gives
-// itself the settings the store needs to open.
-//
-// When the app removes the starter's notes, it changes the parts marked
-// "The notes" below: what viaStore adds, what bulk writes and reads back,
-// and the tables checksum covers.
+// Command seed prepares a verified benchmark app.db.
 package main
 
 import (
@@ -40,27 +21,20 @@ import (
 	"time"
 
 	"github.com/backbar-dev/circuit/gateway"
+	"github.com/backbar-dev/circuit/ownership"
 	"github.com/backbar-dev/circuit/seed"
 	"github.com/backbar-dev/circuit/sqlitex"
 
-	app "github.com/uppertoe/vps-app-template"
-	"github.com/uppertoe/vps-app-template/internal/store"
+	"github.com/backbar-dev/requests/internal/store"
 )
 
 // schema names the sidecar's format.
 const schema = "backbar.dataset/1"
 
-// bodyWords is the number of words in each seeded note.
+// bodyWords is the number of words in each seeded request.
 const bodyWords = 12
 
-// seedTeam is the team every seeded person acts in, for an app that
-// declares teams: make perf's stand-in for the gateway signs the same one.
-const seedTeam = "tenant-a"
-
-// team is seedTeam for an app that declares teams, and "" otherwise.
-var team string
-
-// verifySample is the number of bulk notes read back through the store.
+// verifySample is the number of bulk requests read back through the store.
 const verifySample = 50
 
 // sidecar is <size>-<seed>.json.
@@ -75,31 +49,20 @@ type sidecar struct {
 }
 
 func main() {
-	size := flag.String("size", "", "the dataset size: 100, 10k, 100k, 1m or a number of notes")
+	size := flag.String("size", "", "the dataset size: 100, 10k, 100k, 1m or a number of requests")
 	seedN := flag.Uint64("seed", 1, "the plan's seed")
 	dir := flag.String("dir", "perf/data", "where the dataset is kept")
 	facts := flag.String("facts", "", "a make perf facts file to append the dataset's facts to")
+	dest := flag.String("install", "", "new run directory for app.db")
 	flag.Parse()
-	m, err := app.Manifest()
-	if err != nil {
-		fmt.Fprintln(os.Stderr, "make seed:", err)
-		os.Exit(1)
-	}
-	if m.Teams != nil {
-		// The store of an app that declares teams opens only with the
-		// settings a server gives it. The dataset is built offline, so the
-		// command sets them for itself.
-		team = seedTeam
-		os.Setenv("GATEWAY_SENDS_TEAM", "true")
-		os.Setenv("GATEWAY_ASSERTION", "enforce")
-	}
-	if err := run(context.Background(), *size, *seedN, *dir, *facts); err != nil {
+	os.Setenv("GATEWAY_ASSERTION", "enforce")
+	if err := run(context.Background(), *size, *seedN, *dir, *facts, *dest); err != nil {
 		fmt.Fprintln(os.Stderr, "make seed:", err)
 		os.Exit(1)
 	}
 }
 
-func run(ctx context.Context, size string, seedN uint64, dir, factsPath string) error {
+func run(ctx context.Context, size string, seedN uint64, dir, factsPath, dest string) error {
 	n, err := seed.ParseSize(size)
 	if err != nil {
 		return err
@@ -121,7 +84,12 @@ func run(ctx context.Context, size string, seedN uint64, dir, factsPath string) 
 		if side, err = build(ctx, dir, dbPath, sidePath, name, plan, migr); err != nil {
 			return err
 		}
-		fmt.Printf("Built the dataset %s (%d notes, %s): %s\n", name, plan.Size, side.Method, dbPath)
+		fmt.Printf("Built the dataset %s (%d requests, %s): %s\n", name, plan.Size, side.Method, dbPath)
+	}
+	if dest != "" {
+		if err := install(ctx, dbPath, dest, plan, side.Checksum); err != nil {
+			return err
+		}
 	}
 	if factsPath != "" {
 		f, err := os.OpenFile(factsPath, os.O_APPEND|os.O_WRONLY|os.O_CREATE, 0o644)
@@ -212,16 +180,25 @@ func build(ctx context.Context, dir, dbPath, sidePath, name string, plan seed.Pl
 		return sidecar{}, err
 	}
 	defer os.RemoveAll(tmp)
-	work := filepath.Join(tmp, "data.db")
-
+	work := filepath.Join(tmp, "app.db")
+	st, err := store.Open(ctx, work)
+	if err != nil {
+		return sidecar{}, err
+	}
+	if err = st.Close(); err != nil {
+		return sidecar{}, err
+	}
 	m := method(plan)
 	switch m {
 	case "store":
-		err = viaStore(ctx, work, plan)
+		err = viaStore(ctx, filepath.Join(tmp, "app.db"), plan)
 	default:
 		err = bulk(ctx, work, plan)
 	}
 	if err != nil {
+		return sidecar{}, err
+	}
+	if err = verify(ctx, tmp, plan); err != nil {
 		return sidecar{}, err
 	}
 	sum, err := checksum(ctx, work)
@@ -255,14 +232,44 @@ func build(ctx context.Context, dir, dbPath, sidePath, name string, plan seed.Pl
 	return s, nil
 }
 
-// as is the context of a seeded person, who holds the user role, in the
-// seeded team when the app declares teams.
 func as(ctx context.Context, email string) context.Context {
-	return seed.As(ctx, gateway.Identity{Email: email, Roles: []string{"user"}, Team: team})
+	return seed.As(ctx, gateway.Identity{Email: email, Roles: []string{"user"}})
 }
 
-// The notes: viaStore adds each note through the store, as the owner the plan names,
-// at the plan's time.
+const (
+	member   = "Fictional member"
+	title    = "Trolley maintenance"
+	category = "maintenance"
+)
+
+func install(ctx context.Context, cache, dest string, plan seed.Plan, want string) error {
+	if _, err := os.Lstat(dest); err == nil {
+		return fmt.Errorf("seed destination already exists: %s", dest)
+	} else if !os.IsNotExist(err) {
+		return err
+	}
+	tmp, err := os.MkdirTemp(filepath.Dir(dest), ".install-")
+	if err != nil {
+		return err
+	}
+	defer os.RemoveAll(tmp)
+	path := filepath.Join(tmp, "app.db")
+	if err = copyFile(cache, path); err != nil {
+		return err
+	}
+	if err = verify(ctx, tmp, plan); err != nil {
+		return err
+	}
+	got, err := checksum(ctx, path)
+	if err != nil {
+		return err
+	}
+	if got != want {
+		return errors.New("database checksum changed during installation")
+	}
+	return os.Rename(tmp, dest)
+}
+
 func viaStore(ctx context.Context, path string, plan seed.Plan) error {
 	st, err := store.Open(ctx, path)
 	if err != nil {
@@ -272,87 +279,71 @@ func viaStore(ctx context.Context, path string, plan seed.Plan) error {
 	st.WithClock(func() time.Time { return at })
 	err = seed.ViaStore(ctx, plan, func(ctx context.Context, i int) error {
 		pctx := as(ctx, plan.Owner(i))
-		g, err := st.Records().Create(pctx, "notes")
+		g, err := st.Records().Create(pctx, store.Requests)
 		if err != nil {
 			return err
 		}
 		at = plan.Time(i)
-		_, err = st.AddNote(pctx, g, plan.Text(i, bodyWords))
+		_, err = st.AddRequest(pctx, g, member, store.Submission{Title: title, Category: category, Body: plan.Text(i, bodyWords)})
 		return err
 	})
-	// Closing the last connection checkpoints the WAL into the file and
-	// removes it, so the file alone holds the dataset.
-	return errors.Join(err, st.Close())
-}
-
-// The notes: bulk runs the migrations through the store, writes the notes in bulk, and
-// reads a sample back through the store.
-func bulk(ctx context.Context, path string, plan seed.Plan) error {
-	st, err := store.Open(ctx, path)
-	if err != nil {
+	if err = errors.Join(err, st.Close()); err != nil {
 		return err
 	}
-	if err := st.Close(); err != nil {
-		return err
-	}
+	// Only this fresh, unreferenced fictional dataset uses stable IDs. The
+	// ordinary store generated random IDs, which would change every checksum.
 	db, err := sqlitex.Open(path)
 	if err != nil {
 		return err
 	}
-	cols := []string{"body", "created_at"}
-	// A notes table kept apart for each team holds its rows in the
-	// seeded team, as the store would store them.
-	teamCol := ""
-	if m, err := app.Manifest(); err == nil {
-		if rec, ok := m.RecordFor("notes"); ok {
-			teamCol = rec.Team
-		}
-	}
-	if teamCol != "" {
-		cols = append(cols, teamCol)
-	}
-	err = seed.Bulk(ctx, db, plan, "notes", cols, func(i int) []any {
-		row := []any{plan.Text(i, bodyWords), plan.Time(i).UTC().Format(time.RFC3339Nano)}
-		if teamCol != "" {
-			row = append(row, team)
-		}
-		return row
-	})
-	if err := errors.Join(err, db.Close()); err != nil {
+	_, err = db.ExecContext(ctx, "UPDATE requests SET id = printf('%026d', rowid)")
+	return errors.Join(err, db.Close())
+}
+
+func requestID(i int) string { return fmt.Sprintf("%026d", i+1) }
+
+func bulk(ctx context.Context, path string, plan seed.Plan) error {
+	db, err := sqlitex.Open(path)
+	if err != nil {
 		return err
 	}
+	cols := []string{"id", "author_email", "author_name", "title", "body", "category", "resource", "created_at", "updated_at"}
+	err = seed.Bulk(ctx, db, plan, store.Requests, cols, func(i int) []any {
+		stamp := plan.Time(i).UTC().Format("2006-01-02T15:04:05.000000000Z")
+		return []any{requestID(i), plan.Owner(i), member, title, plan.Text(i, bodyWords), category, "", stamp, stamp}
+	})
+	return errors.Join(err, db.Close())
+}
 
-	st, err = store.Open(ctx, path)
+func verify(ctx context.Context, root string, plan seed.Plan) error {
+	st, err := store.Open(ctx, filepath.Join(root, "app.db"))
 	if err != nil {
 		return err
 	}
 	err = seed.Verify(ctx, plan, verifySample, func(ctx context.Context, i int) error {
 		pctx := as(ctx, plan.Owner(i))
-		scope, err := st.Records().Visible(pctx, "notes")
+		g, err := st.Records().Check(pctx, store.Requests, requestID(i), ownership.Read)
 		if err != nil {
 			return err
 		}
-		n, err := st.Note(pctx, scope, int64(i+1))
+		r, err := st.Request(pctx, g)
 		if err != nil {
 			return err
 		}
-		if n.Body != plan.Text(i, bodyWords) || !n.CreatedAt.Equal(plan.Time(i)) {
-			return fmt.Errorf("note %d does not read back as written", i+1)
+		if r.ID != requestID(i) || r.AuthorEmail != plan.Owner(i) || r.Body != plan.Text(i, bodyWords) || !r.Created.Equal(plan.Time(i)) || r.Status != store.Submitted {
+			return fmt.Errorf("request %d did not read back as seeded", i+1)
 		}
 		return nil
 	})
-	// Closing the last connection checkpoints the WAL into the file and
-	// removes it, so the file alone holds the dataset.
 	return errors.Join(err, st.Close())
 }
 
-// The notes: checksum covers the tables the dataset fills.
 func checksum(ctx context.Context, path string) (string, error) {
 	db, err := sqlitex.Open(path)
 	if err != nil {
 		return "", err
 	}
-	sum, err := seed.Checksum(ctx, db, "notes")
+	sum, err := seed.Checksum(ctx, db, store.Requests)
 	return sum, errors.Join(err, db.Close())
 }
 
