@@ -260,7 +260,7 @@ EOF
 compose stop "$NAME" >/dev/null 2>&1
 compose --profile echo up -d --no-deps echo-as-app >/dev/null 2>&1
 forged=(-H 'Remote-User: Alex Admin' -H 'Remote-Email: alex@example.org' -H 'Remote-Roles: user,admin'
-  -H 'Remote-Groups: admin' -H 'Remote-Name: Alex Admin' -H 'Remote-Tenant: forged'
+  -H 'Remote-Groups: admin' -H 'Remote-Name: Alex Admin' -H 'Remote-Tenant: forged' -H 'Remote-Team: forged'
   -H 'Remote-Assertion: forged' -H 'Remote-Reader: person')
 for _ in $(seq 1 20); do [[ "$(req - /)" == 200 ]] && break; sleep 0.5; done
 expect 200 "$(req - / "${forged[@]}")" "the echo, in the app's place, answers a public page sent forged headers"

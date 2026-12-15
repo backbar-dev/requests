@@ -24,6 +24,7 @@
 	request_header -Remote-Groups
 	request_header -Remote-Name
 	request_header -Remote-Tenant
+	request_header -Remote-Team
 	request_header -Remote-Assertion
 	request_header -Remote-Reader
 }
@@ -37,6 +38,7 @@
 	header_up -Remote-Groups
 	header_up -Remote-Name
 	header_up -Remote-Tenant
+	header_up -Remote-Team
 	header_up -Remote-Assertion
 	header_up -Remote-Reader
 	header_up Cookie "(^|;\s*)authelia_session=[^;]*" ""
