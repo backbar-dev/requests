@@ -55,17 +55,20 @@ func Open(ctx context.Context, path string) (*Store, error) {
 		db.Close()
 		return nil, err
 	}
-	// The previous shared starter database contains no campus requests.
-	// Opening it would silently create an empty inbox beside the old notes.
-	// A zero-row query checks the starter table without reading any notes.
-	// Only the specific SQLite missing-table error permits migration.
+	// Keep the starter table for rollback. Only a recorded Requests
+	// migration distinguishes an existing campus from a Notes-only file.
 	var unused int
 	err = db.QueryRowContext(ctx, "SELECT 1 FROM notes LIMIT 0").Scan(&unused)
-	if errors.Is(err, sql.ErrNoRows) || err == nil {
-		db.Close()
-		return nil, errors.New("found the starter notes database, use the campus request database or a new empty database")
+	if errors.Is(err, sql.ErrNoRows) {
+		var campus bool
+		err = db.QueryRowContext(ctx, "SELECT EXISTS (SELECT 1 FROM kit_migrations WHERE name = ?)", "0001_requests.sql").Scan(&campus)
+		if (err == nil && !campus) || (err != nil && strings.Contains(err.Error(), "no such table: kit_migrations")) {
+			err = errors.New("found the starter notes database, use the campus request database or a new empty database")
+		}
+	} else if err != nil && strings.Contains(err.Error(), "no such table: notes") {
+		err = nil
 	}
-	if !strings.Contains(err.Error(), "no such table: notes") {
+	if err != nil {
 		db.Close()
 		return nil, err
 	}

@@ -2,9 +2,10 @@ package store
 
 import (
 	"context"
-
+	"io/fs"
 	"path/filepath"
 	"testing"
+	"testing/fstest"
 
 	"github.com/backbar-dev/circuit/sqlitex"
 )
@@ -49,8 +50,44 @@ func TestFreshCampusReopens(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
+		if i == 0 {
+			if _, err := st.db.Exec("INSERT INTO notes(body,created_at) VALUES('rollback fixture','2026-12-15T00:00:00Z')"); err != nil {
+				t.Fatal(err)
+			}
+		} else {
+			var body string
+			if err := st.db.QueryRow("SELECT body FROM notes").Scan(&body); err != nil || body != "rollback fixture" {
+				t.Fatal("rollback note lost", err)
+			}
+		}
 		if err := st.Close(); err != nil {
 			t.Fatal(err)
 		}
+	}
+}
+
+func TestMigratedStarterStaysSeparate(t *testing.T) {
+	ctx := context.Background()
+	path := filepath.Join(t.TempDir(), "starter.db")
+	db, err := sqlitex.Open(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer db.Close()
+	const name = "0001_init.sql"
+	sql, err := fs.ReadFile(Migrations(), name)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := sqlitex.Migrate(ctx, db, fstest.MapFS{name: {Data: sql}}); err != nil {
+		t.Fatal(err)
+	}
+	if campus, err := Open(ctx, path); err == nil {
+		campus.Close()
+		t.Fatal("opened a migrated starter without a campus")
+	}
+	var n int
+	if err := db.QueryRowContext(ctx, "SELECT count(*) FROM kit_migrations").Scan(&n); err != nil || n != 1 {
+		t.Fatal("starter migrations changed", err)
 	}
 }
