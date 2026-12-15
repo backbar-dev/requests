@@ -47,7 +47,13 @@ type Store struct {
 // builds the ownership policy from records in app.yaml, which refuses a
 // declared table or column that the database lacks.
 func Open(ctx context.Context, path string) (*Store, error) {
-	db, err := sqlitex.Open(path)
+	// Two first starts can contend while SQLite enables WAL on the new file.
+	var db *sql.DB
+	err := sqlitex.RetryBusy(ctx, func() error {
+		var openErr error
+		db, openErr = sqlitex.Open(path)
+		return openErr
+	})
 	if err != nil {
 		return nil, err
 	}
@@ -55,13 +61,14 @@ func Open(ctx context.Context, path string) (*Store, error) {
 		db.Close()
 		return nil, err
 	}
-	// Keep the starter table for rollback. Only a recorded Requests
-	// migration distinguishes an existing campus from a Notes-only file.
+	// New campuses record their identity before creating Notes for rollback.
+	// Older campuses already recorded the Requests migration. A Notes-only
+	// file has neither record, even when it contains no rows.
 	var unused int
 	err = db.QueryRowContext(ctx, "SELECT 1 FROM notes LIMIT 0").Scan(&unused)
 	if errors.Is(err, sql.ErrNoRows) {
 		var campus bool
-		err = db.QueryRowContext(ctx, "SELECT EXISTS (SELECT 1 FROM kit_migrations WHERE name = ?)", "0001_requests.sql").Scan(&campus)
+		err = db.QueryRowContext(ctx, "SELECT EXISTS (SELECT 1 FROM kit_migrations WHERE name IN (?, ?))", "0000_campus.sql", "0001_requests.sql").Scan(&campus)
 		if (err == nil && !campus) || (err != nil && strings.Contains(err.Error(), "no such table: kit_migrations")) {
 			err = errors.New("found the starter notes database, use the campus request database or a new empty database")
 		}

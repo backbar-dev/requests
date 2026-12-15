@@ -22,7 +22,7 @@ The decisions in [design-docs/_index.md](design-docs/_index.md), record comments
 ## What was implemented and checked
 
 - Signed member submission, owner-scoped inbox and conversation, plain and htmx comments, valid state transitions and sender-only confirmation.
-- Administrator workspace inbox, assignment destination, priority and category, isolated notes, unresolved report and streaming CSV with spreadsheet-formula protection.
+- Administrator club inbox, assignment destination, priority and category, isolated notes, unresolved report and streaming CSV with spreadsheet-formula protection.
 - Workspace file storage, coordinator lifecycle, fixed fictional club history, framing and footer contract, and the post-commit best-effort noticeboard contract.
 - Tests drove the real router, signed identity assertions and temporary SQLite files. They covered cross-team and same-team refusals, htmx fragments, request text escaping, unsafe origin and stale team binding, forged owner input, invalid status moves, CSV scoping, noticeboard payloads, authorised expiry and repeat expiry. The expiry test checked that a second workspace and fixed history survived.
 - The small-screen layout uses the existing sailcloth shell. Its page list and App-specific k6 requests are prepared for the coordinator's browser and load runs. No browser, load, full CI, gateway or deployment result is claimed here.

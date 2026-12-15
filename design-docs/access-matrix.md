@@ -25,7 +25,7 @@ The access matrix covers the app's signed-in record routes. Each campus runs its
 | Add an internal note `note.create` | `POST /admin/requests/{id}/notes` | no | no | yes | no | no | no | no |
 | Read the unresolved report `request.report` | `GET /admin/report` | no | no | yes | no | no | no | no |
 
-provisional: request.list and request.read use owner-only access for ordinary members and a workspace inbox for administrators. The approved volunteer column permits assigned maintenance requests.
+provisional: request.list and request.read use owner-only access for ordinary members and a club inbox for administrators. The approved volunteer column permits assigned maintenance requests.
 
 provisional: request.create allows members to send requests under their own verified identity, including when they also hold a privileged role.
 
@@ -33,14 +33,10 @@ provisional: comment.create follows the request's participant rules. The assignm
 
 provisional: request.confirm is restricted to the sender of a resolved request. An administrator can confirm only a request they sent.
 
-provisional: request.triage and request.inbox are for the workspace administrator. request.progress permits the workspace administrator and the currently assigned volunteer.
+provisional: request.triage and request.inbox are for the club administrator. request.progress permits the club administrator and the currently assigned volunteer.
 
-provisional: note.read and note.create are for workspace administrators. Internal notes are never part of the ordinary conversation.
+provisional: note.read and note.create are for club administrators. Internal notes are never part of the ordinary conversation.
 
-For South Bay, request.report is available only to administrators of the current workspace. They can view Submitted and In progress requests on screen only.
+For South Bay, request.report is available only to club administrators. They can view Submitted and In progress requests on screen only.
 
 provisional: the gateway refuses signed-in people with no app role. The demonstration does not admit network identities or cards to record routes.
-
-## Pilot verification
-
-Circuit v0.29.1 cannot execute the `assigned` cells, and its matrix runner does not examine records in separate workspace files. These cells describe the brief. They remain pending shared ownership and testkit support.

@@ -1,13 +1,13 @@
 ---
 title: Requests
-summary: Members send and follow enquiries, and the club coordinates the work in its workspace inbox.
+summary: Members send and follow enquiries, and the club coordinates the work in its club inbox.
 status: in development
 contact: Pilot coordinator
 decided-by: Pilot coordinator
 weight: 50
 ---
 
-Members can report maintenance issues, send an administrative or general enquiry, comment on the conversation, and confirm resolution. The administrator allocates maintenance work, controls priority and category, and reviews unresolved requests. Each workspace has its own SQLite file. The club's archived examples are fixed synthetic release data.
+Members can report maintenance issues, send an administrative or general enquiry, comment on the conversation, and confirm resolution. The administrator allocates maintenance work, controls priority and category, and reviews unresolved requests. Each installation uses one SQLite file. The club's archived examples are fixed synthetic release data.
 
 In Chartroom, a member can compare descriptions when several requests on the page have the same title. While descriptions are visible, Older requests keeps the comparison on. Hide descriptions returns to the same page without the excerpts.
 
@@ -17,19 +17,19 @@ In Chartroom, a member can compare descriptions when several requests on the pag
 |---|---|---|
 | Member | Alex Morgan and the other signed-in personas | Sends requests, follows the member's own requests, and confirms resolution |
 | Volunteer | Jamie Chen | Works on assigned maintenance requests |
-| Administrator | Taylor Reid | Reviews the workspace inbox, triages work, adds internal notes and reviews unresolved requests on screen |
+| Administrator | Taylor Reid | Reviews the club inbox, triages work, adds internal notes and reviews unresolved requests on screen |
 
 ## Decisions
 
 1. provisional: requests require sign-in. The landing page, privacy information and access policy are readable before sign-in.
 2. The organisation's network opens no signed-in page. The demonstration access contract gives the network no record permissions.
 3. The sign-in service assigns the app roles to the three demonstration personas.
-4. provisional: members see their own requests, volunteers see assigned maintenance requests and administrators see the workspace inbox. Only the sender confirms resolution.
-5. South Bay demo only. The data class is personal because Requests stores names and email addresses. Use invented details only. Never enter real or sensitive information. Existing workspace lifetime, reset and eviction limits remain unchanged.
-6. South Bay demo only. Only administrators of the current workspace can view its unresolved report, on screen only. No CSV download, status mail, external delivery or optional Front desk events are enabled for this increment. A future private demo inbox is separate.
+4. provisional: members see their own requests, volunteers see assigned maintenance requests and administrators see the club inbox. Only the sender confirms resolution.
+5. South Bay demo only. The data class is personal because Requests stores names and email addresses. Use invented details only. Never enter real or sensitive information. The shared demo requires a scheduled reset before activation.
+6. South Bay demo only. Only club administrators can view its unresolved report, on screen only. No CSV download, status mail, external delivery or optional Front desk events are enabled for this increment. A future private demo inbox is separate.
 7. No card opens signed-in pages in the demonstration.
 
-provisional: retain the starter’s shared notes in the app database so the previous release can still use them after rollback. The storage policy limits them to the administrator role. Requests provides no route to read or change them. Workspace internal notes remain separate.
+provisional: retain the starter’s shared notes in the app database so the previous release can still use them after rollback. Requests does not declare the starter notes as records or provide a route to read or change them. Administrators’ internal notes on requests are separate.
 
 ## Workflow
 
@@ -37,7 +37,7 @@ provisional: a request starts Submitted, proceeds to In progress, reaches Resolv
 
 provisional: triage accepts a volunteer's club address as the assignment destination. Only the club sign-in service can issue the volunteer role. A maintenance request may have one current assignment. Assigning a request does not change its status.
 
-The South Bay report shows Submitted and In progress requests in the administrator’s current workspace.
+The South Bay report shows Submitted and In progress requests for the club.
 
 provisional: a volunteer can send requests and confirm their own, but the assigned-only volunteer list omits an unassigned request they sent. The demonstration brief has not specified how a volunteer finds such a confirmation. No second personal inbox is implied.
 
@@ -45,7 +45,7 @@ provisional: in the local demonstration a clubroom form goes directly to adminis
 
 ## Connections
 
-The [connections](connections.md) page lists the app's declared services. The [privacy notice](privacy.md) describes workspace retention and the on-screen report and proposed status messages.
+The [connections](connections.md) page lists the app's declared services. The [privacy notice](privacy.md) describes demo retention and the on-screen report and proposed status messages.
 
 In the Chartroom demonstration, the unresolved report counts submissions and work in progress on the current page. It suggests the highest priority submitted request on that page, then the oldest by submission time. This leaves the report order and pagination unchanged. The administrator chooses whether to start work.
 
