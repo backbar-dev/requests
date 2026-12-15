@@ -1,5 +1,7 @@
 # Rules for working in this app
 
+Use the [Backbar engineering handbook](https://github.com/backbar-dev/engineering) for shared practices. Run `backbar guide app` when available.
+
 Read the [Requests walkthrough](docs/DEMO.md) for the current candidate. The
 workspace and Front desk recipes in the kit describe the earlier pilot. Do not
 restore team settings or start a legacy workspace. The supported replacement
