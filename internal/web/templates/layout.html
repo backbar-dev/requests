@@ -20,7 +20,7 @@
 {{with .FrameTag}}{{.}}
 {{end}}{{if and .DemoMail (eq .Role "Member") (not .Mail)}}
 <link rel="stylesheet" href="{{asset "drawer.css"}}">
-<script src="{{asset "js/drawer.js"}}" defer></script>{{end}}{{if and .DemoMail .SignedIn}}<link rel="stylesheet" href="{{asset "roles.css"}}">{{end}}</head>
+<script src="{{asset "js/drawer.js"}}" defer></script>{{end}}{{if and .SignedIn (or .DemoMail .SwitchLink)}}<link rel="stylesheet" href="{{asset "roles.css"}}">{{end}}</head>
 <body class="layout{{if .Site.Pack}} layout--pack{{end}}{{if .Site.Native}} native{{end}}{{if eq .Site.Pack "chartroom"}} requests-chartroom cr bb-ui{{end}}"{{if .Site.Native}} data-material="{{.Site.Material}}" data-nav="{{if eq .Site.Pack "chartroom"}}top{{else}}{{.Site.Navigation}}{{end}}" data-texture="{{.Site.Texture}}" data-states="{{.Site.States}}" data-masthead="{{.Site.Masthead}}"{{end}}>
 {{if .Site.HealthUnattested}}
 <div class="banner" role="alert">This is a prototype. It is not yet approved to hold the sensitive information it is built for, so please do not enter any real details.</div>
@@ -58,9 +58,13 @@
 </div>{{end}}
 <a class="skip-link" href="#main">Skip to content</a>
 <main class="page" id="main" tabindex="-1">
-{{if and .DemoMail .SignedIn (not .Mail)}}<div class="actor-label">
+{{if and .SignedIn (or .SwitchLink (and .DemoMail (not .Mail)))}}
+<header class="actor-label">
+<div class="actor-current">
 {{if eq .Role "Member"}}<svg aria-hidden="true" class="actor-symbol" width="28" height="28" viewBox="0 0 32 32"><circle cx="16" cy="16" r="16" fill="#15568B"/><path fill="#fff" d="M6 21h20l-3 4H9zM15 19V5L6 19zm3 0V9l7 10z"/></svg>{{else if eq .Role "Administrator"}}<svg aria-hidden="true" class="actor-symbol" width="28" height="28" viewBox="0 0 32 32"><rect width="32" height="32" rx="5" fill="#862353"/><path d="M11 9H8v17h16V9h-3M13 6h6v5h-6zM12 17l3 3 5-6" fill="none" stroke="#fff" stroke-width="2" stroke-linejoin="round"/></svg>{{end}}
-<span>Signed in as <strong>{{.Role}}</strong>{{if eq .Role "Administrator"}} · Committee{{end}}</span></div>{{end}}
+<span>Signed in as <strong>{{.Role}}</strong>{{if eq .Role "Administrator"}} · Committee{{end}}</span></div>
+{{.SwitchLink}}
+</header>{{end}}
 {{template "content" .}}
 </main>
 {{if and .DemoMail (eq .Role "Member") (not .Mail)}}

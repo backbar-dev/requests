@@ -71,6 +71,7 @@ type view struct {
 	SignedIn       bool
 	Nonce          string
 	FrameTag       any
+	SwitchLink     template.HTML
 	BuiltURL       string
 	Role           string
 	// Path is the request's path, so the menu can mark the current page.
@@ -94,7 +95,7 @@ func (s *Server) newView(r *http.Request, title string, data any) view {
 	} else if id.HasRole(VolunteerRole) {
 		role = "Volunteer"
 	}
-	return view{DemoMail: demoMail, Mail: demoMail && r.URL.Query().Get("mail") == "1", Site: s.site, Identity: id, SignedIn: ok && id.Email != "", FrameTag: s.frame.Tag(r.Context()), BuiltURL: s.frame.BuiltURL(), Role: role, Nonce: secure.Nonce(r.Context()), Path: r.URL.Path, Title: title, Data: data}
+	return view{DemoMail: demoMail, Mail: demoMail && r.URL.Query().Get("mail") == "1", Site: s.site, Identity: id, SignedIn: ok && id.Email != "", FrameTag: s.frame.Tag(r.Context()), BuiltURL: s.frame.BuiltURL(), SwitchLink: s.frame.SwitchLink(id), Role: role, Nonce: secure.Nonce(r.Context()), Path: r.URL.Path, Title: title, Data: data}
 }
 
 // render writes a whole page through layout.html.

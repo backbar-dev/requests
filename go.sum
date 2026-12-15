@@ -4,6 +4,8 @@ github.com/backbar-dev/circuit v0.32.0 h1:mVEsExnmK2n6XBVkgOqGRr43+YTONOEGpmQeGW
 github.com/backbar-dev/circuit v0.32.0/go.mod h1:K+yBr7FGqoGqTLZE4HXJZvSIDrwo/ljXluMXEmFroTY=
 github.com/backbar-dev/circuit v0.33.0 h1:O79BqmbP8hrLlJGUcZgjk1D8DOZatEoqJsvCyCMvpPg=
 github.com/backbar-dev/circuit v0.33.0/go.mod h1:K+yBr7FGqoGqTLZE4HXJZvSIDrwo/ljXluMXEmFroTY=
+github.com/backbar-dev/circuit v0.34.0 h1:ZYjxAQjd92TyfcRXZCxrtZF4vYfhBFAXGBEuorpZ9fs=
+github.com/backbar-dev/circuit v0.34.0/go.mod h1:K+yBr7FGqoGqTLZE4HXJZvSIDrwo/ljXluMXEmFroTY=
 github.com/backbar-dev/label v0.5.0 h1:YV/q4259CfscXe7QcR4ek81yA9gng+qUwzOZYB+VFWo=
 github.com/backbar-dev/label v0.5.0/go.mod h1:VpfLYJjn4pPh10iwPmhZRHvtbwgOm3EVAyityEkphAk=
 github.com/dustin/go-humanize v1.1.0 h1:dbKTrvD0klcbBV/h4AWJdMuZogJACoMlvWIWZ5b2xWg=
