@@ -16,16 +16,13 @@ func TestWithheldCSV(t *testing.T) {
 	server := newServer(t, nativeSite, func(deps *Deps) {
 		deps.Log = slog.New(slog.NewTextHandler(io.Discard, nil))
 	})
-	member := testkit.Identity{Email: "sender-a@example.invalid", Roles: []string{"user"}, Team: testkit.TeamA}
-	admin := testkit.Identity{Email: "reviewer@example.invalid", Roles: []string{"user", "admin"}, Team: testkit.TeamA}
-	otherAdmin := admin
-	otherAdmin.Team = testkit.TeamB
+	member := testkit.Identity{Email: "sender-a@example.invalid", Roles: []string{"user"}}
+	admin := testkit.Identity{Email: "reviewer@example.invalid", Roles: []string{"user", "admin"}}
 
 	const submitted = `Repair, "contact" title-only@example.invalid`
 	const submittedMarker = "title-only@example.invalid"
 	const inProgress = "In progress sample request"
 	const resolved = "Resolved sample request"
-	const otherTitle = "Other workspace control"
 	const csvPath = "/admin/report.csv"
 
 	submit := func(actor testkit.Identity, title string) string {
@@ -50,12 +47,11 @@ func TestWithheldCSV(t *testing.T) {
 	resolvedPath := submit(member, resolved)
 	progress(resolvedPath, "in_progress")
 	progress(resolvedPath, "resolved")
-	submit(otherAdmin, otherTitle)
 
 	for _, actor := range []struct {
 		name string
 		who  testkit.Identity
-	}{{"admin", admin}, {"member", member}, {"other-workspace-admin", otherAdmin}} {
+	}{{"admin", admin}, {"member", member}} {
 		for _, method := range []string{http.MethodGet, http.MethodHead} {
 			t.Run(actor.name+"/"+method, func(t *testing.T) {
 				resp := server.request(actor.who, method, csvPath, nil, nil)
@@ -68,7 +64,7 @@ func TestWithheldCSV(t *testing.T) {
 				if got := resp.Header().Get("Content-Type"); strings.HasPrefix(got, "text/csv") {
 					t.Errorf("retired CSV route returned Content-Type %q", got)
 				}
-				assertAbsent(t, resp, submittedMarker, inProgress, resolved, otherTitle)
+				assertAbsent(t, resp, submittedMarker, inProgress, resolved)
 			})
 		}
 	}
@@ -81,20 +77,16 @@ func TestWithheldCSV(t *testing.T) {
 			report := server.request(admin, http.MethodGet, "/admin/report", nil, view.headers)
 			assertResponse(t, report, http.StatusOK, submittedMarker)
 			assertResponse(t, report, http.StatusOK, inProgress)
-			assertAbsent(t, report, resolved, otherTitle)
+			assertAbsent(t, report, resolved)
 			if body := strings.ToLower(report.Body.String()); strings.Contains(body, csvPath) || strings.Contains(body, "download csv") {
 				t.Error("admin report still advertises CSV")
 			}
-
-			other := server.request(otherAdmin, http.MethodGet, "/admin/report", nil, view.headers)
-			assertResponse(t, other, http.StatusOK, otherTitle)
-			assertAbsent(t, other, submittedMarker, inProgress, resolved, csvPath, "Download CSV")
 
 			denied := server.request(member, http.MethodGet, "/admin/report", nil, view.headers)
 			if denied.Code != http.StatusForbidden {
 				t.Errorf("member report returned %d, want 403", denied.Code)
 			}
-			assertAbsent(t, denied, submittedMarker, inProgress, resolved, otherTitle, csvPath, "Download CSV")
+			assertAbsent(t, denied, submittedMarker, inProgress, resolved, csvPath, "Download CSV")
 		})
 	}
 }

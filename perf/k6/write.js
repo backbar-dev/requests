@@ -36,7 +36,6 @@ export default function () {
     // The kit refuses a write that the browser did not send from the app.
     Origin: ORIGIN,
     'Sec-Fetch-Site': 'same-origin',
-    'X-Kit-Team': 'tenant-a',
   };
   const data = { title: `Load test request ${__ITER}`, body: 'Please inspect the club trolley.', category: 'maintenance', resource: 'ramp' };
   const res = http.post(`${BASE}/requests`, data, { headers, redirects: 0, tags: { route: 'request-submit' } });

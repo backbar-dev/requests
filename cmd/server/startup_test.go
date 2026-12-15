@@ -30,7 +30,6 @@ func TestStartupWithMissingGatewayVerificationFile(t *testing.T) {
 	cmd.Env = []string{
 		child + "=1",
 		"PUBLIC_URL=https://requests.example.invalid",
-		"GATEWAY_SENDS_TEAM=true",
 		"LISTEN_ADDR=127.0.0.1:0",
 		"SQLITE_PATH=" + filepath.Join(dir, "requests.db"),
 		"SNAPSHOT_PATH=" + filepath.Join(dir, "snapshots", "requests.db"),

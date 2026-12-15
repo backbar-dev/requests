@@ -1,16 +1,15 @@
-// Package gateway stands in for the sign-in gateway during make perf, for
-// an app that keeps its records apart for each team (teams in
-// app.yaml). Such an app runs only in enforce and refuses any identity the
-// gateway has not signed, so k6 cannot reach it with bare identity headers.
+// Package gateway stands in for the sign-in gateway, for a load test of an
+// app run in enforce, which refuses any identity the gateway has not signed,
+// so k6 cannot reach it with bare identity headers.
 //
-// make perf builds this test into bin/perf-gateway and runs it in front of
-// the app. It makes a throwaway signing key, writes the public half to
+// Build this test into a binary with go test -c and run it in front of the
+// app. It makes a throwaway signing key, writes the public half to
 // PERF_GATEWAY_KEYS for the app to load, and passes every request on to
 // PERF_GATEWAY_APP. A request that names a person in Remote-Email is signed
-// for the app named in app.yaml, in the team its Remote-Tenant names,
-// or tenant-a when it names none, as the gateway and Caddy do on a server.
-// Any assertion the request carried is replaced. A request that names
-// nobody goes on unsigned, as a visitor's does.
+// for the app named in app.yaml, as the gateway and Caddy do on a server.
+// Any assertion the request carried is replaced, and the team headers of
+// earlier releases are removed, because the gateway no longer sends them. A
+// request that names nobody goes on unsigned, as a visitor's does.
 //
 // It never runs in make test, because it skips without its three settings.
 // Run by hand without them, outside go test, it says which it needs and
@@ -37,13 +36,15 @@ import (
 )
 
 // standIn is the stand-in's handler. A request that names a person in
-// Remote-Email is signed, as the gateway signs it, after any assertion it
-// carried is dropped. A request that names nobody goes on with every
+// Remote-Email is signed, as the gateway signs it, after any assertion and
+// any team header it carried is dropped. A request that names nobody goes on with every
 // Remote-* header removed, so nothing a client sends reaches the app as
 // though the gateway had said it.
 func standIn(signer *testkit.Signer, next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		r.Header.Del(gateway.HeaderAssertion)
+		for _, h := range []string{gateway.HeaderAssertion, gateway.HeaderTenant, gateway.HeaderTeam} {
+			gateway.DeleteHeader(r.Header, h)
+		}
 		email := r.Header.Get(gateway.HeaderEmail)
 		if email == "" {
 			for name := range r.Header {
@@ -57,16 +58,13 @@ func standIn(signer *testkit.Signer, next http.Handler) http.Handler {
 		if r.Header.Get(gateway.HeaderUser) == "" {
 			r.Header.Set(gateway.HeaderUser, email)
 		}
-		if r.Header.Get(gateway.HeaderTenant) == "" {
-			r.Header.Set(gateway.HeaderTenant, testkit.TeamA)
-		}
 		signer.Sign(r)
 		next.ServeHTTP(w, r)
 	})
 }
 
 // A request that names nobody reaches the app with no Remote-* header at
-// all; a named one reaches it signed, in tenant-a unless it names another.
+// all; a named one reaches it signed afresh, with no team header.
 func TestStandInHeaders(t *testing.T) {
 	signer := testkit.SignedIdentity(t, "requests")
 	var got http.Header
@@ -74,7 +72,7 @@ func TestStandInHeaders(t *testing.T) {
 	h := standIn(signer, echo)
 
 	r := httptest.NewRequest(http.MethodGet, "/", nil)
-	for _, k := range []string{"Remote-User", "Remote-Roles", "Remote-Groups", "Remote-Tenant", "Remote-Assertion", "Remote-Name", "Remote_User", "remote.roles"} {
+	for _, k := range []string{"Remote-User", "Remote-Roles", "Remote-Groups", "Remote-Tenant", "Remote-Team", "Remote-Assertion", "Remote-Name", "Remote_User", "remote.roles"} {
 		r.Header[k] = []string{"forged"}
 	}
 	r.Header.Set("Accept", "text/html")
@@ -92,12 +90,19 @@ func TestStandInHeaders(t *testing.T) {
 	r.Header.Set(gateway.HeaderEmail, "person1@example.org")
 	r.Header.Set(gateway.HeaderRoles, "user")
 	r.Header.Set(gateway.HeaderAssertion, "forged")
+	r.Header.Set(gateway.HeaderTenant, "tenant-b")
+	r.Header["remote-team"] = []string{"tenant-b"}
 	h.ServeHTTP(httptest.NewRecorder(), r)
 	if a := got.Get(gateway.HeaderAssertion); a == "" || a == "forged" {
 		t.Errorf("a named request was not signed afresh: %q", a)
 	}
-	if got.Get(gateway.HeaderUser) != "person1@example.org" || got.Get(gateway.HeaderTenant) != testkit.TeamA {
-		t.Errorf("a named request reached the app as %q in %q", got.Get(gateway.HeaderUser), got.Get(gateway.HeaderTenant))
+	if got.Get(gateway.HeaderUser) != "person1@example.org" {
+		t.Errorf("a named request reached the app as %q", got.Get(gateway.HeaderUser))
+	}
+	for name := range got {
+		if n := strings.ToLower(name); n == "remote-tenant" || n == "remote-team" {
+			t.Errorf("a named request reached the app with the team header %s: %q", name, got[name])
+		}
 	}
 }
 

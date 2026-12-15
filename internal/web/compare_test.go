@@ -15,9 +15,9 @@ func TestMemberComparison(t *testing.T) {
 	site := nativeSite
 	site.Pack, site.Native = "chartroom", true
 	s := newServer(t, site)
-	member := testkit.Identity{Email: "member@example.invalid", Roles: []string{"user"}, Team: testkit.TeamA}
-	other := testkit.Identity{Email: "other@example.invalid", Roles: []string{"user"}, Team: testkit.TeamA}
-	committee := testkit.Identity{Email: "committee@example.invalid", Roles: []string{"user", "admin"}, Team: testkit.TeamA}
+	member := testkit.Identity{Email: "member@example.invalid", Roles: []string{"user"}}
+	other := testkit.Identity{Email: "other@example.invalid", Roles: []string{"user"}}
+	committee := testkit.Identity{Email: "committee@example.invalid", Roles: []string{"user", "admin"}}
 	submit := func(who testkit.Identity, title, body string) string {
 		t.Helper()
 		w := s.request(who, "POST", "/requests", url.Values{"title": {title}, "body": {body}, "category": {"maintenance"}, "resource": {"ramp"}}, nil)

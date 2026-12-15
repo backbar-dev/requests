@@ -23,17 +23,26 @@ func TestProgressIntent(t *testing.T) {
 }
 
 func checkProgressIntent(t *testing.T, mode string) {
-	s := newServer(t, nativeSite, withNoticeboard(t))
-	member := testkit.Identity{Email: "member@example.invalid", Roles: []string{"user"}, Team: testkit.TeamA}
-	admin := testkit.Identity{Email: "committee@example.invalid", Roles: []string{"user", "admin"}, Team: testkit.TeamA}
-	ctx := admin.Context(t.Context())
-	db, files := s.Store.MatrixStores()
+	s := newServer(t, nativeSite)
+	member := testkit.Identity{Email: "member@example.invalid", Roles: []string{"user"}}
+	admin := testkit.Identity{Email: "committee@example.invalid", Roles: []string{"user", "admin"}}
+	db := s.Store.MatrixDB()
 	var seen store.ObservedProgress
 	calls := 0
 	// A connection-local integer only. No payload, dispatcher or persistent schema.
-	teamTx := func(fn func(*sql.Tx) error) {
+	// The database has one connection, so the temporary probe table is
+	// the one the app's own transaction writes to.
+	dbTx := func(fn func(*sql.Tx) error) {
 		t.Helper()
-		if err := files.Tx(ctx, fn); err != nil {
+		tx, err := db.BeginTx(t.Context(), nil)
+		if err != nil {
+			t.Fatal(err)
+		}
+		defer tx.Rollback()
+		if err := fn(tx); err != nil {
+			t.Fatal(err)
+		}
+		if err := tx.Commit(); err != nil {
 			t.Fatal(err)
 		}
 	}
@@ -42,9 +51,9 @@ func checkProgressIntent(t *testing.T, mode string) {
 			calls++
 			seen = ch
 			id, ok := gateway.From(c)
-			if !ok || id.Team != member.Team || id.Email != admin.Email {
+			if !ok || id.Email != admin.Email {
 				t.Error("wrong transaction identity")
-				return errors.New("team")
+				return errors.New("identity")
 			}
 			if mode == "ineligible" {
 				return nil
@@ -74,14 +83,22 @@ func checkProgressIntent(t *testing.T, mode string) {
 	}
 	first := strings.TrimPrefix(one, "/requests/")
 	second := strings.TrimPrefix(two, "/requests/")
+	// The app starts no job queue, so the queue's table may not exist; an
+	// absent table holds no job.
 	jobs := func() int {
 		var n int
+		if e := db.QueryRow("SELECT count(*) FROM sqlite_master WHERE type='table' AND name='kit_jobs'").Scan(&n); e != nil {
+			t.Fatal(e)
+		}
+		if n == 0 {
+			return 0
+		}
 		if e := db.QueryRow("SELECT count(*) FROM kit_jobs").Scan(&n); e != nil {
 			t.Fatal(e)
 		}
 		return n
 	}
-	teamTx(func(tx *sql.Tx) error {
+	dbTx(func(tx *sql.Tx) error {
 		if _, e := tx.Exec("CREATE TEMP TABLE probe(marker INTEGER)"); e != nil {
 			return e
 		}
@@ -98,7 +115,7 @@ func checkProgressIntent(t *testing.T, mode string) {
 	}
 	check := func(status string, changes, markers int) {
 		t.Helper()
-		teamTx(func(tx *sql.Tx) error {
+		dbTx(func(tx *sql.Tx) error {
 			var n int
 			if e := tx.QueryRow("SELECT count(*) FROM temp.probe").Scan(&n); e != nil {
 				return e

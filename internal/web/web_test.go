@@ -30,7 +30,6 @@ type testServer struct {
 func newServer(t *testing.T, site Site, configure ...func(*Deps)) *testServer {
 	t.Helper()
 	site.Name = "requests"
-	t.Setenv("GATEWAY_SENDS_TEAM", "true")
 	signer := testkit.SignedIdentity(t, site.Name)
 	st, err := store.Open(context.Background(), filepath.Join(t.TempDir(), "app.db"))
 	if err != nil {
@@ -51,7 +50,7 @@ func newServer(t *testing.T, site Site, configure ...func(*Deps)) *testServer {
 func get(s *testServer, path, email, roles string) *httptest.ResponseRecorder {
 	who := testkit.Identity{Email: email}
 	if email != "" {
-		who.Team, who.Roles = testkit.TeamA, strings.Split(roles, ",")
+		who.Roles = strings.Split(roles, ",")
 	}
 	return s.request(who, http.MethodGet, path, nil, nil)
 }
@@ -61,7 +60,6 @@ func (s *testServer) request(who testkit.Identity, method, path string, data url
 	if method == http.MethodPost {
 		r.Header.Set("Origin", origin)
 		r.Header.Set("Content-Type", "application/x-www-form-urlencoded")
-		r.Header.Set("X-Kit-Team", who.Team)
 	}
 	who.Sign(r)
 	if who.Named() || len(who.Roles) != 0 {
@@ -78,7 +76,7 @@ func (s *testServer) request(who testkit.Identity, method, path string, data url
 func TestPublicPages(t *testing.T) {
 	s := newServer(t, nativeSite)
 	for _, c := range []struct{ path, text string }{
-		{"/", "Club requests"}, {"/privacy", "What the app holds"}, {"/access", "Access by action and role"}, {"/privacy", "Administrators can view unresolved requests in their workspace. CSV downloads are unavailable."}, {"/access", "view the unresolved report"},
+		{"/", "Club requests"}, {"/privacy", "What the app holds"}, {"/access", "Access by action and role"}, {"/privacy", "Administrators can view unresolved requests. CSV downloads are unavailable."}, {"/access", "view the unresolved report"},
 	} {
 		t.Run(c.path, func(t *testing.T) {
 			assertResponse(t, get(s, c.path, "", ""), 200, c.text)
@@ -89,17 +87,13 @@ func TestPublicPages(t *testing.T) {
 func TestRequestsWorkflow(t *testing.T) {
 	testkit.SkipInMutationRun(t)
 	s := newServer(t, nativeSite)
-	member := testkit.Identity{Email: "alex@demo.example.invalid", Roles: []string{"user"}, Team: testkit.TeamA}
-	peer := testkit.Identity{Email: "jamie@demo.example.invalid", Roles: []string{"user"}, Team: testkit.TeamA}
-	admin := testkit.Identity{Email: "taylor@demo.example.invalid", Roles: []string{"user", "admin"}, Team: testkit.TeamA}
-	outsider := admin
-	outsider.Team = testkit.TeamB
+	member := testkit.Identity{Email: "alex@demo.example.invalid", Roles: []string{"user"}}
+	peer := testkit.Identity{Email: "jamie@demo.example.invalid", Roles: []string{"user"}}
+	admin := testkit.Identity{Email: "taylor@demo.example.invalid", Roles: []string{"user", "admin"}}
 	const title = "Trolley wheel repair"
 	sub := url.Values{"title": {title}, "body": {"The trolley <script>needs work</script>."},
 		"category": {"maintenance"}, "resource": {"ramp"}, "author_email": {peer.Email}}
 	assertResponse(t, s.request(member, "POST", "/requests", sub, map[string]string{"Origin": "https://foreign.example.org"}), 403, "")
-	assertResponse(t, s.request(member, "POST", "/requests", sub, map[string]string{"X-Kit-Team": testkit.TeamB}), 409, "")
-	assertResponse(t, s.request(member, "POST", "/requests", sub, map[string]string{"X-Kit-Team": ""}), 409, "")
 	assertResponse(t, s.request(member, "POST", "/requests", sub, map[string]string{gateway.HeaderAssertion: ""}), 401, "")
 	w := s.request(member, "POST", "/requests", sub, nil)
 	assertResponse(t, w, 303, "")
@@ -111,15 +105,13 @@ func TestRequestsWorkflow(t *testing.T) {
 	assertResponse(t, w, 200, "&lt;script&gt;needs work&lt;/script&gt;")
 	assertAbsent(t, w, "<script>needs work</script>", "Internal notes")
 	missing := s.request(peer, "GET", path+"-missing", nil, nil)
-	for _, who := range []testkit.Identity{peer, outsider} {
-		w = s.request(who, "GET", path, nil, nil)
-		assertResponse(t, w, 404, "Read the access matrix")
-		assertAbsent(t, w, "needs work", title)
-		if stripNonce(w.Body.String()) != stripNonce(missing.Body.String()) && who.Email == peer.Email {
-			t.Error("known and missing records produced different refusals")
-		}
-		assertResponse(t, s.request(who, "GET", path, nil, map[string]string{"HX-Request": "true"}), 404, "")
+	w = s.request(peer, "GET", path, nil, nil)
+	assertResponse(t, w, 404, "Read the access matrix")
+	assertAbsent(t, w, "needs work", title)
+	if stripNonce(w.Body.String()) != stripNonce(missing.Body.String()) {
+		t.Error("known and missing records produced different refusals")
 	}
+	assertResponse(t, s.request(peer, "GET", path, nil, map[string]string{"HX-Request": "true"}), 404, "")
 	assertResponse(t, s.request(member, "POST", path+"/confirm", nil, nil), 409, "This status change is no longer available")
 	assertResponse(t, s.request(member, "POST", path+"/progress", url.Values{"status": {"resolved"}}, nil), 404, "")
 	assertResponse(t, s.request(admin, "POST", path+"/progress", url.Values{"status": {"resolved"}}, nil), 409, "")
@@ -134,7 +126,6 @@ func TestRequestsWorkflow(t *testing.T) {
 	assertResponse(t, s.request(admin, "POST", adminPath+"/notes", url.Values{"body": {"Committee-only detail."}}, nil), 303, "")
 	assertResponse(t, s.request(admin, "GET", adminPath+"/notes", nil, nil), 200, "Committee-only detail.")
 	assertResponse(t, s.request(member, "GET", adminPath+"/notes", nil, nil), 403, "")
-	assertResponse(t, s.request(outsider, "GET", adminPath+"/notes", nil, nil), 404, "")
 	assertAbsent(t, s.request(member, "GET", path, nil, nil), "Committee-only detail.")
 	w = s.request(admin, "GET", "/admin/report", nil, nil)
 	assertResponse(t, w, 200, title)
@@ -142,7 +133,6 @@ func TestRequestsWorkflow(t *testing.T) {
 	w = s.request(admin, "GET", "/admin/report.csv", nil, nil)
 	assertResponse(t, w, 404, "")
 	assertAbsent(t, w, title)
-	assertAbsent(t, s.request(outsider, "GET", "/admin/report", nil, nil), title)
 	assertResponse(t, s.request(member, "GET", "/admin/report", nil, nil), 403, "")
 	for _, status := range []string{"in_progress", "resolved"} {
 		assertResponse(t, s.request(admin, "POST", path+"/progress", url.Values{"status": {status}}, nil), 303, "")
@@ -169,7 +159,7 @@ func stripNonce(s string) string {
 func TestRequestPagination(t *testing.T) {
 	testkit.SkipInMutationRun(t)
 	s := newServer(t, nativeSite)
-	who := testkit.Identity{Email: "alex@demo.example.invalid", Roles: []string{"user"}, Team: testkit.TeamA}
+	who := testkit.Identity{Email: "alex@demo.example.invalid", Roles: []string{"user"}}
 	for i := 1; i <= 32; i++ {
 		data := url.Values{"title": {fmt.Sprintf("Request item %02d", i)}, "body": {"The wheel needs work."}, "category": {"maintenance"}}
 		assertResponse(t, s.request(who, "POST", "/requests", data, nil), 303, "")
@@ -202,7 +192,7 @@ func assertAbsent(t *testing.T, w *httptest.ResponseRecorder, values ...string) 
 func TestSubmitValidationField(t *testing.T) {
 	testkit.SkipInMutationRun(t)
 	s := newServer(t, nativeSite)
-	member := testkit.Identity{Email: "alex@demo.example.invalid", Roles: []string{"user"}, Team: testkit.TeamA}
+	member := testkit.Identity{Email: "alex@demo.example.invalid", Roles: []string{"user"}}
 	for _, tc := range []struct {
 		key, invalid, id string
 		err              store.Sentence
@@ -295,40 +285,72 @@ func assertSubmissionError(t *testing.T, body, field string) {
 	}
 }
 
-func TestRequestsWithoutWorkspace(t *testing.T) {
+// Each signed page opens for a person who holds its role. A copy of the app
+// is one campus, so no workspace has to be chosen first, and the notice the
+// workspace build showed is gone.
+func TestSignedPagesOpenWithoutWorkspace(t *testing.T) {
 	s := newServer(t, nativeSite)
-	for _, tc := range []struct{ path, roles string }{
-		{"/requests", "user"},
-		{"/requests/new?example=trolley", "user"},
-		{"/requests", "user,volunteer"},
-		{"/requests", "user,admin"},
-		{"/admin", "user,admin"},
-		{"/admin/report", "user,admin"},
+	for _, tc := range []struct{ path, roles, content string }{
+		{"/requests", "user", "<h1>My requests</h1>"},
+		{"/requests/new?example=trolley", "user", `<form action="/requests" method="post" class="request-form"`},
+		{"/requests", "user,volunteer", "<h1>Assigned maintenance</h1>"},
+		{"/requests", "user,admin", "<h1>Request inbox</h1>"},
+		{"/admin", "user,admin", "<h1>Request inbox</h1>"},
+		{"/admin/report", "user,admin", "<h1>Unresolved requests</h1>"},
 	} {
 		t.Run(tc.path+"/"+tc.roles, func(t *testing.T) {
 			who := testkit.Identity{Email: "alex@demo.example.invalid", Roles: strings.Split(tc.roles, ",")}
 			w := s.request(who, http.MethodGet, tc.path, nil, nil)
-			assertResponse(t, w, http.StatusOK, "No workspace is open")
-			if strings.Contains(w.Body.String(), "request-form") || strings.Contains(w.Body.String(), "You have not sent a request yet") {
-				t.Fatal("missing workspace displayed a form or empty inbox")
-			}
-			who.Team = testkit.TeamA
-			w = s.request(who, http.MethodGet, tc.path, nil, nil)
-			assertResponse(t, w, http.StatusOK, "")
-			if strings.Contains(w.Body.String(), "No workspace is open") {
-				t.Fatal("workspace notice persisted after opening a workspace")
-			}
+			assertResponse(t, w, http.StatusOK, tc.content)
+			assertAbsent(t, w, "No workspace is open")
 		})
 	}
 }
 
-func TestSubmissionWithoutWorkspace(t *testing.T) {
+// The team headers of earlier releases, and the form field that named the
+// workspace, are ignored: a signed person's request is saved as theirs in the
+// one database, whatever team a client claims, and is read back unchanged
+// without the forged headers by its sender and by an administrator. A forged
+// person header that differs from the signed assertion is refused.
+func TestForgedTeamHeadersAreIgnored(t *testing.T) {
+	testkit.SkipInMutationRun(t)
 	s := newServer(t, nativeSite)
-	who := testkit.Identity{Email: "alex@demo.example.invalid", Roles: []string{"user"}}
-	form := url.Values{"title": {"Trolley repair"}, "body": {"The wheel needs repair."}, "category": {"maintenance"}, "resource": {"ramp"}}
-	w := s.request(who, http.MethodPost, "/requests", form, nil)
-	assertResponse(t, w, http.StatusOK, "Your request was not sent.")
-	if w.Header().Get("Location") != "" || strings.Contains(w.Body.String(), "Trolley repair") {
-		t.Fatal("unexpected redirect or form content")
+	member := testkit.Identity{Email: "alex@demo.example.invalid", Roles: []string{"user"}}
+	peer := testkit.Identity{Email: "jamie@demo.example.invalid", Roles: []string{"user"}}
+	admin := testkit.Identity{Email: "taylor@demo.example.invalid", Roles: []string{"user", "admin"}}
+	forged := map[string]string{
+		gateway.HeaderTeam: "tenant-b", gateway.HeaderTenant: "tenant-b", "X-Kit-Team": "tenant-b", "Remote-Name": "Someone Else",
 	}
+	const title, body = "Forged team request", "The forged team description."
+	sub := url.Values{"title": {title}, "body": {body}, "category": {"maintenance"}, "team": {"tenant-b"}}
+	w := s.request(member, "POST", "/requests", sub, forged)
+	assertResponse(t, w, 303, "")
+	path, _, _ := strings.Cut(w.Header().Get("Location"), "?")
+	assertResponse(t, s.request(member, "GET", path, nil, forged), 200, title)
+	assertResponse(t, s.request(peer, "GET", path, nil, forged), 404, "")
+
+	// Read back without any forged header. The request is in the one
+	// database, with the title and description sent, under the signed
+	// person's name and not the forged one.
+	w = s.request(member, "GET", path, nil, nil)
+	assertResponse(t, w, 200, "<h1>"+title+"</h1>")
+	assertResponse(t, w, 200, body)
+	assertAbsent(t, w, "Someone Else", "tenant-b")
+	w = s.request(member, "GET", "/requests", nil, nil)
+	assertResponse(t, w, 200, title)
+	row := `class="queue-row-link" href="` + path
+	if n := strings.Count(w.Body.String(), row); n != 1 {
+		t.Errorf("the member's list shows the request %d times, want 1", n)
+	}
+	w = s.request(admin, "GET", "/admin", nil, nil)
+	assertResponse(t, w, 200, title)
+	if n := strings.Count(w.Body.String(), row); n != 1 {
+		t.Errorf("the administrator's inbox shows the request %d times, want 1", n)
+	}
+	assertAbsent(t, w, "Someone Else")
+	w = s.request(admin, "GET", path, nil, nil)
+	assertResponse(t, w, 200, body)
+	assertAbsent(t, w, "Someone Else", "tenant-b")
+	assertResponse(t, s.request(member, "POST", "/requests", sub, map[string]string{gateway.HeaderEmail: peer.Email}), 401, "")
+	assertResponse(t, s.request(member, "POST", "/requests", sub, map[string]string{gateway.HeaderUser: peer.Email}), 401, "")
 }

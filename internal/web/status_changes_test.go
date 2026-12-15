@@ -13,8 +13,8 @@ import (
 
 func matrixStatusChangesStayWithTheirRequest(t *testing.T) {
 	s := newServer(t, nativeSite)
-	member := testkit.Identity{Email: "member@example.invalid", Roles: []string{"user"}, Team: testkit.TeamA}
-	committee := testkit.Identity{Email: "committee@example.invalid", Roles: []string{"user", "admin"}, Team: testkit.TeamA}
+	member := testkit.Identity{Email: "member@example.invalid", Roles: []string{"user"}}
+	committee := testkit.Identity{Email: "committee@example.invalid", Roles: []string{"user", "admin"}}
 
 	const changedBody = "The first trolley needs attention."
 	const siblingBody = "The second trolley needs attention."
@@ -43,11 +43,13 @@ func matrixStatusChangesStayWithTheirRequest(t *testing.T) {
 		}
 	}
 
-	foreignMember, foreignAdmin := member, committee
-	foreignMember.Team, foreignAdmin.Team = testkit.TeamB, testkit.TeamB
-	const foreignBody = "The other club needs a wheel."
-	foreign := submit(foreignMember, foreignBody)
-	assertResponse(t, s.request(foreignAdmin, http.MethodPost, foreign+"/progress", url.Values{"status": {"in_progress"}}, nil), http.StatusSeeOther, "")
+	// Another member's request on the same campus, with one status change
+	// of its own. The member may not read it, its sender may not read the
+	// member's, and each shows only its own changes.
+	otherMember := testkit.Identity{Email: "other-member@example.invalid", Roles: []string{"user"}}
+	const foreignBody = "The other member needs a wheel."
+	foreign := submit(otherMember, foreignBody)
+	assertResponse(t, s.request(committee, http.MethodPost, foreign+"/progress", url.Values{"status": {"in_progress"}}, nil), http.StatusSeeOther, "")
 
 	const progress = "changed the status to In progress."
 	const resolved = "changed the status to Resolved."
@@ -62,16 +64,18 @@ func matrixStatusChangesStayWithTheirRequest(t *testing.T) {
 			t.Fatalf("roles %v should see exactly two ordered status changes on the updated request", reader.Roles)
 		}
 		assertAbsent(t, selected, siblingBody, foreignBody)
-		assertResponse(t, s.request(reader, http.MethodGet, foreign, nil, nil), http.StatusNotFound, "")
-		readerB := reader
-		readerB.Team = testkit.TeamB
-		assertResponse(t, s.request(readerB, http.MethodGet, changed, nil, nil), http.StatusNotFound, "")
-		local := s.request(readerB, http.MethodGet, foreign, nil, nil)
+		foreignReader := committee
+		if reader.Email == member.Email {
+			assertResponse(t, s.request(reader, http.MethodGet, foreign, nil, nil), http.StatusNotFound, "")
+			assertResponse(t, s.request(otherMember, http.MethodGet, changed, nil, nil), http.StatusNotFound, "")
+			foreignReader = otherMember
+		}
+		local := s.request(foreignReader, http.MethodGet, foreign, nil, nil)
 		assertResponse(t, local, http.StatusOK, foreignBody)
 		assertResponse(t, local, http.StatusOK, progress)
 		assertAbsent(t, local, resolved, changedBody, siblingBody)
 		if strings.Count(local.Body.String(), statusEntry) != 1 {
-			t.Fatal("expected one status change for the second team")
+			t.Fatal("expected one status change on the other member's request")
 		}
 
 		other := s.request(reader, http.MethodGet, sibling, nil, nil)

@@ -31,7 +31,7 @@ PERF_HARNESS=1 go test -tags kittest -race -count=1 ./...
 
 step "The previous release on this release's migrations (kitcompat)"
 if git rev-parse --verify --quiet "origin/main^{commit}" >/dev/null; then
-  go run "$KIT/cmd/kitcompat@$KIT_VERSION" -base origin/main -team-migrations internal/store/migrations/team .
+  go run "$KIT/cmd/kitcompat@$KIT_VERSION" -base origin/main .
 else
   skip "kitcompat (there is no origin/main to compare with)"
 fi

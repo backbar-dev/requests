@@ -20,11 +20,11 @@ import (
 func TestIssue97AssignmentLifecycle(t *testing.T) {
 	testkit.SkipInMutationRun(t)
 	s := newServer(t, nativeSite)
-	member := testkit.Identity{Email: "sender97@example.invalid", Roles: []string{"user"}, Team: testkit.TeamA}
-	admin := testkit.Identity{Email: "triage97@example.invalid", Roles: []string{"user", "admin"}, Team: testkit.TeamA}
+	member := testkit.Identity{Email: "sender97@example.invalid", Roles: []string{"user"}}
+	admin := testkit.Identity{Email: "triage97@example.invalid", Roles: []string{"user", "admin"}}
 	workers := []testkit.Identity{
-		{Email: "worker97a@example.invalid", Roles: []string{"user", "volunteer"}, Team: testkit.TeamA},
-		{Email: "worker97b@example.invalid", Roles: []string{"user", "volunteer"}, Team: testkit.TeamA},
+		{Email: "worker97a@example.invalid", Roles: []string{"user", "volunteer"}},
+		{Email: "worker97b@example.invalid", Roles: []string{"user", "volunteer"}},
 	}
 	type record struct{ path, title, body, comment string }
 	records := []record{

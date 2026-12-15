@@ -11,17 +11,15 @@ import (
 func TestAssignedVolunteerJourney(t *testing.T) {
 	testkit.SkipInMutationRun(t)
 	s := newServer(t, nativeSite)
-	member := testkit.Identity{Email: "alex@demo.example.invalid", Roles: []string{"user"}, Team: testkit.TeamA}
-	volunteer := testkit.Identity{Email: "jamie@demo.example.invalid", Roles: []string{"user", "volunteer"}, Team: testkit.TeamA}
-	other := testkit.Identity{Email: "second@demo.example.invalid", Roles: volunteer.Roles, Team: testkit.TeamA}
-	admin := testkit.Identity{Email: "taylor@demo.example.invalid", Roles: []string{"user", "admin", "volunteer"}, Team: testkit.TeamA}
-	foreign := volunteer
-	foreign.Team = testkit.TeamB
+	member := testkit.Identity{Email: "alex@demo.example.invalid", Roles: []string{"user"}}
+	volunteer := testkit.Identity{Email: "jamie@demo.example.invalid", Roles: []string{"user", "volunteer"}}
+	other := testkit.Identity{Email: "second@demo.example.invalid", Roles: volunteer.Roles}
+	admin := testkit.Identity{Email: "taylor@demo.example.invalid", Roles: []string{"user", "admin", "volunteer"}}
 	values := url.Values{"title": {"Assignment marker"}, "body": {"Private maintenance description"}, "category": {"maintenance"}, "resource": {"ramp"}}
 	w := s.request(member, "POST", "/requests", values, nil)
 	assertResponse(t, w, 303, "")
 	path, _, _ := strings.Cut(w.Header().Get("Location"), "?")
-	for _, who := range []testkit.Identity{volunteer, other, foreign} {
+	for _, who := range []testkit.Identity{volunteer, other} {
 		assertAbsent(t, s.request(who, "GET", "/requests", nil, nil), "Assignment marker")
 		assertResponse(t, s.request(who, "GET", path, nil, nil), 404, "")
 	}
@@ -32,7 +30,6 @@ func TestAssignedVolunteerJourney(t *testing.T) {
 	assertResponse(t, s.request(volunteer, "POST", path+"/comments", url.Values{"body": {"Working on the trolley."}}, nil), 303, "")
 	assertResponse(t, s.request(volunteer, "POST", path+"/progress", url.Values{"status": {"in_progress"}, "assignee": {other.Email}}, nil), 303, "")
 	assertResponse(t, s.request(other, "GET", path, nil, nil), 404, "")
-	assertResponse(t, s.request(foreign, "GET", path, nil, nil), 404, "")
 	assertResponse(t, s.request(volunteer, "POST", "/admin"+path+"/triage", triage, nil), 403, "")
 	assertResponse(t, s.request(volunteer, "GET", "/admin"+path+"/notes", nil, nil), 403, "")
 	assertResponse(t, s.request(volunteer, "POST", path+"/confirm", nil, nil), 404, "")
@@ -53,8 +50,8 @@ func TestAssignedVolunteerJourney(t *testing.T) {
 func TestVolunteerSenderConfirmsWithoutReadingThread(t *testing.T) {
 	testkit.SkipInMutationRun(t)
 	s := newServer(t, nativeSite)
-	sender := testkit.Identity{Email: "jamie@demo.example.invalid", Roles: []string{"user"}, Team: testkit.TeamA}
-	admin := testkit.Identity{Email: "taylor@demo.example.invalid", Roles: []string{"user", "admin"}, Team: testkit.TeamA}
+	sender := testkit.Identity{Email: "jamie@demo.example.invalid", Roles: []string{"user"}}
+	admin := testkit.Identity{Email: "taylor@demo.example.invalid", Roles: []string{"user", "admin"}}
 	w := s.request(sender, "POST", "/requests", url.Values{"title": {"Unassigned sender marker"}, "body": {"Private thread marker"}, "category": {"maintenance"}}, nil)
 	assertResponse(t, w, 303, "")
 	path, _, _ := strings.Cut(w.Header().Get("Location"), "?")

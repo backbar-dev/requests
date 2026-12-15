@@ -17,8 +17,8 @@ func TestChartroomRequestID(t *testing.T) {
 	s := newServer(t, site)
 	now := time.Date(2026, 1, 1, 9, 0, 0, 0, time.UTC)
 	s.Store.WithClock(func() time.Time { return now })
-	member := testkit.Identity{Email: "member@example.invalid", Roles: []string{"user"}, Team: testkit.TeamA}
-	committee := testkit.Identity{Email: "committee@example.invalid", Roles: []string{"user", "admin"}, Team: testkit.TeamA}
+	member := testkit.Identity{Email: "member@example.invalid", Roles: []string{"user"}}
+	committee := testkit.Identity{Email: "committee@example.invalid", Roles: []string{"user", "admin"}}
 	create := func(body string) string {
 		now = now.Add(time.Second)
 		w := s.request(member, "POST", "/requests", url.Values{"title": {"Trolley"}, "body": {body}, "category": {"maintenance"}, "resource": {"ramp"}}, nil)

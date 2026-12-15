@@ -15,8 +15,8 @@ func TestConversationWindow(t *testing.T) {
 	s := newServer(t, nativeSite)
 	now := time.Date(2026, 1, 1, 9, 0, 0, 0, time.UTC)
 	s.Store.WithClock(func() time.Time { return now })
-	member := testkit.Identity{Email: "member@example.invalid", Roles: []string{"user"}, Team: testkit.TeamA}
-	admin := testkit.Identity{Email: "committee@example.invalid", Roles: []string{"user", "admin"}, Team: testkit.TeamA}
+	member := testkit.Identity{Email: "member@example.invalid", Roles: []string{"user"}}
+	admin := testkit.Identity{Email: "committee@example.invalid", Roles: []string{"user", "admin"}}
 	create := func(body string) string {
 		w := s.request(member, "POST", "/requests", url.Values{"title": {"Trolley"}, "body": {body}, "category": {"maintenance"}, "resource": {"ramp"}}, nil)
 		assertResponse(t, w, 303, "")

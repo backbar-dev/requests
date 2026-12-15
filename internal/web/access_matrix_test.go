@@ -10,9 +10,9 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/backbar-dev/circuit/teamstore"
 	"github.com/backbar-dev/circuit/testkit"
 	app "github.com/backbar-dev/requests"
+	"github.com/backbar-dev/requests/internal/store"
 )
 
 func TestRequestsAccessMatrix(t *testing.T) {
@@ -21,11 +21,25 @@ func TestRequestsAccessMatrix(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	db, files := s.Store.MatrixStores()
-	o := testkit.Options{Manifest: m, Handler: s.Handler, DB: db, TeamStore: files, Origin: origin, Signer: s.signer}
+	db := s.Store.MatrixDB()
+	o := testkit.Options{Manifest: m, Handler: s.Handler, DB: db, Origin: origin, Signer: s.signer}
+	// Every fixture is written to the installation's one database, the
+	// file the app reads.
+	inTx := func(t *testing.T, fn func(*sql.Tx) error) error {
+		t.Helper()
+		tx, err := db.BeginTx(t.Context(), nil)
+		if err != nil {
+			return err
+		}
+		defer tx.Rollback()
+		if err := fn(tx); err != nil {
+			return err
+		}
+		return tx.Commit()
+	}
 	o.Seed = func(t *testing.T, table string, who testkit.Identity, marker string) string {
-		key := teamstore.NewID()
-		err := files.Tx(who.Context(t.Context()), func(tx *sql.Tx) error {
+		key := store.NewIDForTest()
+		err := inTx(t, func(tx *sql.Tx) error {
 			switch table {
 			case "requests":
 				_, err := tx.Exec(`INSERT INTO requests(id,author_email,author_name,title,body,category,resource,created_at,updated_at) VALUES(?,?,?, ?,?,'maintenance','','2026-12-10T00:00:00.000000000Z','2026-12-10T00:00:00.000000000Z')`, key, who.Email, who.Email, marker, marker)
@@ -41,8 +55,8 @@ func TestRequestsAccessMatrix(t *testing.T) {
 		return key
 	}
 	o.SeedUnder = func(t *testing.T, table, parent string, who testkit.Identity, marker string) string {
-		key := teamstore.NewID()
-		err := files.Tx(who.Context(t.Context()), func(tx *sql.Tx) error {
+		key := store.NewIDForTest()
+		err := inTx(t, func(tx *sql.Tx) error {
 			var err error
 			switch table {
 			case "comments":
@@ -65,7 +79,7 @@ func TestRequestsAccessMatrix(t *testing.T) {
 		if table != "requests" {
 			t.Fatalf("unexpected state table %s", table)
 		}
-		if err := files.Tx(who.Context(t.Context()), func(tx *sql.Tx) error {
+		if err := inTx(t, func(tx *sql.Tx) error {
 			_, err := tx.Exec("UPDATE requests SET status=? WHERE id=?", state, key)
 			return err
 		}); err != nil {

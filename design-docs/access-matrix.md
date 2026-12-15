@@ -9,21 +9,21 @@ weight: 30
 
 # Requests access matrix
 
-The access matrix covers the app's signed-in record routes. “Another team” means an administrator in a different workspace. The cells compare access to the workspace under test. People who sign in to a different workspace work inside that workspace alone.
+The access matrix covers the app's signed-in record routes. Each campus runs its own copy of Requests with its own database, so every cell describes access within one campus.
 
-| Action | Route | Owner | Another person | Administrator | Volunteer | Another team | Not signed in | Network | Break-glass card |
-|---|---|---|---|---|---|---|---|---|---|
-| List requests `request.list` | `GET /requests` | own | own | yes | assigned | no | no | no | no |
-| Open a request and its conversation `request.read` | `GET /requests/{id}` | own | own | yes | assigned | no | no | no | no |
-| Submit a request `request.create` | `POST /requests` | yes | yes | yes | yes | no | no | no | no |
-| Add a comment `comment.create` | `POST /requests/{id}/comments` | own | own | yes | assigned | no | no | no | no |
-| Confirm resolution `request.confirm` | `POST /requests/{id}/confirm` | own | own | own | own | no | no | no | no |
-| Assign, prioritise or categorise `request.triage` | `POST /admin/requests/{id}/triage` | no | no | yes | no | no | no | no | no |
-| Change the status `request.progress` | `POST /requests/{id}/progress` | no | no | yes | assigned | no | no | no | no |
-| Open the administrator inbox `request.inbox` | `GET /admin` | no | no | yes | no | no | no | no | no |
-| Read internal notes `note.read` | `GET /admin/requests/{id}/notes` | no | no | yes | no | no | no | no | no |
-| Add an internal note `note.create` | `POST /admin/requests/{id}/notes` | no | no | yes | no | no | no | no | no |
-| Read the unresolved report `request.report` | `GET /admin/report` | no | no | yes | no | no | no | no | no |
+| Action | Route | Owner | Another person | Administrator | Volunteer | Not signed in | Network | Break-glass card |
+|---|---|---|---|---|---|---|---|---|
+| List requests `request.list` | `GET /requests` | own | own | yes | assigned | no | no | no |
+| Open a request and its conversation `request.read` | `GET /requests/{id}` | own | own | yes | assigned | no | no | no |
+| Submit a request `request.create` | `POST /requests` | yes | yes | yes | yes | no | no | no |
+| Add a comment `comment.create` | `POST /requests/{id}/comments` | own | own | yes | assigned | no | no | no |
+| Confirm resolution `request.confirm` | `POST /requests/{id}/confirm` | own | own | own | own | no | no | no |
+| Assign, prioritise or categorise `request.triage` | `POST /admin/requests/{id}/triage` | no | no | yes | no | no | no | no |
+| Change the status `request.progress` | `POST /requests/{id}/progress` | no | no | yes | assigned | no | no | no |
+| Open the administrator inbox `request.inbox` | `GET /admin` | no | no | yes | no | no | no | no |
+| Read internal notes `note.read` | `GET /admin/requests/{id}/notes` | no | no | yes | no | no | no | no |
+| Add an internal note `note.create` | `POST /admin/requests/{id}/notes` | no | no | yes | no | no | no | no |
+| Read the unresolved report `request.report` | `GET /admin/report` | no | no | yes | no | no | no | no |
 
 provisional: request.list and request.read use owner-only access for ordinary members and a workspace inbox for administrators. The approved volunteer column permits assigned maintenance requests.
 

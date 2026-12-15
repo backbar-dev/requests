@@ -26,7 +26,7 @@ func TestMemberAttempt(t *testing.T) {
 		})
 	}
 	s := open()
-	member := testkit.Identity{Email: "member@example.invalid", Roles: []string{"user"}, Team: testkit.TeamA}
+	member := testkit.Identity{Email: "member@example.invalid", Roles: []string{"user"}}
 	key := func() string {
 		w := s.request(member, "GET", "/requests/new", nil, nil)
 		assertResponse(t, w, 200, "")
@@ -70,15 +70,12 @@ func TestMemberAttempt(t *testing.T) {
 	form.Set("body", "Front wheel")
 	assertResponse(t, s.request(member, "POST", "/requests", form, nil), 409, "already sent different details")
 	form.Set("body", "Rear wheel")
-	other, elsewhere := member, member
+	other := member
 	other.Email = "second@example.invalid"
-	elsewhere.Team = testkit.TeamB
-	for _, who := range []testkit.Identity{other, elsewhere} {
-		assertResponse(t, s.request(who, "GET", original, nil, nil), 404, "")
-		own := post(who)
-		if own == original || post(who) != own {
-			t.Fatal("retry crossed member or workspace")
-		}
+	assertResponse(t, s.request(other, "GET", original, nil, nil), 404, "")
+	own := post(other)
+	if own == original || post(other) != own {
+		t.Fatal("retry crossed member")
 	}
 	form.Set("attempt", key())
 	if post(member) == original {
