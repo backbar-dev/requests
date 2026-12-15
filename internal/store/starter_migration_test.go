@@ -41,3 +41,16 @@ func TestStarterNotesRemainSeparate(t *testing.T) {
 		t.Fatal("starter row changed")
 	}
 }
+
+func TestFreshCampusReopens(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "campus.db")
+	for i := 0; i < 2; i++ {
+		st, err := Open(context.Background(), path)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if err := st.Close(); err != nil {
+			t.Fatal(err)
+		}
+	}
+}

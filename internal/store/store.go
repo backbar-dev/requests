@@ -10,6 +10,7 @@ import (
 	"errors"
 	"io/fs"
 	"log/slog"
+	"strings"
 	"time"
 
 	"github.com/backbar-dev/circuit/jobs"
@@ -56,14 +57,17 @@ func Open(ctx context.Context, path string) (*Store, error) {
 	}
 	// The previous shared starter database contains no campus requests.
 	// Opening it would silently create an empty inbox beside the old notes.
-	var starter bool
-	if err := db.QueryRowContext(ctx, "SELECT EXISTS (SELECT 1 FROM sqlite_master WHERE type='table' AND name='notes')").Scan(&starter); err != nil {
-		db.Close()
-		return nil, err
-	}
-	if starter {
+	// A zero-row query checks the starter table without reading any notes.
+	// Only the specific SQLite missing-table error permits migration.
+	var unused int
+	err = db.QueryRowContext(ctx, "SELECT 1 FROM notes LIMIT 0").Scan(&unused)
+	if errors.Is(err, sql.ErrNoRows) || err == nil {
 		db.Close()
 		return nil, errors.New("found the starter notes database, use the campus request database or a new empty database")
+	}
+	if !strings.Contains(err.Error(), "no such table: notes") {
+		db.Close()
+		return nil, err
 	}
 	if err := sqlitex.Migrate(ctx, db, Migrations()); err != nil {
 		db.Close()
