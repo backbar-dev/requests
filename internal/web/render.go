@@ -71,7 +71,7 @@ type view struct {
 	SignedIn       bool
 	Nonce          string
 	FrameTag       any
-	SwitchLink     template.HTML
+	SwitchLink     any // Rendered by Circuit, like FrameTag.
 	BuiltURL       string
 	Role           string
 	// Path is the request's path, so the menu can mark the current page.
