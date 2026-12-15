@@ -130,7 +130,12 @@ func TestQueueOrigin(t *testing.T) {
 	assertAbsent(t, fragment, "Private note")
 	link = act("comments", "body", "We will inspect it.")
 	check(committee, link, report, true)
-	check(member, oldLink, previous, true)
+	// Public replies move the thread ahead of the old page cursor.
+	check(member, oldLink, previous, false)
+	first := regexp.MustCompile(`class="queue-row-link" href="([^"]+)"`).FindStringSubmatch(get(member, "/requests"))
+	if len(first) != 2 || first[1] != path {
+		t.Fatal("shared reply did not move the request to the top")
+	}
 	link = act("progress", "status", "in_progress")
 	check(committee, link, report, true)
 	check(member, oldLink, previous, false)
