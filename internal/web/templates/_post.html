@@ -1,0 +1,83 @@
+{{define "post-art"}}
+<svg viewBox="0 0 282 118" width="220" height="92" aria-hidden="true" focusable="false" fill="none" stroke-linejoin="round" stroke-linecap="round">
+ <rect x="1" y="10" width="280" height="100" rx="50" fill="var(--brand-primary-tint)"/>
+ <g stroke="var(--brand-primary)" stroke-width="2" opacity=".45"><path d="M12 74q43-41 92-9t93-8q31-28 68-7"/><path d="M14 84q43-41 92-9t93-8q31-28 68-7"/><path d="M20 92q43-41 92-9t93-8q31-28 68-7"/></g>
+ <g transform="rotate(-8 138 60)" stroke="var(--brand-primary)" stroke-width="3">
+ <path fill="var(--brand-primary)" d="M80 44 138 6l58 38v55H80Z"/>
+ <rect x="93" y="18" width="90" height="65" rx="8" fill="var(--brand-surface)"/>
+ <path d="M110 35h51m-51 11h34"/>
+ <path fill="var(--brand-surface-2)" d="m80 44 58 36 58-36v55H80Z"/>
+ <path fill="var(--brand-surface)" d="m80 99 58-38 58 38Z"/>
+ </g>
+ <g fill="var(--brand-accent-1-tint)" stroke="var(--brand-ink)" stroke-width="3"><circle cx="202" cy="38" r="20"/><path fill="none" d="m193 38 6 6 12-13"/></g>
+</svg>
+{{end}}
+{{define "club-mail"}}
+<div class="request-workspace" data-inbox>
+ <header class="page-head requests-heading"><div><h1>Club mail</h1><p>South Bay Sailing Club · Local demonstration</p></div>{{template "post-art"}}</header>
+ <nav class="actions"><a class="button button--primary" href="/requests/new?mail=1">Write email</a><a class="button" href="/requests?mail=1">Refresh inbox</a><a href="/requests">My requests</a></nav>
+ <p>These are your Requests conversations. Open a conversation in the drawer to follow replies live. No email leaves this computer.</p>
+ <div class="queue-list"><ol class="inbox-list">
+ {{range .Data.Items}}<li class="inbox-row"><a class="queue-row-link" href="/requests/{{.ID}}?mail=1"><span class="queue-type" aria-hidden="true">✉</span>
+ <div class="inbox-main"><h2>{{.Title}}</h2><p>{{date .Updated}}</p></div>
+ <div class="inbox-details">{{template "request-status" .Status}}</div></a></li>
+ {{else}}<li class="inbox-row">Your inbox is empty.</li>{{end}}
+ </ol></div>
+ {{with .Data.Next}}<a href="{{.}}&amp;mail=1">Older conversations</a>{{end}}
+</div>
+{{end}}
+{{define "compose"}}
+<div class="request-workspace">
+ <p><a href="/requests?mail=1">Inbox</a></p>
+ <header class="page-head requests-heading"><div><h1>Write email</h1><p>To <strong>club@example.invalid</strong></p></div>{{template "post-art"}}</header>
+ <form class="request-form stack" method="post" action="/requests?mail=1">
+  <input type="hidden" name="attempt" value="{{.Data.Attempt}}">
+  {{with .Data.Error}}<p class="message message--danger" role="alert">{{.}}</p>{{end}}
+  {{if .Data.Notice}}<p class="message">{{.Data.Notice}}</p>{{end}}
+  <div class="field"><label for="subject">Subject</label><input type="text" id="subject" name="title" value="{{.Data.Title}}" maxlength="120"></div>
+  <div class="field"><label for="description">Message</label><textarea id="description" name="body" rows="4" maxlength="4000">{{.Data.Body}}</textarea></div>
+  <details{{if .Data.Letter}} open{{end}}><summary>Paste a plain-text email instead</summary>
+  <p>Use fictional details. This replaces the fields above. Sender and recipient headers are ignored.</p>
+  <label for="letter">Original email</label><textarea name="letter" id="letter" rows="6" maxlength="6000" placeholder="Subject: Tern’s cover&#10;&#10;The port strap needs stitching.">{{.Data.Letter}}</textarea></details>
+  <p>This creates a club enquiry for the committee to sort. No external email is sent.</p>
+  {{if .Data.AttemptConflict}}{{template "separate-draft" .}}{{else}}
+  <div class="actions"><button class="button button--primary" type="submit">Send to club</button><a href="/requests?mail=1">Cancel</a></div>
+  {{end}}
+ </form>
+</div>
+{{end}}
+{{define "mail-thread"}}
+<div class="request-workspace">
+ <p><a href="/requests?mail=1">Inbox</a></p>
+ <header tabindex="-1" class="page-head requests-heading"><div><h1>{{.Data.Request.Title}}</h1><p>Club conversation · {{date .Data.Request.Created}}</p></div>{{template "request-status" .Data.Request.Status}}</header>
+ {{if .Data.RoomEnquiry}}{{template "room-outcome" .}}{{end}}
+ <div class="actions"><a data-check-mail href="{{.Data.Action}}?mail=1">Check for replies</a><a href="{{.Data.Action}}" target="_blank" rel="noopener">Open request in a new tab</a></div>
+ <div class="thread-column">
+ <p class="message-body initial-message">{{.Data.Request.Body}}</p>
+ <div data-mail-history>
+ {{if .Data.Earlier}}<p>This conversation shows only the latest 200 comments and status changes.</p>{{end}}
+ {{if .Data.Timeline}}
+ <ol class="request-timeline">
+ {{range .Data.Timeline}}
+  <li tabindex="-1"{{if .Status}} class="timeline-status"{{end}}>
+   <div class="timeline-entry">
+    {{if .Status}}
+    <p><strong>{{.Name}}</strong> changed the status to {{label .Status}}.</p>
+    {{else}}
+    <p class="mail-comment"><strong>{{.Name}}</strong> commented on your request <strong>“{{$.Data.Request.Title}}”</strong>.</p>
+    <p class="message-body">{{.Body}}</p>
+    {{end}}
+    <p class="hint"><time datetime="{{.When.Format "2006-01-02T15:04:05Z07:00"}}">{{date .When}}</time></p>
+   </div>
+  </li>
+ {{end}}
+ </ol>
+ {{end}}
+ {{if .Data.Confirm}}<p><a href="{{.Data.Action}}#resolution-heading" target="_blank" rel="noopener">{{if .Data.RoomEnquiry}}Review the enquiry{{else}}Review the resolution{{end}} in a new tab</a></p>{{end}}
+ </div>
+ {{with .Data.Error}}<p role="alert">{{.}}</p>{{end}}
+ <form action="{{.Data.Action}}/comments?mail=1" method="post" class="request-form stack"><div class="field"><label for="reply">Reply to the club</label><textarea id="reply" name="body" rows="3" maxlength="2000" required>{{.Data.Comment}}</textarea></div>
+ <button type="submit" class="button button--primary">Send reply</button></form>
+ </div>
+</div>
+{{end}}

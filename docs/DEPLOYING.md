@@ -63,11 +63,21 @@ server in detail (https://github.com/backbar-dev/machine/blob/main/docs/16-worki
    describes the token. Each push to `main` then reaches every server that
    runs the app in about fifteen minutes. Without it, new images wait for
    Renovate's daily run.
-5. **Settings.** Set each name from `.env.example` in the server repo's
-   encrypted file, `secrets/apps/<name>/.env.sops`, one at a time:
+5. **Settings.** Use `deploy/apps/requests/.env.example` as a guide.
+   Enter only the required settings in the server repository's encrypted
+   file, `secrets/apps/<name>/.env.sops`. Set one value at a time with
    `printf '%s' "$VALUE" | bash scripts/set-app-secret.sh <name> <KEY>`, or
    `--prompt` to type it unseen. `PUBLIC_URL` is the app's address. Nothing
-   is edited on the server: the deploy renders the file there.
+   is edited on the server. The deploy renders the file there.
+
+   For South Bay, keep the personal data classification and use invented
+   details only. Keep `EMAIL_BACKEND=off` and leave `MAIL_TRANSPORT` unset.
+   Omit both `EVENTS_URL` and `EVENTS_TOKEN` to keep Front desk events off.
+   Declaring events in `app.yaml` does not enable them. Setting just one
+   of the pair prevents startup. Only administrators can view the unresolved
+   report for their own workspace, and only on screen.
+   There is no CSV download, status email or external delivery.
+
 6. **Roles.** Once the app is deployed, the sign-in service's admin pages
    list it with the roles from its snippet. Give each role to the people the
    author named: a domain group, a list or named people.
@@ -93,8 +103,12 @@ server in detail (https://github.com/backbar-dev/machine/blob/main/docs/16-worki
 8. **Backups.** If the app holds anything worth keeping, set the names from
    `backup.env.example` with `set-app-secret.sh --backup <name> <KEY>`, which
    writes `secrets/backup/services/<name>.env.sops`. The deploy installs it
-   for restic. The backup copies the hourly snapshot in `/data/snapshot`,
-   never the live database.
+   for restic. Set the backup path to the Requests data volume root and the
+   exclusion to its `snapshot/` directory. The Machine SQLite stager copies
+   `app.db` and `teams/<team>/team.db` without backing up their live journal
+   files. Check that both kinds of database appear in the first backup. See
+   [Moving the data](STANDALONE.md#moving-the-data) for the recovery boundary
+   and post-restore checks.
 9. **DNS and deploy.** Point `<subdomain>.<domain>` at the server, then
    commit signed and push. The server deploys the push by itself; the guide
    says how to tell the deploy has finished.

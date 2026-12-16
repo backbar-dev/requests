@@ -29,7 +29,7 @@ var brandYAML []byte
 var packFiles embed.FS
 
 // KitModule is the kit's module of brand packs and fonts.
-const KitModule = "github.com/uppertoe/vps-site-brands"
+const KitModule = "github.com/backbar-dev/label"
 
 // PackRef names an organisation's shared brand pack: the pack, the Go
 // module that holds it, and the release of that module to copy.

@@ -1,0 +1,58 @@
+{{define "content"}}
+{{if and .Mail (eq .Role "Member")}}{{template "compose" .}}{{else}}
+<p class="breadcrumbs"><a href="/requests">Requests</a></p>
+<div class="page-head">
+  <div>
+    <h1>Send a request</h1>
+    <p class="lede">Tell the club what needs attention.</p>
+  </div>
+</div>
+{{with .Data.Notice}}<p class="message message--success" role="status">{{.}}</p>{{end}}
+<form action="/requests" method="post" class="request-form"
+      {{if not .Data.AttemptConflict}}x-data="requestSend" x-on:submit="send" x-on:pageshow.window="restore"{{end}}>
+  <input type="hidden" name="attempt" value="{{.Data.Attempt}}">
+  {{$field := .Data.ErrorField}}
+  {{if and .Data.Error (not $field)}}<div class="message message--danger" role="alert" id="submission-error" tabindex="-1" autofocus><p>{{.Data.Error}}</p></div>{{end}}
+  <div class="field">
+    <label for="category">Category</label>
+    {{if eq $field "category"}}{{template "submission-error" .Data.Error}}{{end}}
+    <select id="category" name="category"{{if eq $field "category"}} aria-invalid="true" aria-describedby="submission-error" autofocus{{end}}>
+      {{range categories}}<option value="{{.}}"{{if eq $.Data.Category .}} selected{{end}}>{{label .}}</option>{{end}}
+    </select>
+  </div>
+  <div class="field">
+    <label for="resource">Club resource</label>
+    {{if eq $field "resource"}}{{template "submission-error" .Data.Error}}{{end}}
+    <select id="resource" name="resource"{{if eq $field "resource"}} aria-invalid="true" aria-describedby="submission-error" autofocus{{end}}>
+      {{range resources}}<option value="{{.}}"{{if eq $.Data.Resource .}} selected{{end}}>{{label .}}</option>{{end}}
+    </select>
+  </div>
+  <div class="field">
+    <label for="subject">Request title</label>
+    {{if eq $field "subject"}}{{template "submission-error" .Data.Error}}{{end}}
+    <input id="subject" x-ref="subject" name="title" type="text" required maxlength="120" value="{{.Data.Title}}"{{if eq $field "subject"}} aria-invalid="true" aria-describedby="submission-error" autofocus{{end}}>
+  </div>
+  <div class="field">
+    <label for="description">Description</label>
+    {{if eq $field "description"}}{{template "submission-error" .Data.Error}}{{end}}
+    <textarea id="description" name="body" required maxlength="4000" rows="3" aria-describedby="description-hint{{if eq $field "description"}} submission-error{{end}}"{{if eq $field "description"}} aria-invalid="true" autofocus{{end}}>{{.Data.Body}}</textarea>
+    <p id="description-hint" class="hint">Use invented details in this demonstration. Keep personal and sensitive information out of the request.</p>
+  </div>
+  {{if .Data.AttemptConflict}}{{template "separate-draft" .}}{{else}}
+  <div class="actions">
+    <button class="button button--primary" type="submit" x-bind:aria-disabled="locked">Send the request {{template "icon-arrow"}}</button>
+    <a class="button button--quiet" href="/requests">Cancel</a>
+  </div>
+  <span role="status" x-text="notice"></span>
+  <p hidden x-bind:hidden="hideCheck">
+    <a href="/requests" target="_blank" rel="noopener" x-on:click="checkQueue">Check requests in a new tab</a>
+  </p>
+  <p hidden x-bind:hidden="hideResume">
+    <button class="button button--quiet" type="button" x-on:click="resume">I checked Requests. Return to draft</button>
+  </p>
+  {{end}}
+</form>
+{{end}}
+{{end}}
+
+{{define "submission-error"}}<div class="field-error" role="alert" id="submission-error">{{.}}</div>{{end}}

@@ -14,7 +14,7 @@ The app is built with these third-party libraries, besides the platform's own ki
 | Library | What it is for |
 |---|---|
 | `gopkg.in/yaml.v3` | Reads brand/brand.yaml |
-| `github.com/uppertoe/vps-site-brands` | The brand pack contract and the shared fonts, which make pack and make generate use |
+| `github.com/backbar-dev/label` | The brand pack contract and the shared fonts, which make pack and make generate use |
 
 ## What leaves the server
 

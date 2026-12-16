@@ -10,9 +10,9 @@
 // statements 1200n, plus a
 // canary text field that must never reach the record. FAKE_SQLITE=missing
 // makes the path answer 404, and FAKE_SQLITE=garbage makes it answer text
-// that is not JSON. At start it copies the database at SQLITE_PATH, if any,
-// to $FAKE_DIR/app-at-start.db, so a test can see what the app was given,
-// and writes LISTEN_ADDR to $FAKE_DIR/server.addr and its gateway settings
+// that is not JSON. At start it copies the database to $FAKE_DIR/app-at-start.db,
+// so a test can see what the app was given. It also writes LISTEN_ADDR to
+// $FAKE_DIR/server.addr and its gateway settings
 // to $FAKE_DIR/server.env.
 //
 // /debug/process answers {"cpu_ms": 600n} on its n-th call, plus a canary
@@ -41,8 +41,11 @@ func main() {
 		_ = os.WriteFile(filepath.Join(dir, "server.addr"), []byte(os.Getenv("LISTEN_ADDR")), 0o644)
 		_ = os.WriteFile(filepath.Join(dir, "server.env"), []byte(fmt.Sprintf("GATEWAY_SENDS_TEAM=%s\nGATEWAY_ASSERTION=%s\nGATEWAY_SIGNING_KEYS_FILE=%s\n",
 			os.Getenv("GATEWAY_SENDS_TEAM"), os.Getenv("GATEWAY_ASSERTION"), os.Getenv("GATEWAY_SIGNING_KEYS_FILE"))), 0o644)
-		if b, err := os.ReadFile(os.Getenv("SQLITE_PATH")); err == nil {
-			_ = os.WriteFile(filepath.Join(dir, "app-at-start.db"), b, 0o644)
+		if sqlitePath := os.Getenv("SQLITE_PATH"); sqlitePath != "" {
+			if b, err := os.ReadFile(sqlitePath); err == nil {
+				_ = os.WriteFile(filepath.Join(dir, "app-at-start.db"), b, 0o644)
+			}
+
 		}
 	}
 	port := os.Getenv("PPROF_PORT")

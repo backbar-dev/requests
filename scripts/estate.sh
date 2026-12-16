@@ -125,7 +125,7 @@ fact image_caddy "$CADDY" run
 fact image_interlock "$INTERLOCK" run
 
 # The seeded dataset every app copy starts from.
-if ! bgwait make seed SIZE=10k >"$OUT/seed.log" 2>&1; then
+if ! bgwait go run -tags perf,kitseed ./cmd/seed -size 10k -seed 1 -install "$work/dataset" >"$OUT/seed.log" 2>&1; then
   inconclusive "The 10k dataset could not be built; see $OUT/seed.log."
 fi
 side=perf/data/10k-1.json
@@ -176,14 +176,14 @@ start_box() {
 
   docker exec -i "$box" docker load <"$work/app.tar" >/dev/null || inconclusive "The app's image could not be loaded into the box."
   docker exec "$box" mkdir -p /estate
-  docker cp perf/data/10k-1.db "$box:/estate/data.db" >/dev/null || inconclusive "The dataset could not be copied into the box."
+  docker cp "$work/dataset" "$box:/estate/dataset" >/dev/null || inconclusive "The dataset could not be copied into the box."
   caddyfile "$n" >"$work/Caddyfile"
   docker cp "$work/Caddyfile" "$box:/estate/Caddyfile" >/dev/null
   inner network create estate >/dev/null
 
   # The gateway, at rest: its own configuration, written by its -init.
   inner volume create auth_data >/dev/null
-  printf '@contract\t2\n\nstarter\tuser\tUser\tapp.{$DOMAIN}\n@label\tstarter\tStarter app\n@path\tstarter\t*\tuser\n' >"$work/app-roles.tsv"
+  printf '@contract\t2\n\nstarter\tuser\tUser\tapp.{$DOMAIN}\n@label\tstarter\tRequests\n@path\tstarter\t*\tuser\n' >"$work/app-roles.tsv"
   docker exec "$box" mkdir -p /estate/auth
   docker cp "$work/app-roles.tsv" "$box:/estate/auth/app-roles.tsv" >/dev/null
   inner run --rm -v /estate/auth:/work --user 0 "$INTERLOCK" -init /work/.env -init-profile personal >"$OUT/interlock-init.log" 2>&1
@@ -196,7 +196,7 @@ start_box() {
 
   for i in $(seq 1 "$n"); do
     inner volume create "app$i" >/dev/null
-    inner run --rm -v "app$i:/data" -v /estate:/src "$ALPINE" sh -c 'cp /src/data.db /data/app.db && chown -R 65532:65532 /data' >/dev/null \
+    inner run --rm -v "app$i:/data" -v /estate:/src "$ALPINE" sh -c 'test ! -e /data/app.db && test ! -e /data/teams && cp -R /src/dataset/app.db /src/dataset/teams /data/ && chown -R 65532:65532 /data' >/dev/null \
       || { fact inconclusive "app-$i's data could not be prepared." "phase.$2"; return 1; }
     inner run -d --name "app-$i" --network estate --memory 128m --read-only --tmpfs /tmp \
       -e LISTEN_ADDR=:8080 -e "PUBLIC_URL=https://app-$i.estate" -e SQLITE_PATH=/data/app.db \

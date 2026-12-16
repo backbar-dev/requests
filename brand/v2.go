@@ -8,9 +8,9 @@ import (
 	"regexp"
 	"strings"
 
-	brands "github.com/uppertoe/vps-site-brands"
-	"github.com/uppertoe/vps-site-brands/contract"
-	"github.com/uppertoe/vps-site-brands/tokens"
+	brands "github.com/backbar-dev/label"
+	"github.com/backbar-dev/label/contract"
+	"github.com/backbar-dev/label/tokens"
 )
 
 // Version 2 packs. A pack whose brand.yaml says contract: 2 declares seed

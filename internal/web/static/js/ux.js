@@ -1,16 +1,21 @@
-// Moving around a page, the same as on the organisation's static sites:
-// a link button beside each heading that has an id, a "Link copied" notice,
-// a Top button after two screens, a masthead that tightens once the page
-// scrolls, and the / key for the page's search box. Nothing here moves for
-// a reader whose device asks for less motion: the stylesheet turns the
-// transitions off, and scrolling jumps instead of gliding.
 (() => {
   "use strict";
   const reduced = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   const main = document.querySelector("main");
   const masthead = document.querySelector(".masthead");
 
-  // The notice, announced politely to screen readers.
+  // A new row can move the restored link below the fold after HTMX swaps the queue.
+  document.addEventListener("htmx:afterSettle", (event) => {
+    if (event.target.id !== "queue-results") return;
+    // HTMX follows the URL fragment after dispatching this event.
+    requestAnimationFrame(() => {
+      const link = document.activeElement;
+      if (event.target.contains(link) && link.matches("a:focus-visible")) {
+        link.scrollIntoView({ block: "nearest", behavior: "instant" });
+      }
+    });
+  });
+
   let toast = null;
   let toastTimer = 0;
   function notify(text) {
@@ -27,10 +32,8 @@
     toastTimer = setTimeout(() => toast.classList.remove("is-shown"), 2200);
   }
 
-  // A copy-link button beside each heading that has an id.
   if (main && navigator.clipboard) {
     for (const h of main.querySelectorAll("h2[id], h3[id]")) {
-      // A dialog's title has an id for aria-labelledby, not for linking.
       if (h.closest("dialog")) continue;
       const b = document.createElement("button");
       b.type = "button";
@@ -47,7 +50,6 @@
     }
   }
 
-  // The Top button, after two screens.
   const top = document.createElement("button");
   top.type = "button";
   top.className = "to-top";
@@ -76,25 +78,69 @@
   }, { passive: true });
   onScroll();
 
-  // The / key puts the cursor in the page's search box, if it has one.
-  document.addEventListener("keydown", (e) => {
-    if (e.key !== "/" || e.ctrlKey || e.metaKey || e.altKey) return;
-    const t = e.target;
-    if (t instanceof HTMLElement && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName))) return;
-    const box = document.querySelector("input[type=search], [data-search]");
-    if (!box) return;
-    e.preventDefault();
-    box.focus();
+  // Status controls can be replaced on a reply check. Keep the listener
+  // on the surrounding actions and compare against the saved record, even
+  // when the server has returned an invalid form for correction.
+  const triage = document.getElementById("triage-form");
+  if (triage) {
+    const fields = Array.from(triage.querySelectorAll("[data-saved]"));
+    const draft = triage.querySelector("#triage-draft");
+    const save = triage.querySelector('[type="submit"]');
+    const notes = document.getElementById("triage-notes");
+    function checkTriage() {
+      const changed = fields.some(field => field.value !== field.dataset.saved);
+      draft.hidden = !changed;
+      if (changed) {
+        save.setAttribute("aria-describedby", "triage-reminder");
+        notes.target = "_blank";
+        notes.rel = "noopener";
+      } else {
+        save.removeAttribute("aria-describedby");
+        notes.removeAttribute("target");
+      }
+      return changed;
+    }
+    triage.addEventListener("input", checkTriage);
+    window.addEventListener("pageshow", checkTriage);
+    draft.querySelector("button").addEventListener("click", () => {
+      for (const field of fields) field.value = field.dataset.saved;
+      checkTriage();
+      fields[0].focus();
+    });
+    triage.closest(".request-actions").addEventListener("submit", (event) => {
+      if (event.target === triage || !checkTriage()) return;
+      event.preventDefault();
+      save.focus();
+    });
+    checkTriage();
+  }
+
+  // A successful inline reply replaces the form but leaves the initial
+  // draft and receipt parameters in the address bar. A reload would apply
+  // them again. Keep the list origin, cursor and current fragment.
+  document.addEventListener("htmx:afterSwap", (event) => {
+    const { requestConfig, xhr } = event.detail;
+    if (xhr.status !== 200 || !requestConfig.elt.matches("form.reply-form")) return;
+    const url = new URL(window.location.href);
+    if (!url.searchParams.has("shift") && !url.searchParams.has("saved")) return;
+    url.searchParams.delete("shift");
+    url.searchParams.delete("saved");
+    history.replaceState(history.state, "", url);
   });
 
-  // A poll (an element with data-poll, see the kit's README) asks nothing
-  // while the tab is hidden, and asks once more when the tab is shown, for
-  // which its hx-trigger names visible-again.
-  document.addEventListener("htmx:beforeRequest", (e) => {
-    if (document.hidden && e.detail.elt.closest("[data-poll]")) e.preventDefault();
-  });
-  document.addEventListener("visibilitychange", () => {
-    if (document.hidden || !window.htmx) return;
-    for (const el of document.querySelectorAll("[data-poll]")) window.htmx.trigger(el, "visible-again");
+  // A missing response can follow a successful write. Leave the comment
+  // in place so the author can check the conversation before retrying.
+  document.addEventListener("htmx:afterRequest", (event) => {
+    const { elt, xhr } = event.detail;
+    if (!elt.isConnected) return;
+    if (elt.matches('#conversation a[aria-controls="thread-entries"]')) {
+      document.getElementById("reply-check").textContent = xhr.status === 200
+        ? "" : "We couldn’t refresh the conversation. Please try again before resending a comment.";
+      return;
+    }
+    if (!elt.matches("form.reply-form")) return;
+    if (xhr.status === 200 || xhr.status === 422) return;
+    elt.querySelector("#reply-feedback").textContent =
+      "We couldn’t confirm whether your comment was saved. Choose Check for replies before sending it again.";
   });
 })();

@@ -11,14 +11,14 @@ import (
 	"sort"
 	"strings"
 
-	brands "github.com/uppertoe/vps-site-brands"
-	"github.com/uppertoe/vps-site-brands/contract"
+	brands "github.com/backbar-dev/label"
+	"github.com/backbar-dev/label/contract"
 )
 
 // A pack is an organisation's shared brand: its colours, heading font and
 // header motif, the same as its static sites use. brand.yaml names one with
 // pack; make pack copies it into brand/pack/, and everything here reads
-// that copy. The fonts come from Label, which every pack shares.
+// that copy. The fonts come from vps-site-brands, which every pack shares.
 
 // packFontDir is where make generate copies the pack's heading font, so that
 // the app serves it from its own files under the CSP.
@@ -218,14 +218,14 @@ func packPalette(fsys fs.FS) ([]string, brands.Info, error) {
 
 // headingFont is the pack's heading font as make generate copies it: the
 // font file and its licence, from the pack's own fonts/ folder or from
-// Label.
+// vps-site-brands.
 type headingFont struct {
 	File, LicenceName, Weight string
 	Data, Licence             []byte
 }
 
 // packHeadingFont finds the heading font a pack names: one the pack ships
-// in its own fonts/ folder, or one Label serves. An empty family
+// in its own fonts/ folder, or one vps-site-brands serves. An empty family
 // gives an empty font: the headings use the body font.
 func packHeadingFont(packFS fs.FS, family string) (headingFont, error) {
 	if family == "" {

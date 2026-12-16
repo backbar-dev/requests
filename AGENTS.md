@@ -1,6 +1,13 @@
 # Rules for working in this app
 
-This app runs on a shared, hardened server behind a sign-in gateway. Other
+Use the [Backbar engineering handbook](https://github.com/backbar-dev/engineering) for shared practices. Run `backbar guide app` when available.
+
+Read the [Requests walkthrough](docs/DEMO.md) for the current candidate. The
+workspace and Front desk recipes in the kit describe the earlier pilot. Do not
+restore team settings or start a legacy workspace. The supported replacement
+uses one database per installation. Keep sign-in in the gateway.
+
+This app is designed for a shared, hardened server behind a sign-in gateway. Other
 apps, and other people's information, live on the same server, so a few rules
 are not negotiable. CI enforces each of them; this file explains them so that
 you write code that passes the first time.
@@ -97,7 +104,7 @@ The [Backbar charter](https://github.com/backbar-dev/machine/blob/main/docs/char
   everything under `/cases/`. Put an action with a narrower level under its
   own prefix (see `docs/RECIPES.md`).
 - After changing routes, run `make generate`. It rewrites
-  `deploy/apps/starterapp/starterapp.caddy` from the route list. Never edit
+  `deploy/apps/requests/requests.caddy` from the route list. Never edit
   that file by hand; CI fails if it differs from a fresh generation. An app
   with `site: false` in `app.yaml` has no website, so `make generate` writes
   no snippet and deletes the one the template ships.
@@ -275,7 +282,7 @@ address, and never for the organisation's network or a card, which name nobody.
   shows each.
 - Secrets live in the server's encrypted settings file, never in code,
   `app.yaml`, the design docs or a commit to this repository. Add the
-  setting's name to `deploy/apps/starterapp/.env.example` with the value
+  setting's name to `deploy/apps/requests/.env.example` with the value
   `CHANGE_ME`.
 - Never run other programs (`os/exec`, `os.StartProcess`) or load code at run
   time (`plugin`).
@@ -287,10 +294,6 @@ has a recipe in `docs/RECIPES.md`, and each is off until the app wires it
 and the server sets its setting. Follow the recipe whenever the brief asks
 for one of these:
 
-- Several groups or workspaces that must never see one another's records:
-  "Records kept apart for each workspace".
-- A coordinator, such as the Front desk, that counts or clears a
-  workspace: "Counting and clearing a workspace".
 - Notifications by email, or mail to the demonstration's captured inbox:
   "Email through the job queue".
 - Lines on the Front desk's noticeboard when something happens:
@@ -300,7 +303,7 @@ for one of these:
 
 Never wire one of them that the brief does not ask for. The settings each
 one reads are listed, commented out, at the end of
-`deploy/apps/starterapp/.env.example`, and `optin_test.go` fails if one is
+`deploy/apps/requests/.env.example`, and `optin_test.go` fails if one is
 set. When the app takes up a capability, remove its settings from
 `offByDefault` in that test, and its `app.yaml` keys from
 `TestAppYAMLDeclaresNoCapability`, in the same change.
@@ -363,7 +366,7 @@ it or what it holds, update `design-docs/`.
 
 ## Files you must not edit
 
-- `deploy/apps/starterapp/starterapp.caddy`, `deploy/declaration.json`,
+- `deploy/apps/requests/requests.caddy`, `deploy/declaration.json`,
   `design-docs/connections.md` and `design-docs/records.md`, which are
   generated.
 - `internal/web/static/js/vendor/`, which is changed only with its

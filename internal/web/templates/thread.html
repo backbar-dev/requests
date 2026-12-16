@@ -1,0 +1,66 @@
+{{define "content"}}
+{{if and .Mail (and (not .Data.Notes) (eq .Role "Member"))}}{{template "mail-thread" .}}{{else}}
+<div class="request-workspace">
+{{if and .DemoMail (eq .Role "Member")}}<a data-open-mail class="button" href="{{.Data.Action}}?mail=1">✉ Club mail</a>{{end}}
+<p class="breadcrumbs"><a href="{{.Data.Back}}{{if eq .Site.Pack "chartroom"}}#request-{{.Data.Request.ID}}{{end}}">{{if .Data.Report}}Unresolved report{{else}}Requests{{end}}</a>{{if .Data.Notes}} <span aria-hidden="true">/</span> <a href="{{.Data.Action}}{{.Data.Origin}}">Conversation</a>{{end}}</p>
+<div id="thread-summary">{{template "thread-heading" .}}</div>
+{{if .Data.Notes}}
+<section aria-labelledby="notes-heading">
+  <h2 id="notes-heading">Internal notes</h2>
+  <p class="hint">Only administrators can read these notes.</p>
+  {{if .Data.Notice}}<p class="message message--success" role="status">{{.Data.Notice}}</p>{{end}}
+  {{if .Data.Timeline}}{{template "timeline" .Data.Timeline}}{{else}}<p class="hint">No internal notes have been added.</p>{{end}}
+  <form action="/admin/requests/{{.Data.Request.ID}}/notes{{.Data.Origin}}" method="post" class="request-form stack">
+    {{with .Data.Error}}<p class="message message--danger" role="alert">{{.}}</p>{{end}}
+    <div class="field">
+      <label for="internal-note">Internal note</label>
+      <textarea id="internal-note" name="body" rows="4" maxlength="2000" required>{{.Data.InternalNote}}</textarea>
+    </div>
+    <button type="submit" class="button button--primary">Save the internal note</button>
+  </form>
+</section>
+{{else}}
+<div class="thread-layout">
+  <div class="thread-column">{{template "conversation-body" .}}</div>
+  {{if or .Data.Admin .Data.Progress}}
+  <aside class="request-actions" aria-label="Request actions">
+    <p class="comment-draft" role="status">You have an unsent comment. <a href="#comment">Send or clear your comment</a> before changing this request.</p>
+    {{if .Data.Admin}}
+    <section class="draft-risk" aria-labelledby="triage-heading">
+      <h2 id="triage-heading">Triage</h2>
+      <form id="triage-form" action="/admin/requests/{{.Data.Request.ID}}/triage{{.Data.Origin}}" method="post" class="request-form stack">
+        <div class="field">
+          <label for="triage-category">Category</label>
+          <select id="triage-category" name="category" data-saved="{{.Data.Request.Category}}">
+            {{range categories}}<option value="{{.}}"{{if eq $.Data.Triage.Category .}} selected{{end}}>{{label .}}</option>{{end}}
+          </select>
+        </div>
+        <div class="field">
+          <label for="priority">Priority</label>
+          <select id="priority" name="priority" data-saved="{{.Data.Request.Priority}}">
+            {{range priorities}}<option value="{{.}}"{{if eq $.Data.Triage.Priority .}} selected{{end}}>{{label .}}</option>{{end}}
+          </select>
+        </div>
+        <div class="field">
+          <label for="assignee">Volunteer’s club email</label>
+          <input id="assignee" type="email" name="assignee" data-saved="{{.Data.Request.Assignee}}" value="{{.Data.Triage.Assignee}}" maxlength="254" aria-describedby="assignee-hint">
+          <p id="assignee-hint" class="hint">Assign maintenance work to a volunteer. Leave the field blank to remove the assignment.</p>
+        </div>
+        <div id="triage-draft" hidden>
+          <p id="triage-reminder" role="status">Save or discard your triage changes before changing the status.</p>
+          <button class="button button--quiet" type="button">Discard triage changes</button>
+        </div>
+        <button class="button" type="submit">Save triage</button>
+        <noscript><p>Save triage before changing the status or opening internal notes.</p></noscript>
+      </form>
+      <p><a id="triage-notes" href="/admin/requests/{{.Data.Request.ID}}/notes{{.Data.Origin}}">Open internal notes</a></p>
+    </section>
+    {{end}}
+    {{template "thread-decisions" .}}
+  </aside>
+  {{end}}
+</div>
+{{end}}
+</div>
+{{end}}
+{{end}}

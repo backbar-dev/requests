@@ -1,0 +1,21 @@
+{{define "content"}}
+<h1>Who can see requests</h1>
+<p class="lede">Your access depends on your role and your relationship to the request.</p>
+<p>Members can open the requests they sent. Volunteers can work on the maintenance requests assigned to them. Administrators can review requests and internal notes.</p>
+<div class="table-wrap" tabindex="0" role="region" aria-label="Requests access matrix">
+  <table>
+    <caption>Access by action and role</caption>
+    <thead><tr><th scope="col">Action</th><th scope="col">Member</th><th scope="col">Volunteer</th><th scope="col">Administrator</th></tr></thead>
+    <tbody>
+      <tr><th scope="row">List or read requests</th><td>Own requests</td><td>Assigned maintenance</td><td>All requests</td></tr>
+      <tr><th scope="row">Send a request</th><td>Allowed</td><td>Allowed</td><td>Allowed</td></tr>
+      <tr><th scope="row">Add a comment</th><td>Own requests</td><td>Assigned maintenance</td><td>All requests</td></tr>
+      <tr><th scope="row">Change status</th><td>No access</td><td>Assigned maintenance</td><td>All requests</td></tr>
+      <tr><th scope="row">Confirm resolution</th><td>Own requests</td><td>Own requests</td><td>Own requests</td></tr>
+      <tr><th scope="row">Triage requests, read or add internal notes, and view the unresolved report</th><td>No access</td><td>No access</td><td>All requests</td></tr>
+    </tbody>
+  </table>
+</div>
+<p>Sign in to see your requests.</p>
+<p><a href="/">Return to the home page</a></p>
+{{end}}

@@ -1,4 +1,4 @@
-// A signed-in person adding notes through htmx, as the notes page does.
+// A signed-in member sending a maintenance request.
 // make perf runs this against a local build; see docs/PERFORMANCE.md.
 import http from 'k6/http';
 import { check } from 'k6';
@@ -20,7 +20,7 @@ export const options = {
     },
   },
   thresholds: {
-    'http_req_duration{route:add-note}': ['p(95)<200', 'p(99)<500'],
+    'http_req_duration{route:request-submit}': ['p(95)<200', 'p(99)<500'],
     http_req_failed: ['rate<0.01'],
     checks: ['rate>0.99'],
     dropped_iterations: ['count<1'],
@@ -36,8 +36,8 @@ export default function () {
     // The kit refuses a write that the browser did not send from the app.
     Origin: ORIGIN,
     'Sec-Fetch-Site': 'same-origin',
-    'HX-Request': 'true',
   };
-  const res = http.post(`${BASE}/notes`, { body: `Load test note ${__ITER}` }, { headers, tags: { route: 'add-note' } });
-  check(res, { 'saved 200': (r) => r.status === 200 });
+  const data = { title: `Load test request ${__ITER}`, body: 'Please inspect the club trolley.', category: 'maintenance', resource: 'ramp' };
+  const res = http.post(`${BASE}/requests`, data, { headers, redirects: 0, tags: { route: 'request-submit' } });
+  check(res, { 'saved 303': (r) => r.status === 303 });
 }

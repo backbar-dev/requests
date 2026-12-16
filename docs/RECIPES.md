@@ -403,7 +403,7 @@ import (
 
 	"github.com/backbar-dev/circuit/testkit"
 
-	"github.com/uppertoe/vps-app-template/internal/store"
+	"github.com/backbar-dev/requests/internal/store"
 )
 
 func init() {
@@ -648,7 +648,7 @@ import (
 
 	"github.com/backbar-dev/circuit/testkit"
 
-	"github.com/uppertoe/vps-app-template/internal/store"
+	"github.com/backbar-dev/requests/internal/store"
 )
 
 func init() {
@@ -850,7 +850,7 @@ import (
 
 	"github.com/backbar-dev/circuit/testkit"
 
-	"github.com/uppertoe/vps-app-template/internal/store"
+	"github.com/backbar-dev/requests/internal/store"
 )
 
 func init() {
@@ -1129,7 +1129,7 @@ import (
 
 	"github.com/backbar-dev/circuit/testkit"
 
-	"github.com/uppertoe/vps-app-template/internal/store"
+	"github.com/backbar-dev/requests/internal/store"
 )
 
 func init() {
@@ -1358,7 +1358,7 @@ import (
 
 	"github.com/backbar-dev/circuit/testkit"
 
-	"github.com/uppertoe/vps-app-template/internal/store"
+	"github.com/backbar-dev/requests/internal/store"
 )
 
 func init() {
@@ -1589,7 +1589,7 @@ import (
 
 	"github.com/backbar-dev/circuit/testkit"
 
-	"github.com/uppertoe/vps-app-template/internal/store"
+	"github.com/backbar-dev/requests/internal/store"
 )
 
 func init() {
@@ -1944,7 +1944,7 @@ import (
 
 	"github.com/backbar-dev/circuit/wallclock"
 
-	"github.com/uppertoe/vps-app-template/internal/store"
+	"github.com/backbar-dev/requests/internal/store"
 )
 
 type reservationsView struct {
@@ -2197,7 +2197,7 @@ import (
 
 	"github.com/backbar-dev/circuit/testkit"
 
-	"github.com/uppertoe/vps-app-template/internal/store"
+	"github.com/backbar-dev/requests/internal/store"
 )
 
 func init() {
@@ -2254,8 +2254,8 @@ import (
 	"github.com/backbar-dev/circuit/gateway"
 	"github.com/backbar-dev/circuit/sqlitex"
 
-	"github.com/uppertoe/vps-app-template/internal/config"
-	"github.com/uppertoe/vps-app-template/internal/store"
+	"github.com/backbar-dev/requests/internal/config"
+	"github.com/backbar-dev/requests/internal/store"
 )
 
 // twoCopies starts two copies of the app on one database file, and returns
@@ -2272,7 +2272,7 @@ func twoCopies(t *testing.T) ([]http.Handler, string) {
 		t.Cleanup(func() { st.Close() })
 		srv, err := New(Deps{Config: config.Config{PublicURL: origin}, Store: st,
 			Log:  slog.New(slog.NewTextHandler(os.Stderr, &slog.HandlerOptions{Level: slog.LevelError})),
-			Site: Site{Title: "Starter app", Organisation: "Org", ContactEmail: "help@example.org", DataClass: "none"}})
+			Site: Site{Title: "Requests", Organisation: "Org", ContactEmail: "help@example.org", DataClass: "none"}})
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -2448,32 +2448,32 @@ platform creates, and mounts it read-only:
 
 ```yaml
     volumes:
-      - starterapp_data:/data
+      - requests_data:/data
       # The host's files, read-only. The server repo creates the volume.
       - evidence:/evidence:ro
 
 volumes:
-  starterapp_data:
+  requests_data:
   evidence:
-    name: starterapp-evidence
+    name: requests-evidence
     external: true
 ```
 
 `external: true` means Docker never creates the volume for the app, so a
 deploy fails until the platform owner has created it, rather than starting
 the app on an empty folder. In the server repo, the app's
-`apps/starterapp/deploy.sh` hook, which every deploy runs as root, creates
+`apps/requests/deploy.sh` hook, which every deploy runs as root, creates
 the volume once, bound to the one folder the host writes:
 
 ```bash
 #!/usr/bin/env bash
-# Release hook for starterapp: the volume holding the host's files, which
+# Release hook for requests: the volume holding the host's files, which
 # the app mounts read-only. Idempotent.
 set -euo pipefail
-install -d -m 0755 /var/lib/vps-evidence/starterapp
-docker volume inspect starterapp-evidence >/dev/null 2>&1 ||
+install -d -m 0755 /var/lib/vps-evidence/requests
+docker volume inspect requests-evidence >/dev/null 2>&1 ||
   docker volume create --driver local --opt type=none --opt o=bind \
-    --opt device=/var/lib/vps-evidence/starterapp starterapp-evidence >/dev/null
+    --opt device=/var/lib/vps-evidence/requests requests-evidence >/dev/null
 ```
 
 Whatever writes the files on the host writes them into that folder and
@@ -2564,7 +2564,7 @@ func (s *Server) interactions(ctx context.Context, names []string) ([]interactio
 ```
 
 An API key goes in the server's `.env`, never in code: add
-`EXAMPLE_API_KEY=CHANGE_ME` to `deploy/apps/starterapp/.env.example`, read
+`EXAMPLE_API_KEY=CHANGE_ME` to `deploy/apps/requests/.env.example`, read
 it in `internal/config/config.go`, and send it as a header on the request.
 Run `make generate` to update the connections page in the design docs.
 
@@ -2628,7 +2628,7 @@ moment it needs them. List the group in `app.yaml`:
 
 ```yaml
 members:
-  - starterapp_coordinators
+  - requests_coordinators
 ```
 
 Then read the members through `s.members` and send each person their own
@@ -2648,7 +2648,7 @@ import (
 // emailCoordinators sends one message to each member of the group, read
 // from the sign-in service at the moment of sending.
 func (s *Server) emailCoordinators(ctx context.Context, subject, text string) error {
-	addrs, err := s.members.Members(ctx, "starterapp_coordinators")
+	addrs, err := s.members.Members(ctx, "requests_coordinators")
 	if err != nil {
 		return fmt.Errorf("reading the coordinators: %w", err)
 	}
@@ -2882,291 +2882,6 @@ there is one. Never read a name, an email address or a role from a form or a
 query string.
 
 
-## Records kept apart for each workspace
-
-Use this recipe when the brief says that several groups, such as the
-workspaces of a demonstration, share the app and must never see one
-another's records. The kit calls each group a team. The team comes from
-the gateway's signed assertion. The app reads it through `gateway.From`.
-
-This recipe uses the default, `storage: rows`, with a team column on the
-tables that hold each workspace's records. For a separate SQLite file per
-team, set `storage: files` under `teams:` and start the app through
-`ownership.NewWithStore`. Follow [Where each team's records live](https://github.com/backbar-dev/circuit#where-each-teams-records-live).
-
-The starter's `OpenWith` wrapper records queries in its single row store.
-When switching to `storage: files`, have the app's ordinary store opener open
-the shared database once with `sqlitex.Open` and pass it to
-`ownership.NewWithStore`. Move the plan instrumentation into a test built with
-`-tags kittest`. Open an isolated store through that opener and seed the fixture
-teams. Pass its ownership policy and the fixture identities to
-`testkit.ObserveQueries(t, policy, fixtureTeams, testkit.PlanOptions{}, run)`.
-Have `run` exercise the signed requests and finish their work before returning.
-Check the returned error, execution counts and plan findings for the app and
-each requested team. Circuit has a [worked team-file test](https://github.com/backbar-dev/circuit/blob/v0.30.0/testkit/filesexample/observation_test.go).
-
-Declare teams in `app.yaml`, and name a team column on every table that
-holds a workspace's records:
-
-```yaml
-teams:
-  label: Workspace
-records:
-  - table: enquiries
-    label: Enquiries
-    owner: author_email
-    team: workspace
-    read: managed:admin
-    change: managed:admin
-  - table: enquiry_notes
-    label: Notes on an enquiry
-    child_of: enquiries
-    parent: enquiry_id
-    owner: author_email
-    team: workspace       # a child keeps a team column of its own
-    read: managed:admin
-    change: managed:admin
-```
-
-A table with `baseline: true` also holds shared rows whose team is NULL,
-such as the resources every workspace may book. Those rows come only from
-migrations and seed data, and no request may change them.
-
-The team column is `TEXT`, with the default collation and not generated.
-`internal/store/migrations/0002_enquiries.sql`:
-
-```text
-CREATE TABLE enquiries (
-    id           INTEGER PRIMARY KEY,
-    author_email TEXT NOT NULL, -- from the Create grant, never from a form
-    workspace    TEXT,          -- from the Create grant, never from a form
-    body         TEXT NOT NULL CHECK (length(body) BETWEEN 1 AND 2000),
-    created_at   TEXT NOT NULL
-);
-CREATE INDEX enquiries_workspace ON enquiries(workspace, id);
-```
-
-A column added later with `ALTER TABLE` leaves the existing rows NULL. On a
-baseline table those rows become shared with every workspace, and on any
-other table nobody can reach them, so fill or delete them in the same
-migration.
-
-Store the team from the grant in the same INSERT as the owner:
-
-```go
-// AddEnquiry saves an enquiry in the workspace of the person the grant names.
-func (s *Store) AddEnquiry(ctx context.Context, g ownership.Grant, body string) (int64, error) {
-	owner, err := g.Owner("enquiries")
-	if err != nil {
-		return 0, err
-	}
-	team, err := g.Team("enquiries")
-	if err != nil {
-		return 0, err
-	}
-	res, err := s.db.ExecContext(ctx, `INSERT INTO enquiries(author_email, workspace, body, created_at) VALUES (?, ?, ?, ?)`,
-		owner, team, body, s.now())
-	if err != nil {
-		return 0, err
-	}
-	return res.LastInsertId()
-}
-```
-
-Everything else is written as in "Records that belong to one person".
-`Visible`, `Check`, `Create`, `CreateUnder` and `Grant.Where` already confine
-each statement to the person's workspace, and a record of another workspace
-answers `ownership.ErrNotFound`, as a missing record does. A child added
-with `CreateUnder` takes its parent's team from the grant's `Team`.
-
-The access matrix gains a column headed Another team, after
-Administrator, and every cell in it reads `no`. A visitor, the network and
-a break-glass card have no team, so on a workspace's records their cells
-read `no` as well:
-
-```text
-| Action | Owner | Another person | Administrator | Another team | Not signed in | Network | Break-glass card |
-|---|---|---|---|---|---|---|---|
-| See the enquiries `enquiry.list` | own | own | yes | no | no | no | no |
-| Add an enquiry `enquiry.add` | yes | yes | yes | no | no | no | no |
-```
-
-`internal/recipetest/workspaces/` holds this example as a working test,
-with its own `app.yaml` and matrix, running `testkit.Run` and
-`testkit.Lifecycle`. Read it when the recipe leaves a question open.
-
-### The settings, and running it locally
-
-An app with workspaces needs Interlock, which signs the workspace each
-person works in. The standalone profile's Authelia signs no workspace, so
-the profile cannot run the app, and `make ci` and `make standalone` skip it
-and say why (docs/STANDALONE.md).
-
-The server's `.env` needs both of these, which the platform owner sets once
-the gateway signs a team claim for the app. The starter's `.env.example`
-has `GATEWAY_ASSERTION=warn`, so change it to `enforce`:
-
-```sh
-GATEWAY_SENDS_TEAM=true
-GATEWAY_ASSERTION=enforce
-```
-
-An app that declares teams refuses to start without both. In enforce the
-app also needs a key set to load, so `make run` needs a third setting.
-`testdata/dev-signing-keys.pub` is a public key whose private half was
-never kept; the dev sign-in page is not checked against it:
-
-```sh
-GATEWAY_SENDS_TEAM=true GATEWAY_ASSERTION=enforce \
-  GATEWAY_SIGNING_KEYS_FILE=testdata/dev-signing-keys.pub make run
-```
-
-`make perf` and `make seed` need no settings of their own. `make seed` sets
-the two above for itself and seeds every record in `tenant-a`. `make perf`
-puts a stand-in for the gateway, `perf/gateway`, in front of the app, which
-signs each k6 request in `tenant-a` unless the request's `Remote-Tenant`
-header names another workspace. In `internal/web/plans_test.go`,
-`seedPlanData` writes the app's rows in `tenant-a`, where `TestQueryPlans`'s
-administrator works.
-
-On the dev sign-in page, the Remote-Tenant field names the workspace, such
-as `tenant-a`. A person signed in with no workspace reaches only the shared
-baseline.
-
-CI's locked-down probe, in `make ci` and in the shared workflow, starts the
-image with the same settings and `testdata/dev-signing-keys.pub`, so keep
-that file. kitgate starts the app with `GATEWAY_SENDS_TEAM=true` itself.
-
-### The tests that change
-
-Turning teams on in the starter breaks tests that do not use the matrix,
-because every test now runs in enforce and every signed-in request must be
-signed and name a workspace. Change these in the same commit:
-
-- `internal/web/access_matrix_test.go`: call
-  `signer := testkit.SignedIdentity(t, m.Name)` before `store.OpenWith`,
-  reading the manifest first. `SignedIdentity` sets the settings that
-  `ownership.New`, inside `store.Open`, checks.
-- `internal/web/web_test.go`: in `newServer`, call
-  `testkit.SignedIdentity(t, "starterapp")` before `store.Open`, give the
-  site a `Name`, and sign every signed-in request:
-
-  ```go
-	h := srv.Handler()
-	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if r.Header.Get(gateway.HeaderEmail) != "" {
-			if r.Header.Get(gateway.HeaderUser) == "" {
-				r.Header.Set(gateway.HeaderUser, r.Header.Get(gateway.HeaderEmail))
-			}
-			r.Header.Set(gateway.HeaderTenant, "tenant-a")
-			signer.Sign(r)
-		}
-		h.ServeHTTP(w, r)
-	})
-  ```
-
-  The assertion names one address for both `Remote-User` and
-  `Remote-Email`, so `TestSignedInAs` sets `Remote-User` to the email
-  address rather than a display name.
-- `internal/store/store_test.go`: set `Team` on each `testkit.Identity`, such
-  as `tenant-a`, and use its `Context` when calling the store. Set
-  `GATEWAY_SENDS_TEAM=true` and `GATEWAY_ASSERTION=enforce` with
-  `t.Setenv` before `store.Open`.
-- `cmd/server/twoinstance_test.go`: call `testkit.SignedIdentity` first,
-  since its settings pass to the two processes it starts, and sign each
-  request as above. Run the tests with `-count=1`, as `make ci` does,
-  because a cached result hides this test's failure.
-- Run `make generate`. The records page gains a section that says the
-  records are kept apart for each workspace.
-
-### The traps
-
-- A `Scope` is for reading only. Build an `UPDATE` or `DELETE` from a
-  `Grant`, never from a `Scope`, which also admits the shared baseline.
-- Outside a request, such as in a job or a webhook, `CreateFor` and
-  `CreateUnderFor` allow nothing on a tenanted table. Declare a
-  package-level `ownership.Unrestricted(table, reason)` value and use its
-  `CreateForTeam`, `CreateUnderForTeam`, `ScopeIn` and `GrantIn`, with
-  a team from the app's own data, such as `j.Team` in a job handler.
-- A cache is keyed with `id.TeamKey(parts...)`, which refuses an identity
-  with no team. Answer such a request without the cache.
-- `testkit.Keys` lists seven identities, including `testkit.Outsider`, the
-  administrator in another workspace. A test that loops over it sees the
-  outsider too.
-- kitmutate's `-ops`, which `make ci` already passes, adds a `team` run
-  that switches off only the team condition. The matrix must catch it.
-
-## Counting and clearing a workspace
-
-Use this recipe when the brief says that the Front desk, or another
-coordinator, counts a workspace's records or clears them when the
-workspace ends. It needs the recipe above. The kit derives both calls from
-`app.yaml`: `Usage` counts the workspace's rows in every tenanted table,
-and `Expire` deletes them in one transaction, with the workspace's jobs,
-children before parents. Neither touches a baseline row or another
-workspace's records.
-
-The coordinator reaches them on a second listener that Caddy does not
-proxy. Build it in `main` in `cmd/server/main.go`, after `store.Open`, and
-pass it to `serve.RunWith`. Import `github.com/backbar-dev/circuit/teams`
-and call the handler `teamLifecycle`:
-
-```go
-	// The coordinator's usage and expire calls, on the internal listener.
-	// Nil, with no listener, while KIT_TEAM_TOKEN is unset.
-	teamLifecycle, err := teams.FromEnv(st.Records(), log)
-	if err != nil {
-		fatal(err)
-	}
-```
-
-```go
-	if err := serve.RunWith(ctx, serve.Options{
-		Addr:          cfg.ListenAddr,
-		Handler:       lc.Track(srv.Handler()),
-		Internal:      teamLifecycle,
-		Log:           log,
-		Ready:         lc.Ready,
-		OnDrain:       lc.Drain,
-		AfterShutdown: lc.Wait,
-	}); err != nil {
-		fatal(err)
-	}
-```
-
-The server's `.env` carries `KIT_TEAM_TOKEN`, at least 32 characters with
-no white space, which the platform owner shares with the coordinator. The
-listener's address is `KIT_INTERNAL_ADDR`, `:8081` unless it is set. The
-compose file never publishes that port; the server puts the app and the
-coordinator on an internal network of their own.
-
-When you set `KIT_TEAM_TOKEN` for `make run`, also set
-`KIT_INTERNAL_ADDR=127.0.0.1:8081` to keep that listener on loopback.
-
-Add the lifecycle check after the matrix in
-`internal/web/access_matrix_test.go`, with the same options as
-`testkit.Run`:
-
-```go
-	testkit.Lifecycle(t, opts, st.Records())
-```
-
-The traps are these:
-
-- A job handler makes every write with the context it is given, so that
-  an expiry can stop it. A write that ignores the context can bring a
-  cleared workspace's record back.
-- `Expire` refuses, deleting nothing, when a foreign key would cascade into
-  a row of another workspace or of none (`ownership.ErrChildElsewhere`).
-  Declare every table that holds a workspace's records under `records`,
-  with its team column; `testkit.Lifecycle` names an undeclared table
-  that has one.
-- Records kept outside the declared tables, such as a cache, are cleared
-  by a hook: `st.Records().OnExpire(func(ctx context.Context, team string) error { ... })`.
-- `teams.FromEnv` refuses to start an app without teams when
-  `KIT_TEAM_TOKEN` is set, and refuses a token shorter than 32
-  characters.
-
 ## Email through the job queue
 
 Use this recipe when the brief asks the app to notify people by email and
@@ -3254,71 +2969,6 @@ The traps are these:
   that the queue stops retrying the job. The Mailer already does both.
 - The Mailer's jobs are ephemeral: once sent or failed, the message is
   wiped. Never put a person's details in any other job's payload.
-
-## Noticeboard events
-
-Use this recipe when the brief says that the app reports what happens in a
-workspace to the Front desk's noticeboard, such as a request submitted or
-a booking made. It needs "Records kept apart for each workspace". An event
-carries only its name, a resource key the app declared, the workspace and
-the minute; the Front desk owns the words people read.
-
-Declare the events, from the kit's fixed list, and the resources a line may
-name, in `app.yaml`:
-
-```yaml
-events: [request.submitted, request.resolved]
-resources:
-  boatshed: the boatshed
-  clubroom: the clubroom
-```
-
-The list is `booking.made`, `booking.cancelled`, `request.submitted`,
-`request.resolved` and `access.refused`. A resource key is lower case, and
-its words are fixed in `app.yaml`. The manifest refuses events in an app
-without tenancy, and resources without events.
-
-Build the emitter in `main` in `cmd/server/main.go`, after the job queue
-and before `web.New`, and close it when the app stops:
-
-```go
-	eventOpts, err := events.FromEnv()
-	if err != nil {
-		fatal(err)
-	}
-	eventOpts.Log = log
-	emitter, err := events.New(queue, m, eventOpts)
-	if err != nil {
-		fatal(err)
-	}
-	defer emitter.Close()
-```
-
-Give `web.Deps` a field `Events *events.Emitter`, keep it on the server as
-`s.events`, and emit in the same transaction as the write, with a resource
-key from the app's own records:
-
-```go
-	if err := s.events.EmitForTx(ctx, tx, events.RequestSubmitted, room.Key); err != nil {
-		return err
-	}
-```
-
-`EmitTx` sends no resource, and `Emit` and `EmitFor` emit outside a
-transaction. The server's `.env` carries `EVENTS_URL`, the Front desk's
-address on the internal network, and `EVENTS_TOKEN`, at least 32
-characters. With both unset, events are off: an emit does nothing, though
-an undeclared event is still refused. One set without the other stops the
-app at start-up.
-
-The traps are these:
-
-- Never pass a visitor's text as the resource. A key that is not declared
-  is sent as no resource at all.
-- One event of each name and resource is sent for a workspace in a minute,
-  so a second identical event in that minute is dropped.
-- Emit from a request, or from a job that a request queued, so that the
-  event carries the workspace. An emit with no workspace does nothing.
 
 ## Shown inside the Front desk
 

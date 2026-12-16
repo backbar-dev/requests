@@ -1,0 +1,193 @@
+{{define "request-id"}}
+<p>Request ID <span class="figures">{{.}}</span></p>
+{{end}}
+
+{{define "request-status"}}
+<span class="status request-status{{if eq . "resolved"}} status--success{{else if eq . "in_progress"}} status--warning{{end}}" data-request-status="{{.}}">
+  {{if eq . "resolved"}}{{template "icon-check"}}{{else if eq . "in_progress"}}{{template "icon-info"}}{{end}}{{label .}}
+</span>
+{{end}}
+
+{{define "thread-heading"}}
+<header class="page-head requests-heading">
+  <div>
+    {{if .Data.Notes}}<p class="club-name">Internal notes</p>{{end}}
+    <h1>{{.Data.Request.Title}}</h1>
+    {{if and (eq .Site.Pack "chartroom") (or (eq .Role "Member") .Data.Admin .Data.Report)}}{{template "request-id" .Data.Request.ID}}{{end}}
+    <p class="lede">{{label .Data.Request.Category}}{{if .Data.Request.Resource}} · {{label .Data.Request.Resource}}{{end}}</p>
+  </div>
+  {{template "request-status" .Data.Request.Status}}
+</header>
+{{if not .Data.Notes}}
+{{if .Data.RoomEnquiry}}{{template "room-outcome" .}}
+{{else if eq .Data.Request.Status "submitted"}}<p>{{if .Data.Admin}}Review the category and priority, then start work or assign a volunteer.{{else}}The committee will review this request. You can add details below.{{end}}</p>
+{{else if eq .Data.Request.Status "resolved"}}<p>{{if .Data.Confirm}}Review the latest update. Only confirm if the work is complete.{{else}}The person who sent this request can now confirm the result.{{end}}</p>
+{{else if eq .Data.Request.Status "closed"}}<p>The sender confirmed the result.</p>{{end}}{{end}}
+{{end}}
+
+{{define "thread-decisions"}}
+  {{if or .Data.Progress .Data.Confirm}}
+  <section id="thread-decisions" hx-swap-oob="true" class="draft-risk">
+    {{if .Data.Progress}}
+      <h2 id="status-heading">Change status</h2>
+      <form action="/requests/{{.Data.Request.ID}}/progress{{.Data.Origin}}" method="post">
+        {{if eq .Data.Request.Status "submitted"}}<button class="button" name="status" value="in_progress" type="submit">Start work</button>{{end}}
+        {{if eq .Data.Request.Status "in_progress"}}<button class="button" name="status" value="resolved" type="submit">Mark as resolved</button>{{end}}
+        {{if eq .Data.Request.Status "resolved"}}<button class="button" name="status" value="in_progress" type="submit">Return to in progress</button>{{end}}
+      </form>
+    {{end}}
+    {{if .Data.Confirm}}{{template "resolution" .}}{{end}}
+  </section>
+  {{else}}
+  <div id="thread-decisions" hx-swap-oob="true" hidden></div>
+  {{end}}
+{{end}}
+
+{{/* Update only server-owned state. Keep the editable triage fields in place. */}}
+{{define "thread-update"}}
+  <div id="thread-summary" hx-swap-oob="innerHTML">{{template "thread-heading" .}}</div>
+  {{if or .Data.Admin (eq .Role "Volunteer")}}{{template "thread-decisions" .}}{{end}}
+{{end}}
+
+{{define "conversation"}}
+  {{template "conversation-body" .}}
+  {{template "thread-update" .}}
+{{end}}
+
+{{define "conversation-body"}}
+<section class="conversation" id="conversation" aria-labelledby="conversation-heading">
+  {{if .Data.Notice}}<p class="message message--success" role="status">{{.Data.Notice}}</p>{{end}}
+  {{if .Data.Error}}<p class="message message--danger" id="thread-error" role="alert">{{.Data.Error}}</p>{{end}}
+  <h2 id="conversation-heading">Conversation</h2>
+  <article class="initial-message">
+    <h3>{{.Data.Request.AuthorName}}</h3>
+    <p class="hint"><time datetime="{{.Data.Request.Created.Format "2006-01-02T15:04:05Z07:00"}}">{{date .Data.Request.Created}}</time></p>
+    <p class="message-body">{{.Data.Request.Body}}</p>
+  </article>
+  <div id="thread-entries">{{template "thread-entries" .}}</div>
+  <p><a href="{{.Data.Action}}{{.Data.Origin}}#conversation" target="_blank" rel="noopener"
+        hx-get="{{.Data.Action}}{{.Data.Origin}}" hx-target="#thread-entries"
+        hx-trigger="click, focus from:window" hx-sync="#conversation:abort"
+        hx-request='{"timeout":30000}' aria-controls="thread-entries">Check for replies</a>
+      <span id="reply-check" role="status"></span></p>
+  <form action="{{.Data.Action}}/comments{{.Data.Origin}}" method="post" class="request-form reply-form stack"
+        hx-post="{{.Data.Action}}/comments{{.Data.Origin}}" hx-target="#conversation" hx-sync="#conversation:drop" hx-swap="outerHTML" hx-disabled-elt="find button, find textarea"
+        hx-request='{"timeout":30000}'>
+    <div class="field">
+      <label for="comment">Comment</label>
+      <div id="reply-feedback" role="alert"></div>
+      <textarea id="comment" placeholder=" " name="body" rows="4" maxlength="2000" required aria-describedby="reply-feedback{{if .Data.Error}} thread-error{{end}}">{{.Data.Comment}}</textarea>
+    </div>
+    <div class="actions">
+      <button class="button{{if not .Data.Confirm}} button--primary{{end}}" type="submit">Add comment</button>
+      <span class="htmx-indicator hint" role="status">Saving your comment…</span>
+    </div>
+  </form>
+</section>
+{{end}}
+
+{{define "thread-entries"}}
+  {{if .Data.Earlier}}<p class="hint">This conversation shows only the latest 200 comments and status changes.</p>{{end}}
+  {{$start := .Data.CurrentRound}}
+  {{if $start}}
+  <details class="past-round">
+    <summary>Earlier work on this request</summary>
+    {{template "timeline" (slice .Data.Timeline 0 $start)}}
+  </details>
+  {{end}}
+  {{$follow := .Data.FollowUpStart}}
+  {{if lt $start $follow}}{{template "timeline" (slice .Data.Timeline $start $follow)}}{{end}}
+  {{if lt $follow (len .Data.Timeline)}}
+  <h2 id="follow-up">Comments since resolution</h2>
+  {{template "timeline" (slice .Data.Timeline $follow)}}
+  {{if .Data.Progress}}<p class="draft-risk">If there is more work to do, <a href="#status-heading">return this request to In progress</a>.</p>{{end}}
+  {{end}}
+  {{if and .Data.Admin (eq .Data.Request.Status "resolved") (eq $follow (len .Data.Timeline))}}
+  <p id="follow-up">{{if .Data.FollowUpPreview.Known}}There are no comments since resolution.{{else}}The latest entries do not show when this request was resolved.{{end}}</p>
+  {{end}}
+  {{if and .Data.Confirm (not .Data.Progress) (not .Data.Admin)}}
+  {{template "resolution" .}}
+  {{end}}
+{{end}}
+
+{{define "checked-entries"}}
+  {{template "thread-entries" .}}
+  <p class="hint" role="status">This request is now marked {{label .Data.Request.Status}}.</p>
+  {{template "thread-update" .}}
+{{end}}
+
+{{define "timeline"}}
+<ol class="request-timeline">
+  {{range .}}
+  <li{{if .Status}} class="timeline-status"{{else if .ID}} id="comment-{{.ID}}" tabindex="-1"{{end}}>
+    <div class="timeline-entry">
+      {{if .Status}}
+      <p><strong>{{.Name}}</strong> changed the status to {{label .Status}}.</p>
+      {{else}}
+      <h3>{{.Name}}</h3>
+      {{end}}
+      <p class="hint"><time datetime="{{.When.Format "2006-01-02T15:04:05Z07:00"}}">{{date .When}}</time></p>
+      {{if .Body}}<p class="message-body">{{.Body}}</p>{{end}}
+    </div>
+  </li>
+  {{end}}
+</ol>
+{{end}}
+
+{{define "resolution"}}
+<section class="resolution-review" aria-labelledby="resolution-heading">
+  {{$room := .Data.RoomEnquiry}}
+  <h2 id="resolution-heading">{{if $room}}Review the enquiry{{else}}Review the result{{end}}</h2>
+  <p class="message-body"><strong>{{.Data.Request.Title}}</strong></p>
+  {{template "request-id" .Data.Request.ID}}
+  {{with .Data.LatestRoundComment}}
+  <p><a href="#comment-{{.ID}}">Read the latest comment from {{.Name}}</a></p>
+  {{end}}
+  {{if $room}}<p>If you still need an answer, <a href="#comment">ask the club about your dates</a>.</p>
+  {{else}}<p>If work remains, <a href="#comment">tell the club what needs doing</a>. A comment leaves the request marked Resolved until the club changes its status.</p>{{end}}
+  {{if and (not .Data.Progress) (not .Data.Admin)}}
+  <p class="comment-draft" role="status">You have an unsent comment. <a href="#comment">Send or clear your comment</a> before {{if $room}}closing the enquiry{{else}}confirming{{end}}.</p>
+  {{end}}
+  <details class="draft-risk">
+    <summary>{{if $room}}I have the answer I need{{else}}The work is complete{{end}}</summary>
+    <form action="/requests/{{.Data.Request.ID}}/confirm{{.Data.Origin}}" method="post">
+      {{if $room}}<p>Closing this enquiry does not make or cancel a booking.</p>{{else}}<p>Confirming closes this request.</p>{{end}}
+      <button class="button button--primary" name="confirm" value="yes" type="submit">{{if $room}}Close enquiry{{else}}Confirm resolution{{end}}</button>
+    </form>
+  </details>
+</section>
+    {{end}}
+
+{{define "separate-draft"}}
+  <input type="hidden" name="draft" value="separate">
+  <p>Your edits are still here. Starting a new draft leaves the original request unchanged.</p>
+  <div class="actions">
+    <a href="/requests" target="_blank" rel="noopener">Check requests in a new tab</a>
+    <button class="button button--primary" type="submit" formnovalidate>Start a separate draft</button>
+  </div>
+{{end}}
+
+{{define "follow-up-preview"}}
+  {{$preview := .Data.InboxReply}}
+  {{$latest := $preview.Latest}}
+  {{$active := eq .Data.Request.Status "submitted" "in_progress"}}
+  {{$resolved := eq .Data.Request.Status "resolved"}}
+  {{if or $active $resolved}}
+    <p><strong>{{label .Data.Request.Status}}</strong></p>
+    {{if $latest}}
+      <p class="hint">Latest comment{{if $resolved}} since resolution{{end}} · {{$latest.Name}} · {{date $latest.When}}</p>
+      <p class="message-body">{{$latest.Body}}</p>
+    {{else if $active}}
+      <p>{{if $preview.Known}}There are no comments for this round of work.{{else}}The latest entries contain no comments.{{end}}</p>
+    {{else if not $preview.Known}}
+      <p>The latest entries do not show when this request was resolved.</p>
+    {{else}}
+      <p>There are no comments since resolution.</p>
+    {{end}}
+  {{else}}
+    <p>The request is now marked {{label .Data.Request.Status}}.</p>
+  {{end}}
+  <a href="{{.Data.Action}}{{.Data.Origin}}{{if $resolved}}#follow-up{{else if and $active $latest}}#comment-{{$latest.ID}}{{end}}">Open conversation</a>
+{{end}}
+
+{{define "reply-feedback"}}<p class="field-error">{{.Data}}</p>{{end}}

@@ -25,14 +25,30 @@ BASE = (sys.argv[1] if len(sys.argv) > 1 else "http://localhost:8080").rstrip("/
 PAGES = [
     ("/", None),
     ("/privacy", None),
-    ("/notes", "staff@example.org|user"),
+    ("/access", None),
+    ("/requests", "staff@example.org|user"),
+    ("/requests/new", "staff@example.org|user"),
+    ("/admin/report", "staff@example.org|user,admin"),
+    ("/admin/history", "staff@example.org|user,admin"),
     ("/admin", "staff@example.org|user,admin"),
     ("/elements", None),
 ]
 # Pages that must refuse, and show the app's error page while doing so.
 REFUSED = {("/admin", "staff@example.org|user"): 403}
 PAGES += list(REFUSED)
-WIDTHS = [1280, 390]
+WIDTHS = [1280, 390, 320]
+
+# Compare rendered geometry with the first page at each viewport. Measure
+# relative to the bar so scrolling and subpixel gutters do not move the logo.
+HEADER_JS = """async () => {
+  await document.fonts.ready;
+  const bar = document.querySelector('.masthead');
+  const logo = bar.querySelector('.masthead-name img').getBoundingClientRect();
+  const box = bar.getBoundingClientRect(), css = getComputedStyle(bar);
+  return {height: box.height, padding: css.padding, gap: css.gap,
+          logoWidth: logo.width, logoHeight: logo.height,
+          inset: logo.left - box.left, top: logo.top - box.top};
+}"""
 
 
 def sign_in(page, identity):
@@ -40,6 +56,8 @@ def sign_in(page, identity):
     page.goto(BASE + "/dev/identity")
     page.fill("input[name=email]", email)
     page.fill("input[name=roles]", roles)
+    if page.locator("input[name=team]").count():
+        page.fill("input[name=team]", "browser-team")
     page.click("form button")
 
 
@@ -94,6 +112,7 @@ def main():
         notes = has_notes(browser)
         pages = PAGES if notes else [pg for pg in PAGES if pg[0] != "/notes"]
         for width in WIDTHS:
+            reference = None
             for path, identity in pages:
                 ctx = browser.new_context(viewport={"width": width, "height": 900})
                 page = ctx.new_page()
@@ -117,6 +136,13 @@ def main():
                     seen = [s for s in seen if f"status of {want}" not in s]
                     if not page.locator("main h1").count():
                         seen.append("the refusal is not the app's error page")
+                if want == 200:
+                    geometry = page.evaluate(HEADER_JS)
+                    if reference is None:
+                        reference = geometry
+                    for name, value in geometry.items():
+                        if reference[name] != value:
+                            seen.append(f"masthead {name} changed from {reference[name]} to {value}")
                 problems += [f"{path} at {width}px: {s}" for s in seen]
                 if want == 200:
                     warnings += [f"{path} at {width}px: {w}" for w in page.evaluate(DESIGN_JS, width)]

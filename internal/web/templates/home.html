@@ -1,10 +1,25 @@
 {{define "content"}}
-<div class="page-head page-head--display">
+<header class="page-head page-head--display requests-home">
   <div>
-    <h1>{{.Site.Title}}</h1>
-    <p class="lede">Replace this page with a short description of what the app helps people do.</p>
-    <p class="actions"><a class="button button--primary" href="/notes">Sign in to see the shared notes{{template "icon-arrow"}}</a></p>
+    <p class="club-name">{{.Site.Organisation}}</p>
+    <h1>Club requests</h1>
+    <p class="lede">Report a maintenance issue or ask the club a question. You can follow the conversation and confirm when the matter is resolved.</p>
+    <div class="actions">
+      {{if .SignedIn}}
+      <a class="button button--primary" href="/requests/new">Send a request {{template "icon-arrow"}}</a>
+      <a class="button" href="/requests">Open requests</a>
+      {{else}}
+      <a class="button button--primary" href="/requests">Sign in to see requests {{template "icon-arrow"}}</a>
+      {{end}}
+    </div>
   </div>
-  {{template "shapes-wide" "shapes--large"}}
-</div>
+  {{template "post-art"}}
+</header>
+{{if and .SignedIn (not .DemoMail)}}
+<section class="feature-line" aria-labelledby="maintenance-example">
+  <h2 id="maintenance-example">Try a maintenance request</h2>
+  <p>The wheel on trolley SBSC-TRL-003 has seized. Start with this example from the club’s winter work list.</p>
+  <p><a href="/requests/new?example=trolley">Open the example request</a></p>
+</section>
+{{end}}
 {{end}}

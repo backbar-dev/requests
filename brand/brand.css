@@ -1,62 +1,146 @@
 /* Generated from brand.yaml by make generate. Change brand.yaml, not this
    file: CI fails when the two disagree.
 
-   Palette: #2a9d8f #e9c46a #f4a261 #e76f51 #264653. Lead colour: 1.
-   Changes made to keep text readable:
-   - Colour 1 (#2a9d8f), the main colour, is darkened to #238376 so that text on it reaches 4.5:1.
-   - Colour 4 (#e76f51), accent 2, is darkened to #b4563f so that text on it reaches 4.5:1.
+   Pack: chartroom (South Bay Sailing Club),
+   from github.com/backbar-dev/label v0.5.0.
+   A version 2 pack: every colour is derived from the pack's seeds in
+   OKLCH, in light and in dark, and every pair meets its floor (text
+   4.5:1, muted text 5:1 in light and 6:1 in dark, edges 3:1).
+   The app follows the device into dark mode.
+   The lowest pair of each kind:
+   - light, text: on-accent-1 on accent-1, 5.33:1
+   - light, muted: muted on primary-tint, 5.02:1
+   - light, non-text: edge on ground, 3.26:1
+   - dark, text: link on primary-tint, 6.40:1
+   - dark, muted: muted on primary-tint, 6.06:1
+   - dark, non-text: edge on surface, 3.40:1
 */
 
 @font-face {
-  font-family: "Unbounded";
-  src: url("/brand/fonts/unbounded.woff2?v=__ASSET_V__") format("woff2");
-  font-weight: 200 900;
+  font-family: "IBM Plex Sans";
+  src: url("/brand/fonts/pack/IBMPlexSans-Variable.woff2?v=__ASSET_V__") format("woff2");
+  font-weight: 100 700;
   font-display: swap;
 }
 @font-face {
-  font-family: "Atkinson Hyperlegible Next";
-  src: url("/brand/fonts/atkinson-hyperlegible-next.woff2?v=__ASSET_V__") format("woff2");
-  font-weight: 200 800;
+  font-family: "IBM Plex Mono";
+  src: url("/brand/fonts/pack/IBMPlexMono-Regular.woff2?v=__ASSET_V__") format("woff2");
+  font-weight: 400;
   font-display: swap;
 }
 
 :root {
-  color-scheme: light;
-  --brand-font-body: "Atkinson Hyperlegible Next", system-ui, -apple-system, "Segoe UI", sans-serif;
-  --brand-font-heading: "Unbounded", "Atkinson Hyperlegible Next", system-ui, sans-serif;
-  --brand-ground: #ffffff;
+  color-scheme: light dark;
+  --brand-font-body: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --brand-font-heading: "IBM Plex Sans", var(--brand-font-body);
+  --brand-font-figures: "IBM Plex Mono", ui-monospace, monospace;
+  --brand-ground: #f5f8fb;
   --brand-surface: #ffffff;
-  --brand-ink: #264653;
-  --brand-muted: #566f79;
-  --brand-rule: #d4dadd;
-  --brand-shadow: #264653;
-  --brand-primary: #238376;
+  --brand-surface-2: #eaf1f8;
+  --brand-ink: #172028;
+  --brand-primary-tint: #ffeaf0;
+  --brand-highlight-tint: #faf0d6;
+  --brand-accent-1-tint: #e3f3fe;
+  --brand-accent-2-tint: #dcf8e9;
+  --brand-accent-3-tint: #e5f2ff;
+  --brand-muted: #5d6771;
+  --brand-rule: #d5dce2;
+  --brand-edge: #808b95;
+  --brand-primary: #a3195b;
   --brand-on-primary: #ffffff;
-  --brand-primary-tint: #e5f3f2;
-  --brand-highlight: #e9c46a;
-  --brand-on-highlight: #264653;
-  --brand-highlight-tint: #fcf8ed;
-  --brand-accent-1: #f4a261;
-  --brand-on-accent-1: #264653;
-  --brand-accent-1-tint: #fef4ec;
-  --brand-accent-2: #b4563f;
+  --brand-highlight: #e0b84a;
+  --brand-on-highlight: #172028;
+  --brand-accent-1: #1871a4;
+  --brand-on-accent-1: #ffffff;
+  --brand-accent-2: #057a53;
   --brand-on-accent-2: #ffffff;
-  --brand-accent-2-tint: #fceeea;
-  --brand-accent-3: #264653;
+  --brand-accent-3: #5b6b7a;
   --brand-on-accent-3: #ffffff;
-  --brand-accent-3-tint: #e5e9ea;
-  --brand-success: #1e7d4f;
-  --brand-success-ink: #14532d;
-  --brand-success-tint: #e3f4ea;
-  --brand-warning: #b7791f;
-  --brand-warning-ink: #4a2f00;
-  --brand-warning-tint: #fff3d1;
-  --brand-danger: #b42318;
+  --brand-primary-deep: #6f073b;
+  --brand-link: #a3195b;
+  --brand-success: #1f7a4d;
+  --brand-success-ink: #024a2a;
+  --brand-success-tint: #def8e7;
+  --brand-warning: #a86a00;
+  --brand-warning-ink: #563505;
+  --brand-warning-tint: #feedda;
+  --brand-danger: #b3261e;
+  --brand-danger-ink: #642720;
+  --brand-danger-tint: #feebe8;
   --brand-on-danger: #ffffff;
-  --brand-danger-ink: #7f1d1d;
-  --brand-danger-tint: #fde4e4;
-  --brand-band: #238376;
+  --brand-band: #a3195b;
   --brand-on-band: #ffffff;
+  --brand-footer: #eaf1f8;
+  --brand-on-footer: #172028;
+  --brand-focus: #172028;
+  --brand-focus-halo: #e0b84a;
+  --brand-shadow: #172028;
   --brand-motif: none;
-  --brand-line: #238376;
+  --brand-line: linear-gradient(90deg, #a3195b, #a3195b);
+  --brand-text-xs: 0.75rem;
+  --brand-text-sm: 0.875rem;
+  --brand-text-body: 1rem;
+  --brand-text-lg: 1.125rem;
+  --brand-text-xl: 1.375rem;
+  --brand-heading-weight: 500;
+  --brand-heading-tracking: -0.01em;
+  --brand-radius-s: 6px;
+  --brand-radius-m: 12px;
+  --brand-radius-l: 18px;
+  --brand-border: 1px;
+  --brand-control-h: 48px;
+  --brand-row-pad: 16px;
+  --brand-dur-fast: 110ms;
+  --brand-dur-med: 150ms;
+  --brand-dur-slow: 240ms;
+  --brand-ease-std: cubic-bezier(0.2, 0, 0.38, 0.9);
+  --brand-ease-enter: cubic-bezier(0, 0, 0.38, 0.9);
+  --brand-ease-exit: cubic-bezier(0.2, 0, 1, 0.9);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --brand-ground: #12171b;
+    --brand-surface: #1b2024;
+    --brand-surface-2: #242a2f;
+    --brand-ink: #e4e8ed;
+    --brand-primary-tint: #432630;
+    --brand-highlight-tint: #3a2f14;
+    --brand-accent-1-tint: #1a3345;
+    --brand-accent-2-tint: #193729;
+    --brand-accent-3-tint: #24323f;
+    --brand-muted: #a6afb8;
+    --brand-rule: #33393e;
+    --brand-edge: #6a737b;
+    --brand-primary: #f199b6;
+    --brand-on-primary: #240e16;
+    --brand-highlight: #d4b460;
+    --brand-on-highlight: #1d1500;
+    --brand-accent-1: #72c0f7;
+    --brand-on-accent-1: #031826;
+    --brand-accent-2: #70cda2;
+    --brand-on-accent-2: #021c10;
+    --brand-accent-3: #a8baca;
+    --brand-on-accent-3: #0a1723;
+    --brand-primary-deep: #a96079;
+    --brand-link: #f199b6;
+    --brand-success: #72c695;
+    --brand-success-ink: #b8e4c8;
+    --brand-success-tint: #133321;
+    --brand-warning: #e4a250;
+    --brand-warning-ink: #f2d1ad;
+    --brand-warning-tint: #3b260c;
+    --brand-danger: #f98f81;
+    --brand-danger-ink: #fdc9c1;
+    --brand-danger-tint: #41211d;
+    --brand-on-danger: #250e0b;
+    --brand-band: #392029;
+    --brand-on-band: #e4e8ed;
+    --brand-footer: #1b2024;
+    --brand-on-footer: #e4e8ed;
+    --brand-focus: #e4e8ed;
+    --brand-focus-halo: #d4b460;
+    --brand-shadow: #020305;
+    --brand-motif: none;
+  }
 }

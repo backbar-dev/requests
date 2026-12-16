@@ -7,13 +7,6 @@
 #   make perf                      every scenario
 #   make perf SCENARIO=browse      one scenario
 #
-# An app that keeps its records apart for each team (teams in
-# app.yaml) accepts only identities the gateway has signed. For such an app
-# k6 reaches it through perf/gateway, a stand-in for the gateway on PERF_PORT
-# that signs each request in the team tenant-a, and the app itself
-# listens on a port of its own. An app without teams runs as before, with
-# k6 setting the identity headers itself.
-#
 # The script exits 0 for pass, 1 for fail, 2 for skipped and 3 for
 # inconclusive, and the record says which and why. It never exits 0 unless
 # every scenario ran and met its thresholds. perf/result decides the outcome
@@ -24,12 +17,6 @@ cd "$(dirname "$0")/.."
 PORT="${PERF_PORT:-8090}"
 PPROF_PORT="${PPROF_PORT:-6061}"
 BASE="http://127.0.0.1:${PORT}"
-# The app's own port, behind the stand-in for the gateway. It follows PORT,
-# so that two runs on different ports never share one.
-if [ "$PORT" -gt 55535 ]; then APP_PORT=$((PORT - 10000)); else APP_PORT=$((PORT + 10000)); fi
-APP_PORT="${PERF_APP_PORT:-$APP_PORT}"
-tenancy=""
-grep -qE '^(teams|tenancy):' app.yaml 2>/dev/null && tenancy=1
 OUT=perf/out
 FACTS="$OUT/facts"
 RESULT="$OUT/result.json"
@@ -39,7 +26,6 @@ mkdir -p "$FACTS" bin
 rm -f bin/perfresult
 work="$(mktemp -d)"
 pid=""
-gw=""
 sampler=""
 k6pid=""
 nogo=""
@@ -53,7 +39,6 @@ finish() {
   [ -n "$k6pid" ] && kill "$k6pid" 2>/dev/null
   [ -n "$sampler" ] && kill "$sampler" 2>/dev/null
   if [ -n "$pid" ]; then kill "$pid" 2>/dev/null; wait "$pid" 2>/dev/null; fi
-  if [ -n "$gw" ]; then kill "$gw" 2>/dev/null; wait "$gw" 2>/dev/null; fi
   rm -rf "$work"
   fact finished_at "$(now)" run
   if [ -x bin/perfresult ]; then
@@ -157,38 +142,19 @@ fact k6_version "$want" run
 # A seeded dataset (make seed), built or reused, then copied so that the run
 # never changes the cache. A dataset that cannot be built is inconclusive:
 # the run never falls back to an empty database.
+data_dir="$work"
 if [ -n "$data" ]; then
-  name="$(printf '%s' "$data" | tr 'KM' 'km')"
-  go run -tags perf,kitseed ./cmd/seed -size "$data" -seed 1 -facts "$FACTS/run.facts" >"$OUT/seed.log" 2>&1 \
+  data_dir="$work/dataset"
+  go run -tags perf,kitseed ./cmd/seed -size "$data" -seed 1 -install "$data_dir" -facts "$FACTS/run.facts" >"$OUT/seed.log" 2>&1 \
     || inconclusive "The dataset DATA=$data could not be built; see $OUT/seed.log."
-  cp "perf/data/$name-1.db" "$work/app.db" \
-    || inconclusive "The dataset DATA=$data could not be copied for the run."
 fi
 
 CGO_ENABLED=0 go build -tags perf -trimpath -o bin/perf-server ./cmd/server \
   || inconclusive "The app did not build with the profiler."
 
 listen="127.0.0.1:${PORT}"
-tenancy_env=()
-if [ -n "$tenancy" ]; then
-  go test -c -o bin/perf-gateway ./perf/gateway \
-    || inconclusive "The stand-in for the gateway (perf/gateway) did not build."
-  PERF_GATEWAY_ADDR="$listen" PERF_GATEWAY_APP="http://127.0.0.1:${APP_PORT}" PERF_GATEWAY_KEYS="$work/signing-keys.pub" \
-    bin/perf-gateway -test.run '^TestPerfGateway$' -test.timeout 2h >"$OUT/gateway.log" 2>&1 &
-  gw=$!
-  for _ in $(seq 1 100); do
-    [ -s "$work/signing-keys.pub" ] && break
-    kill -0 "$gw" 2>/dev/null || break
-    sleep 0.1
-  done
-  [ -s "$work/signing-keys.pub" ] || inconclusive "The stand-in for the gateway did not start; see $OUT/gateway.log."
-  listen="127.0.0.1:${APP_PORT}"
-  tenancy_env=(GATEWAY_SENDS_TEAM=true GATEWAY_ASSERTION=enforce GATEWAY_SIGNING_KEYS_FILE="$work/signing-keys.pub")
-fi
-
-env ${tenancy_env[@]+"${tenancy_env[@]}"} \
-  LISTEN_ADDR="$listen" PUBLIC_URL="$BASE" PPROF_PORT="$PPROF_PORT" \
-  SQLITE_PATH="$work/app.db" SNAPSHOT_PATH="$work/snapshot/app.db" \
+env LISTEN_ADDR="$listen" PUBLIC_URL="$BASE" PPROF_PORT="$PPROF_PORT" \
+  SQLITE_PATH="$data_dir/app.db" SNAPSHOT_PATH="$work/snapshot/app.db" \
   EMAIL_BACKEND=log EMAIL_FROM='Perf <perf@example.org>' \
   bin/perf-server >"$OUT/server.log" 2>&1 &
 pid=$!

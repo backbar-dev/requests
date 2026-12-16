@@ -1,0 +1,68 @@
+.club-tools{display:flex;flex-wrap:wrap;gap:1rem;align-items:start;margin:1rem 0}
+.club-hire{scroll-margin-block-start:6rem;flex:1;min-width:min(100%,18rem);border:1px solid var(--brand-rule);border-radius:1rem;background:var(--brand-surface);padding:0 1rem}
+.club-hire summary{font-weight:700;cursor:pointer;padding:.75rem 0}
+.club-intro svg{width:10rem;max-width:100%}
+.club-intro{display:flex;gap:1rem;flex-wrap:wrap;align-items:center}
+.club-intro>div{flex:1;min-width:min(100%,16rem)}
+#hire{margin-block:1rem;display:grid;gap:.6rem}
+#hire :is(input[type=date],input[type=number],input[type=time]){width:100%;min-width:0;box-sizing:border-box;padding:.6rem;border:1px solid var(--brand-edge);border-radius:.5rem;color:inherit;background:var(--brand-surface);font:inherit}
+#hire fieldset{margin:0;padding:0;border:none}
+#hire fieldset label{display:inline-flex;align-items:center;gap:.4rem;margin-right:1rem;min-height:44px}
+#hire .hire-hours{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,9rem),1fr));gap:.75rem;min-width:0}
+#hire .hire-hours label{display:grid;gap:.25rem;min-width:0;margin:0}
+#hire .hire-hours input{font-weight:400}
+#hire .hire-hours legend{padding:0;margin-bottom:.4rem}
+#hire #problem{color:var(--brand-danger-ink);margin:0}
+#hire #problem:empty,#mail-state:empty{display:none}
+#mail-panel{position:fixed;inset:0 0 0 auto;width:min(100%,28rem);box-sizing:border-box;overflow:auto;overscroll-behavior:contain;z-index:1000;background:var(--brand-surface);color:var(--brand-ink);box-shadow:-6px 0 24px #00142b26;border-left:1px solid var(--brand-rule)}
+#mail-panel[hidden]{display:none}
+.mail-bar{position:sticky;top:0;z-index:1}
+.mail-head{display:flex;justify-content:space-between;align-items:center;background:var(--brand-band);color:var(--brand-on-band);min-height:4rem;padding:0 1rem}
+#mail-view,#mail-state{padding:1rem;overflow-wrap:anywhere}
+#mail-view .requests-heading{display:block}
+#mail-view h1{font-size:1.55rem}
+#mail-view .requests-heading svg[viewBox="0 0 282 118"],#mail-view [data-inbox] h1{display:none}
+#mail-view :is(.request-workspace,.request-form,.queue-row-link,.thread-column,.inbox-details){min-width:0;max-width:100%;display:grid;grid-template-columns:minmax(0,1fr);gap:.85rem}
+#mail-view :is(input,textarea){width:100%;box-sizing:border-box;min-width:0}
+#mail-view #description{min-height:14rem}
+#mail-view .actions{display:flex;flex-wrap:wrap;gap:.75rem}
+#mail-view .actions a{min-height:44px;display:inline-flex;align-items:center}
+#mail-view .queue-type{display:none}
+@media(min-width:1041px){body.with-mail{margin-right:28rem}body.with-mail .request-queue{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:1040px){body.with-mail{overflow:hidden}#mail-panel{width:100%}}
+#hire>* ,#mail-view :is(.request-workspace,.request-form,.thread-column)>*{margin-block:0}
+#hire{gap:.75rem}
+#hire label,#hire legend{font-weight:650}
+#mail-view .request-workspace{gap:1rem}
+#mail-view .requests-heading p{margin:.3rem 0}
+#mail-view .field{gap:.25rem}
+#mail-view .request-form{gap:1rem}
+#mail-view .request-form>p{font-size:1rem;line-height:1.35}
+#mail-view .request-form .message{padding:.75rem}
+#mail-view .request-form .actions{position:sticky;bottom:0;padding-block:.5rem;background:var(--brand-surface)}
+#mail-view .request-form .actions a{padding-inline:.5rem}
+#mail-view .request-form #description{min-height:12rem}
+#mail-view .request-workspace>.thread-column{gap:1rem}
+#mail-view .request-workspace>.actions{gap:1rem}
+#mail-view .request-workspace>p:first-child a{display:inline-flex;min-height:44px;align-items:center}
+#mail-view:focus{outline:none}
+
+#mail-sync{display:block;font-size:.875rem;line-height:1.25}
+#mail-sync:empty,#mail-view [data-mail-history]:empty{display:none}
+#mail-view [data-mail-history]>:first-child{margin-block-start:0}
+#mail-view [data-mail-history]>:last-child{margin-block-end:0}
+#mail-view [data-mail-history]:not(:has(>*)){display:none}
+
+@media(min-width:1041px){
+ [data-open-mail][aria-expanded=true]{display:none!important}
+ [data-open-mail][aria-expanded=false]{position:fixed;right:0;top:5rem;z-index:10;border-radius:1rem 0 0 1rem;writing-mode:vertical-rl;padding:1rem .6rem}
+ body:has([data-open-mail][aria-expanded=false]) main{padding-right:4rem}
+}
+
+#mail-sync{overflow-wrap:anywhere;max-width:16rem}
+#mail-view .mail-comment{line-height:1.35;margin-bottom:.6rem}
+
+/* The drawer already provides the conversation surface. */
+#mail-view .thread-column{padding:0;border:0;background:transparent}
+#mail-latest:not([hidden]){display:block;width:100%;min-height:44px;border:0;background:var(--brand-primary);color:var(--brand-on-primary);font:inherit;font-weight:650;cursor:pointer}
+#mail-view :is(.request-timeline li,.requests-heading){scroll-margin-top:5rem}

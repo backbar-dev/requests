@@ -178,7 +178,7 @@ expect() { # expect WANT GOT what
 expect 200 "$(req - /)" "the public landing page answers anyone"
 
 # 1. Nobody signed in.
-expect "302 401" "$(req - /notes)" "an anonymous request for a user page is refused"
+expect "302 401" "$(req - /requests)" "an anonymous request for a user page is refused"
 expect "302 401" "$(req - /admin)" "an anonymous request for an admin page is refused"
 expect "302 401" "$(req - /admin -H 'Remote-User: alex' -H 'Remote-Email: alex@example.org' \
   -H 'Remote-Roles: user,admin' -H 'Remote-Groups: user,admin')" \
@@ -188,13 +188,16 @@ expect "302 401" "$(req - /admin -H 'Remote-User: alex' -H 'Remote-Email: alex@e
 login alex
 expect 200 "$(req alex /admin)" "alex, who holds admin, opens the admin page"
 login blake
-expect 200 "$(req blake /notes)" "blake, who holds user, opens the notes page"
-note="standalone check $$"
-expect "200 303" "$(req blake /notes -X POST -H "Origin: https://$APP_HOST" --data-urlencode "body=$note")" \
-  "blake adds a note"
-req blake /notes >/dev/null
-body | grep -q "$note" || fail "the note blake added is not listed"
-pass "the note blake added is listed"
+expect 200 "$(req blake /requests)" "blake, who holds user, opens the requests page"
+title="standalone check $$"
+expect "303" "$(req blake /requests -X POST -H "Origin: https://$APP_HOST" --data-urlencode "title=$title" \
+  --data-urlencode "body=Standalone check request" --data-urlencode "category=maintenance")" \
+  "blake sends a request"
+req blake /requests >/dev/null
+body | grep -q "$title" || fail "the request blake sent is not listed"
+pass "the request blake sent is listed"
+thread="$(body | grep -o 'href="/requests/[0-9A-HJKMNP-TV-Z]\{26\}' | head -n 1 | sed 's/^href="//')"
+[[ -n "$thread" ]] || fail "the requests page has no link to blake's request"
 
 # 3. People without the role.
 expect 403 "$(req blake /admin)" "blake, who does not hold admin, is refused the admin page"
@@ -202,19 +205,23 @@ expect 403 "$(req blake /admin)" "blake, who does not hold admin, is refused the
 body | grep -q 'You do not hold the role this page needs' || fail "Caddy let blake through to the admin page; only the app refused"
 pass "Caddy itself refuses blake the admin page"
 login casey
-expect 403 "$(req casey /notes)" "casey, who holds no role, is refused the notes page"
+expect 403 "$(req casey /requests)" "casey, who holds no role, is refused the requests page"
 
 # 4. Forged headers from a signed-in person are deleted and change nothing.
 expect 403 "$(req blake /admin -H 'Remote-Roles: user,admin' -H 'Remote-Groups: admin' \
   -H 'Remote-Email: alex@example.org' -H 'Remote-User: Alex Admin')" \
   "blake's forged admin headers do not open the admin page"
-expect 200 "$(req blake /notes -H 'Remote-Email: alex@example.org' -H 'Remote-User: Alex Admin')" \
-  "blake opens the notes page with forged headers naming alex"
-body | grep -q 'Blake User' || fail "the notes page does not name blake"
-! body | grep -q 'Alex Admin' || fail "the notes page names alex, from a forged header"
-pass "the page names blake, not the forged alex"
-expect 403 "$(req casey /notes -H 'Remote-Roles: user' -H 'Remote-Groups: user')" \
-  "casey's forged user header does not open the notes page"
+expect "303" "$(req blake "$thread/comments" -X POST -H "Origin: https://$APP_HOST" \
+  -H 'Remote-Email: alex@example.org' -H 'Remote-User: Alex Admin' --data-urlencode "body=Comment from blake $$")" \
+  "blake comments with forged headers naming alex"
+expect 200 "$(req blake "$thread" -H 'Remote-Email: alex@example.org' -H 'Remote-User: Alex Admin')" \
+  "blake opens the request with forged headers naming alex"
+body | grep -q "Comment from blake $$" || fail "blake's comment is not shown on the request"
+body | grep -q 'Blake User' || fail "the request does not name blake as the commenter"
+! body | grep -q 'Alex Admin' || fail "the request names alex, from a forged header"
+pass "the comment is saved as blake's, not the forged alex's"
+expect 403 "$(req casey /requests -H 'Remote-Roles: user' -H 'Remote-Groups: user')" \
+  "casey's forged user header does not open the requests page"
 
 # 5. Nothing but Caddy reaches the app.
 app_id="$(compose ps -q "$NAME")"
@@ -253,14 +260,14 @@ EOF
 compose stop "$NAME" >/dev/null 2>&1
 compose --profile echo up -d --no-deps echo-as-app >/dev/null 2>&1
 forged=(-H 'Remote-User: Alex Admin' -H 'Remote-Email: alex@example.org' -H 'Remote-Roles: user,admin'
-  -H 'Remote-Groups: admin' -H 'Remote-Name: Alex Admin' -H 'Remote-Tenant: forged'
+  -H 'Remote-Groups: admin' -H 'Remote-Name: Alex Admin' -H 'Remote-Tenant: forged' -H 'Remote-Team: forged'
   -H 'Remote-Assertion: forged' -H 'Remote-Reader: person')
 for _ in $(seq 1 20); do [[ "$(req - /)" == 200 ]] && break; sleep 0.5; done
 expect 200 "$(req - / "${forged[@]}")" "the echo, in the app's place, answers a public page sent forged headers"
 ! body | grep -qi '^Remote-' || fail "a forged identity header reached a public page: $(body | grep -i '^Remote-')"
 ! body | grep -q 'authelia_session' || fail "the Authelia session cookie reached a public page"
 pass "no identity header reaches a public page"
-expect 200 "$(req blake /notes "${forged[@]}")" "the echo answers blake's page sent forged headers"
+expect 200 "$(req blake /requests "${forged[@]}")" "the echo answers blake's page sent forged headers"
 got="$(body | grep -i '^Remote-' | tr -d '\r' | sort)"
 want="$(printf 'Remote-Email: blake@example.org\nRemote-Roles: user\nRemote-User: Blake User\n')"
 [[ "$got" == "$want" ]] || fail "the app was sent these identity headers for blake:

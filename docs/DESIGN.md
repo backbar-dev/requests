@@ -95,7 +95,7 @@ the committed file is stale. The pack sets the five colours, the heading font an
 masthead, which becomes the pack's header band with its one motif and the
 line beneath it, so that the app looks like the organisation's sites. The
 generator copies the heading font into `brand/fonts/pack/`, whether the
-pack ships it or Label serves it, and the app serves it from its
+pack ships it or vps-site-brands serves it, and the app serves it from its
 own address under the CSP's `font-src 'self'`. Body text stays Atkinson
 Hyperlegible Next. `brand.yaml`'s own palette and `lead` are then not used.
 
@@ -106,7 +106,7 @@ each new release of the pack; run `make pack` and `make generate` on that
 branch before merging it.
 
 Leave `pack.name` empty for an app with its own look; everything below then
-applies as written. `neutral`, from `github.com/uppertoe/vps-site-brands`,
+applies as written. `neutral`, from `github.com/backbar-dev/label`,
 is the plain pack, with system headings.
 
 ## The palette
@@ -181,7 +181,7 @@ to its own section.
 | Page | What leads | Density |
 |---|---|---|
 | Home or landing | The display `h1`, one lede and the one primary button, with the shapes beside them | Open: one idea to a screen |
-| List | The working `h1`, then the search or tabs, then the rows | Rows divided by rules; no box around each row |
+| Conversation | `<ol class="request-timeline">` | Show replies in the order they were sent. |
 | Table | The working `h1` and a one-line lede, then the table | Tight: 12 px cell padding, figures right-aligned with `num` |
 | Record | The record's name as the `h1`, its state as one badge, then its `facts` | The facts grid first, then the history |
 | Form | The `h1`, then one `panel` holding the form | One primary button, at the end of the form |
@@ -204,7 +204,7 @@ keep a new page clear of them too.
   state. Do not give each item in a list its own colour or a coloured rule
   along its top.
 - Number items only when they are a sequence, such as steps to follow in
-  order. `notes--numbered` is for that case alone.
+  order.
 - Show facts in the `facts` grid, with the same cells in the same order on
   every record and a missing fact shown in its cell as missing. Do not
   restate the facts in a sentence beside the grid.
@@ -290,8 +290,6 @@ static sites:
 - A Top button appears after two screens of scrolling.
 - The masthead stays at the top of the screen and tightens once the page
   scrolls.
-- The `/` key puts the cursor in the page's search box, if the page has an
-  `input type="search"`.
 - Moving between pages cross-fades where the browser supports it.
 
 Movement is opacity and position only, between 150 and 200 ms, and none at
@@ -299,7 +297,7 @@ all for people who ask their device for reduced motion.
 
 ## Phones
 
-Every control is at least 44 pixels high. The menu folds into a Menu
+Every control is at least 44 pixels high. Native pages use the tab bar on phones. The classic menu folds into a Menu
 button, the main form's buttons run the full width, and decorative shapes
 beside a heading are hidden. On a wider screen, the menu wraps onto a second
 line before any one link breaks across two. The browser check

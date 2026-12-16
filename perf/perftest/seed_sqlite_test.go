@@ -152,7 +152,6 @@ func TestDataNeverFallsBackToEmpty(t *testing.T) {
 }
 
 func TestDataIsTheAppsDatabase(t *testing.T) {
-	starterNotes(t)
 	t.Parallel()
 	r := newRepo(t)
 	res := r.run("SCENARIO=alpha", "DATA=100")
@@ -171,8 +170,7 @@ func TestDataIsTheAppsDatabase(t *testing.T) {
 	if str(ds, "checksum") == "" || str(ds, "checksum") != str(side, "checksum") {
 		t.Errorf("record checksum %v, sidecar %v", ds["checksum"], side["checksum"])
 	}
-	// The app started on a copy of the seeded database, not the cache itself
-	// and not an empty one.
+	// The app started with the seeded database.
 	given := filepath.Join(r.fake, "app-at-start.db")
 	if _, err := os.Stat(given); err != nil {
 		t.Fatalf("the app was given no database at start")
@@ -221,7 +219,7 @@ func openRO(t *testing.T, path string) *sql.DB {
 
 func checksum(t *testing.T, path string) string {
 	t.Helper()
-	c, err := seed.Checksum(context.Background(), openRO(t, path), "notes")
+	c, err := seed.Checksum(context.Background(), openRO(t, path), "requests")
 	if err != nil {
 		t.Fatalf("Checksum(%s): %v", filepath.Base(path), err)
 	}
@@ -242,7 +240,6 @@ func modTime(t *testing.T, p string) time.Time {
 var sha = regexp.MustCompile(`^sha256:[0-9a-f]{64}$`)
 
 func TestMakeSeedBuildsAndRecords(t *testing.T) {
-	starterNotes(t)
 	t.Parallel()
 	r := newRepo(t)
 	res := r.seed("SIZE=100")
@@ -269,17 +266,17 @@ func TestMakeSeedBuildsAndRecords(t *testing.T) {
 		t.Errorf("the database's checksum %s differs from the sidecar's %s", c, side["checksum"])
 	}
 	var n int
-	must(t, openRO(t, db).QueryRow(`SELECT count(*) FROM notes`).Scan(&n))
+	must(t, openRO(t, db).QueryRow(`SELECT count(*) FROM requests`).Scan(&n))
 	if n != 100 {
-		t.Errorf("%d notes, want 100", n)
+		t.Errorf("%d requests, want 100", n)
 	}
-	// The seed made no outside contact and left no personal data.
+	// The seeded request rows contain only fictional details.
 	noPersonalData(t, openRO(t, db))
 }
 
 func noPersonalData(t *testing.T, db *sql.DB) {
 	t.Helper()
-	rows, err := db.Query(`SELECT * FROM notes`)
+	rows, err := db.Query(`SELECT * FROM requests`)
 	must(t, err)
 	defer rows.Close()
 	cols, _ := rows.Columns()
@@ -299,18 +296,17 @@ func noPersonalData(t *testing.T, db *sql.DB) {
 			}
 			for _, m := range email.FindAllStringSubmatch(s, -1) {
 				if m[1] != "example.org" {
-					t.Errorf("notes.%s holds an address outside example.org: %q", cols[i], m[0])
+					t.Errorf("requests.%s holds an address outside example.org: %q", cols[i], m[0])
 				}
 			}
 			if strings.Contains(cols[i], "body") && phone.MatchString(s) {
-				t.Errorf("notes.%s holds something like a phone number: %q", cols[i], s)
+				t.Errorf("requests.%s holds something like a phone number: %q", cols[i], s)
 			}
 		}
 	}
 }
 
 func TestMakeSeedIsDeterministic(t *testing.T) {
-	starterNotes(t)
 	t.Parallel()
 	a, b := newRepo(t), newRepo(t)
 	for _, r := range []*repo{a, b} {
@@ -333,7 +329,6 @@ func TestMakeSeedIsDeterministic(t *testing.T) {
 }
 
 func TestMakeSeedReusesAndRefusesTheCache(t *testing.T) {
-	starterNotes(t)
 	t.Parallel()
 	r := newRepo(t)
 	db := filepath.Join(r.dir, "perf/data/100-1.db")
@@ -371,7 +366,7 @@ func TestMakeSeedReusesAndRefusesTheCache(t *testing.T) {
 	rebuilt("a row changed", func() {
 		w, err := sqlitex.Open(db)
 		must(t, err)
-		_, err = w.Exec(`UPDATE notes SET body = 'tampered' WHERE id = (SELECT min(id) FROM notes)`)
+		_, err = w.Exec(`UPDATE requests SET body = 'tampered' WHERE id = (SELECT min(id) FROM requests)`)
 		must(t, err)
 		w.Close()
 	})
@@ -399,7 +394,6 @@ func TestMakeSeedReusesAndRefusesTheCache(t *testing.T) {
 }
 
 func TestMakeSeedBulkAboveTheStoreLimit(t *testing.T) {
-	starterNotes(t)
 	t.Parallel()
 	r := newRepo(t)
 	res := r.seed("SIZE=10001")
@@ -411,9 +405,9 @@ func TestMakeSeedBulkAboveTheStoreLimit(t *testing.T) {
 		t.Errorf("method %v above StoreLimit, want bulk", side["method"])
 	}
 	var n int
-	must(t, openRO(t, filepath.Join(r.dir, "perf/data/10001-1.db")).QueryRow(`SELECT count(*) FROM notes`).Scan(&n))
+	must(t, openRO(t, filepath.Join(r.dir, "perf/data/10001-1.db")).QueryRow(`SELECT count(*) FROM requests`).Scan(&n))
 	if n != 10001 {
-		t.Errorf("%d notes, want 10001", n)
+		t.Errorf("%d requests, want 10001", n)
 	}
 }
 
@@ -449,24 +443,6 @@ func buildServer(t *testing.T, tags string) string {
 	return out
 }
 
-// tenancyEnv is the settings an app that declares teams needs to start,
-// with the development key set (testdata/dev-signing-keys.pub), and none
-// for an app without tenancy. These tests send no signed-in request, so no
-// key ever signs anything.
-func tenancyEnv(t *testing.T) []string {
-	t.Helper()
-	b, err := os.ReadFile(filepath.Join(repoRoot, "app.yaml"))
-	must(t, err)
-	if !declaresTenancy(string(b)) {
-		return nil
-	}
-	keys := filepath.Join(repoRoot, "testdata/dev-signing-keys.pub")
-	if _, err := os.Stat(keys); err != nil {
-		t.Fatalf("app.yaml declares teams, so the app starts only with a key set, and testdata/dev-signing-keys.pub is missing; restore it from the template: %v", err)
-	}
-	return []string{"GATEWAY_SENDS_TEAM=true", "GATEWAY_ASSERTION=enforce", "GATEWAY_SIGNING_KEYS_FILE=" + keys}
-}
-
 // starterNotes skips a test of make seed's starter dataset once the app
 // has removed the starter's notes: the app's own cmd/seed then fills its
 // own tables, and its own tests prove it (docs/RECIPES.md, "Removing the
@@ -489,7 +465,7 @@ func startServer(t *testing.T, bin string) (app, pprofPort string) {
 		"LISTEN_ADDR=127.0.0.1:"+app, "PUBLIC_URL=http://127.0.0.1:"+app, "PPROF_PORT="+pprofPort,
 		"SQLITE_PATH="+filepath.Join(dir, "app.db"), "SNAPSHOT_PATH="+filepath.Join(dir, "snap/app.db"),
 		"EMAIL_BACKEND=log", "EMAIL_FROM=Perf <perf@example.org>")
-	cmd.Env = append(cmd.Env, tenancyEnv(t)...)
+
 	cmd.Stdout, cmd.Stderr = io.Discard, io.Discard
 	must(t, cmd.Start())
 	t.Cleanup(func() { cmd.Process.Kill(); cmd.Wait() })

@@ -3,7 +3,7 @@
 The app's security rests on a few invariants. This page states each one and
 names the test that proves it, so that a reviewer can check the evidence
 rather than the intent. Most of the enforcement lives in
-[Circuit](https://github.com/backbar-dev/circuit), which every app
+[vps-app-kit](https://github.com/backbar-dev/circuit), which every app
 shares, and in the platform's sign-in gateway and Caddy.
 
 | Invariant | How it is enforced | Proven by |
@@ -52,8 +52,13 @@ of compliance.
 
 ## Backups
 
-The app writes an hourly `VACUUM INTO` snapshot, and the platform's restic
-backup copies the snapshot off the server and checks the repository weekly.
-A failed snapshot is logged at error level. The scaffold's
-`docs/09-recovery.md` describes the restore drill; run it before the app
-holds anything that matters.
+Machine stages the Requests volume’s shared database and team databases
+for restic and excludes the legacy hourly shared-only copy. Each staged
+database is internally consistent. Stop all Requests writers on the
+volume before capture when recovery needs a common point across the files.
+
+Before the app holds data you need to keep, verify a disposable restore
+with the expected service ownership and signed team identity. Reconcile
+expiries that occurred after capture before exposing the restored app.
+Follow the [Requests data recovery steps](STANDALONE.md#moving-the-data)
+and the scaffold’s `docs/09-recovery.md`.

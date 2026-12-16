@@ -1,0 +1,433 @@
+/* Requests layout adapted from the Chartroom gallery's queue and work log.
+   Colour, type and focus tokens come from the copied Label pack. */
+.cr {
+  --chartroom-plane: color-mix(in srgb, var(--brand-primary-tint) 56%, var(--brand-ground));
+  --chartroom-radius: 1.5rem;
+  background: var(--chartroom-plane);
+}
+
+.cr .page:has(.request-workspace) {
+  max-width: 88rem;
+  padding: clamp(1.5rem, 3.4vw, 3.5rem) clamp(1rem, 3.5vw, 3.25rem) 3.5rem;
+}
+
+.cr .request-workspace {
+  max-inline-size: 72rem;
+  min-inline-size: 0;
+  margin-inline: auto;
+}
+
+.cr .masthead {
+  background: var(--brand-surface);
+}
+
+.cr .masthead-name img {
+  display: block;
+  padding: .375rem;
+  width: 2.125rem;
+  height: 2.125rem;
+  border-radius: .65rem .65rem .65rem .25rem;
+  background: var(--brand-primary);
+  filter: none;
+  object-fit: contain;
+}
+
+.cr .request-workspace .requests-heading {
+  margin: 0 0 1.5rem;
+  align-items: flex-start;
+  gap: .75rem 1.25rem;
+}
+
+.cr .request-workspace h1 {
+  font-size: clamp(1.8rem, 3.45vw, 3.25rem);
+  line-height: 1.08;
+  letter-spacing: -.04em;
+  margin-block-end: .625rem;
+}
+
+.cr .request-workspace .lede {
+  font-size: var(--text-body);
+}
+
+.cr .request-workspace .button {
+  border-radius: 100vmax;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.cr .request-queue,
+.cr .thread-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: start;
+  gap: clamp(.875rem, 2vw, 1.5rem);
+}
+
+.cr :is(.queue-list, .queue-preview, .thread-column, .request-actions > section) {
+  min-inline-size: 0;
+  border: 1px solid var(--brand-rule);
+  border-radius: var(--chartroom-radius);
+  background: var(--brand-surface);
+}
+
+.cr .queue-list {
+  padding: .5rem .875rem;
+}
+
+.cr .inbox-list {
+  border: 0;
+}
+
+.cr .inbox-row {
+  display: block;
+  max-inline-size: none;
+  padding: .25rem 0;
+  border: 0;
+}
+
+.cr .inbox-row + .inbox-row {
+  border-block-start: 1px solid var(--brand-rule);
+}
+
+.cr .queue-row-link {
+  display: grid;
+  grid-template-columns: 2.5rem minmax(0, 1fr) auto;
+  align-items: center;
+  gap: .625rem;
+  min-block-size: 4.75rem;
+  padding: .625rem;
+  border-radius: 1rem;
+  color: var(--brand-ink);
+  text-decoration: none;
+}
+
+.cr .queue-row-link:hover {
+  background: var(--brand-surface-2);
+}
+
+.cr .queue-row-link:hover h2 {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.cr .queue-type {
+  display: grid;
+  place-items: center;
+  inline-size: 2.5rem;
+  block-size: 2.5rem;
+  border-radius: 50%;
+  background: var(--brand-accent-1-tint);
+  color: var(--brand-ink);
+}
+
+/* A return names the original conversation, even after the list reorders. */
+.cr .queue-row-link:target {
+  scroll-margin-block: 5rem;
+  background: var(--brand-primary-tint);
+}
+
+.cr .queue-row-link:target .queue-type {
+  border-radius: .625rem;
+  outline: 2px solid currentColor;
+}
+
+.cr .queue-row-link:active h2 {
+  text-decoration: underline double;
+}
+
+.cr .queue-type[data-category="maintenance"] {
+  background: var(--brand-primary-tint);
+}
+
+.cr .inbox-main h2 {
+  font-size: 1.0625rem;
+  font-weight: 600;
+  line-height: 1.25;
+}
+
+.cr .inbox-row .hint {
+  font-size: .8125rem;
+}
+
+.cr .request-status {
+  display: inline-flex;
+  align-items: center;
+  gap: .3rem;
+  flex: 0 0 auto;
+  max-inline-size: 100%;
+  white-space: nowrap;
+  border: 1px solid transparent;
+  border-radius: 100vmax;
+  padding: .225rem .625rem;
+  background: var(--brand-surface-2);
+  color: var(--brand-ink);
+  font-size: .8125rem;
+}
+
+.cr .request-status svg {
+  inline-size: 1em;
+  block-size: 1em;
+  flex: none;
+}
+
+.cr .request-status:has(svg)::before {
+  display: none;
+}
+
+.cr .request-status[data-request-status="in_progress"] {
+  background: var(--brand-warning-tint);
+  color: var(--brand-warning-ink);
+}
+
+.cr .request-status[data-request-status="resolved"] {
+  background: var(--brand-success-tint);
+  color: var(--brand-success-ink);
+}
+
+.cr .request-status[data-request-status="submitted"] {
+  background: var(--brand-accent-1-tint);
+}
+
+.cr .queue-preview {
+  display: none;
+  background: var(--brand-primary-tint);
+  padding: clamp(1rem, 2.3vw, 1.75rem);
+  overflow-wrap: anywhere;
+}
+
+.cr .queue-preview-label {
+  color: var(--brand-muted);
+  font-size: .875rem;
+  margin-block: 0 .5rem;
+}
+
+.cr .queue-preview h2 {
+  line-height: 1.2;
+  margin: 0 0 .625rem;
+}
+
+.cr .queue-preview-body {
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  margin: .875rem 0;
+  white-space: pre-wrap;
+}
+
+.cr .queue-preview-facts {
+  margin: 1rem 0 1.25rem;
+  font-size: .875rem;
+}
+
+.cr .queue-preview-facts > div {
+  display: grid;
+  grid-template-columns: minmax(5rem, .65fr) minmax(0, 1.35fr);
+  gap: .625rem;
+  padding: .5rem 0;
+  border-block-end: 1px solid var(--brand-rule);
+}
+
+.cr .queue-preview-facts dt {
+  color: var(--brand-muted);
+}
+
+.cr .queue-preview-facts dd {
+  margin: 0;
+}
+
+.cr .pagination {
+  margin: .75rem .625rem;
+}
+
+.cr .thread-column,
+.cr .request-actions > section {
+  padding: clamp(1rem, 2.4vw, 1.75rem);
+  overflow-wrap: anywhere;
+}
+
+.cr .request-actions > section:first-child {
+  background: var(--brand-primary-tint);
+}
+
+.cr .request-actions h2 {
+  font-size: 1.3rem;
+  margin-block: 0 .875rem;
+}
+
+.cr .thread-column h2 {
+  margin-block: 0 .875rem;
+}
+
+.cr .initial-message {
+  background: var(--brand-surface-2);
+  border: 0;
+}
+
+.cr .request-timeline {
+  border-inline-start-color: var(--brand-primary);
+}
+
+.cr .reply-form .htmx-indicator {
+  display: none;
+}
+
+.cr .reply-form.htmx-request .htmx-indicator {
+  display: inline;
+}
+
+.cr .request-form [aria-invalid="true"] {
+  margin-block-start: var(--space-2);
+  scroll-margin-block: 9rem 5rem;
+}
+
+.cr .request-form .field {
+  min-inline-size: 0;
+}
+
+.cr .request-form .field :is(input, textarea, select) {
+  max-inline-size: 100%;
+}
+
+.cr .request-actions form > .field + .field,
+.cr .request-actions form > .field + .button {
+  margin-top: 1rem;
+}
+
+/* Keep the primary action's matching background and foreground from Label. */
+@media (min-width: 64rem) {
+
+  .cr .request-queue:has(.queue-preview) {
+    grid-template-columns: minmax(0, 1.65fr) minmax(15rem, 1fr);
+  }
+
+  .cr .queue-preview {
+    display: block;
+  }
+
+  /* Older fragment-only returns can point at a different row. */
+  .cr .queue-list:has(.inbox-row:not(.queue-row--preview) .queue-row-link:target) + .queue-preview {
+    visibility: hidden;
+  }
+
+  .cr .queue-list:not(:has(:target)) .queue-row--preview .queue-row-link {
+    background: var(--brand-primary-tint);
+  }
+
+  .cr .thread-layout:has(.request-actions) {
+    grid-template-columns: minmax(0, 1.65fr) minmax(15rem, 1fr);
+  }
+}
+
+@media (max-width: 42rem) {
+  .cr .request-workspace .requests-heading {
+    flex-wrap: wrap;
+    margin-block-end: 1rem;
+  }
+
+  .cr .queue-list {
+    padding: .375rem;
+    border-radius: 1rem;
+  }
+
+  .cr .queue-row-link {
+    grid-template-columns: 2rem minmax(0, 1fr);
+    gap: .35rem .625rem;
+    padding: .625rem;
+  }
+
+  .cr .queue-type {
+    inline-size: 2rem;
+    block-size: 2rem;
+  }
+
+  .cr .inbox-details {
+    grid-column: 2;
+    text-align: start;
+  }
+
+  .cr .request-status {
+    white-space: normal;
+  }
+
+  .cr .inbox-details .hint {
+    display: inline;
+    margin-inline-start: .25rem;
+  }
+}
+
+/* Preserve intrinsic list sizing. Adapt when text outgrows the viewport. */
+.cr:has(.request-queue) {
+  container-type: inline-size;
+}
+
+@container (width < 14rem) or (1024px <= width < 64rem) {
+  .cr .queue-row-link {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .cr .inbox-details {
+    grid-column: 1;
+    text-align: start;
+    overflow-wrap: anywhere;
+  }
+
+  .cr .inbox-details .request-status {
+    white-space: normal;
+  }
+}
+
+@media (forced-colors: active) {
+  .cr :is(.inbox-nav a[aria-current], .queue-row-link:target, .queue-list:not(:has(:target)) .queue-row--preview .queue-row-link) {
+    outline: 1px solid Highlight;
+    outline-offset: -1px;
+  }
+
+  .cr .request-status {
+    border-color: CanvasText;
+  }
+}
+
+.cr .inspect-link {
+  max-inline-size:calc(100% - .5rem); box-sizing:border-box; overflow-wrap:anywhere;
+  display:inline-flex; align-items:center; gap:.4rem; min-height:44px;
+  padding:0 .8rem; margin-left:.5rem; border-radius:2rem;
+  font-size:.875rem; font-weight:600;
+}
+.cr .inspect-link:is(:hover,[aria-current]) { background:var(--brand-primary-tint); }
+.cr .cr-illustration {
+  --cr-art:color-mix(in srgb,var(--brand-primary) 16%,var(--brand-primary-tint));
+  background:var(--cr-art); color:var(--brand-primary); border-radius:1rem 1rem .25rem .25rem;
+  margin-bottom:1rem;
+}
+.cr .cr-illustration svg { display:block; width:100%; height:6rem; }
+.cr .queue-preview { scroll-margin-top:16rem; }
+@media(max-width:63.999rem) {
+  html:has(.cr .tabbar) { scroll-padding-block-end:calc(5rem + env(safe-area-inset-bottom)); }
+  .cr .tabbar li { flex-basis:auto; }
+  .cr .queue-preview { scroll-margin-top:5rem; }
+  .cr .queue-preview[data-chosen] { display:block; grid-row:1; }
+  .cr .cr-illustration { display:none; }
+}
+
+.cr :is(.past-round,.resolution-review) summary { padding:.8rem 0; font-weight:600; cursor:pointer; color:var(--brand-link); }
+.cr .conversation .resolution-review { border-block:1px solid var(--brand-rule); padding-block:1rem; }
+.cr :is(#comment,.request-timeline li[id],#follow-up,#resolution-heading,#status-heading) { scroll-margin-block:6rem; }
+
+/* Keep the same shell before and after opening the signed-in inbox. */
+html:has(.cr) { scroll-padding-block:5rem; }
+.cr { --bar-h:4rem; }
+.cr .masthead { gap:.75rem; }
+.cr .menu { gap:.75rem; }
+.cr .menu-who-label { display:none; }
+.cr .menu-who-name { max-width:12rem; white-space:nowrap; text-overflow:ellipsis; overflow:hidden; }
+.cr .menu-who { line-height:1.15; }
+.cr .requests-heading svg, .cr .requests-home svg { max-width:100%; }
+.cr .requests-home, .cr .requests-heading { flex-wrap:wrap; }
+.cr .requests-home > div { flex:1 1 22rem; }
+
+.cr .follow-up:not(:empty) {
+  padding: .75rem;
+  background: var(--brand-primary-tint);
+  overflow-wrap: anywhere;
+}

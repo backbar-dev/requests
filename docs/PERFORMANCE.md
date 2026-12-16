@@ -9,7 +9,7 @@ doubles the app's memory, is a fault even when every test passes.
 ## The budget
 
 The container may use 128 MB of memory (`mem_limit` in
-`deploy/apps/starterapp/docker-compose.yml`), and the container never swaps.
+`deploy/apps/requests/docker-compose.yml`), and the container never swaps.
 At rest the app should use less than a third of that, and under load less
 than two thirds.
 
@@ -40,15 +40,22 @@ A page runs the same number of queries however many records it shows.
 
 ### Query plans
 
-`TestQueryPlans` in `internal/web` opens every page on 10,000 seeded notes
-and reads SQLite's plan for each query the pages run. A query that reads
-every row of a table with 1,000 rows or more fails the test; a list that
-stops at its `LIMIT` is noted. When a query must read the whole table, such
-as the admin page's count, say why in the query itself,
-`/* scan: the admin page shows the total number of notes */`, and the test
-lists it with its reason and the table's size. The findings are written to
-`perf/out/query-plans.json`. The test runs with `PERF_HARNESS=1`, as
-`make ci` and CI set.
+Run the signed Requests journeys with
+`PERF_HARNESS=1 go test -tags kittest -count=1 -v ./internal/web -run '^TestQueryPlans$'`.
+One team starts with 1,000 requests and another with seven. Each request
+has an assignment, a comment, an internal note and a status change. A member
+submits a new request in each team. Submission queues its notice on the
+app database. The test leaves delivery stopped and verifies both queued jobs
+after observation. Members, volunteers and administrators also open their
+inboxes, threads, unresolved report or internal notes under the normal
+assignment and role rules.
+
+The log reports execution counts and plan findings by statement number. The
+test requires the same total team query count for the two fixture sizes
+and fails on any failed plan classification. Circuit v0.30.0 reported an
+unresolved table for the schema-qualified team check. With v0.30.1 the same
+journeys passed twice, with 13 query executions per team in each run.
+The performance runner still needs an adapter for its scored query-plan report.
 
 ### Work outside the request
 
@@ -125,14 +132,15 @@ sidecar file beside each dataset holds its checksum. A dataset whose
 checksum, plan or migrations no longer match is rebuilt; a good one is
 reused.
 
-Up to 10,000 notes are added through the store, as people add them, by
-fifty people of whom the first few own most of the notes. Larger datasets
-are written in bulk, and a sample is then read back through the store. When
-you add a record type, add it to `cmd/seed` in the same way. In an app with
-workspaces, every seeded person acts in the workspace `tenant-a`, which the
-stand-in for the gateway signs. A dataset that
-cannot be built makes the run inconclusive; the run never falls back to an
-empty database.
+The cached database holds requests for the fictional workspace `tenant-a`.
+The gateway stand-in signs that workspace. The seed command's `-install`
+option requires a new directory. It creates a fresh shared `app.db` and
+places a private copy of the cache at `teams/tenant-a/team.db`. Never
+copy the workspace file over the shared database.
+
+Up to 10,000 requests go through the application store. Larger datasets
+use bulk inserts. Both paths check a sample through the store before the
+run. If preparation fails the run is inconclusive and stops before load.
 
 ### The result
 

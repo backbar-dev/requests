@@ -14,17 +14,19 @@ import (
 	"time"
 
 	"github.com/backbar-dev/circuit/sqlitex"
+	"github.com/backbar-dev/circuit/testkit"
 )
 
 // During a blue/green deploy the old and the new container run for a while
 // against one database file. This test starts the built app twice on one
 // data directory and checks what a deploy relies on: both processes become
-// ready, a note saved through one is read through the other, one process
+// ready, a request saved through one is read through the other, one process
 // alone holds the snapshot lease, and both stop cleanly.
 func TestTwoInstancesShareOneDataDirectory(t *testing.T) {
 	if testing.Short() {
 		t.Skip("builds and starts the app")
 	}
+	envSigner := testkit.SignedIdentity(t, "requests")
 	dir := t.TempDir()
 	bin := filepath.Join(dir, "server")
 	if out, err := exec.Command("go", "build", "-o", bin, ".").CombinedOutput(); err != nil {
@@ -36,13 +38,13 @@ func TestTwoInstancesShareOneDataDirectory(t *testing.T) {
 	green, greenURL := startInstance(t, bin, data)
 	waitReady(t, greenURL)
 
-	addNote(t, blueURL, "Saved through blue")
-	addNote(t, greenURL, "Saved through green")
+	addRequest(t, envSigner, person, blueURL, "Saved through blue")
+	addRequest(t, envSigner, person, greenURL, "Saved through green")
 	for _, base := range []string{blueURL, greenURL} {
-		page := get(t, base+"/notes")
+		page := get(t, envSigner, person, base+"/requests", http.StatusOK)
 		for _, want := range []string{"Saved through blue", "Saved through green"} {
 			if !strings.Contains(page, want) {
-				t.Errorf("%s/notes does not show %q", base, want)
+				t.Errorf("%s/requests does not show %q", base, want)
 			}
 		}
 	}
@@ -90,6 +92,109 @@ func TestTwoInstancesShareOneDataDirectory(t *testing.T) {
 	}
 }
 
+// An organisation with several campuses runs one copy of the app for each,
+// with its own data directory. This test starts two copies of the built app
+// on two directories, with one signing key so that an assertion is valid at
+// both, and checks that nothing saved at one campus is listed, opened or
+// held at the other, and that each copy keeps its own snapshot lease and
+// snapshot.
+func TestTwoCampusCopiesShareNothing(t *testing.T) {
+	if testing.Short() {
+		t.Skip("builds and starts the app")
+	}
+	signer := testkit.SignedIdentity(t, "requests")
+	dir := t.TempDir()
+	bin := filepath.Join(dir, "server")
+	if out, err := exec.Command("go", "build", "-o", bin, ".").CombinedOutput(); err != nil {
+		t.Fatalf("build: %v\n%s", err, out)
+	}
+	type campus struct {
+		name, data, base, title, path string
+		cmd                           *exec.Cmd
+	}
+	campuses := []*campus{{name: "north", title: "North campus trolley"}, {name: "south", title: "South campus trolley"}}
+	for _, c := range campuses {
+		c.data = filepath.Join(dir, c.name)
+		c.cmd, c.base = startInstance(t, bin, c.data)
+		waitReady(t, c.base)
+	}
+	for _, c := range campuses {
+		c.path = addRequest(t, signer, person, c.base, c.title)
+	}
+	for i, c := range campuses {
+		other := campuses[1-i]
+		for _, who := range []testkit.Identity{person, admin} {
+			list := "/requests"
+			if who.Email == admin.Email {
+				list = "/admin"
+			}
+			page := get(t, signer, who, c.base+list, http.StatusOK)
+			if !strings.Contains(page, c.title) {
+				t.Errorf("%s%s does not show its own request to %s", c.name, list, who.Email)
+			}
+			if strings.Contains(page, other.title) {
+				t.Errorf("%s%s shows %s's request to %s", c.name, list, other.name, who.Email)
+			}
+			if page := get(t, signer, who, c.base+other.path, http.StatusNotFound); strings.Contains(page, other.title) {
+				t.Errorf("%s answered %s's request path with its title", c.name, other.name)
+			}
+		}
+	}
+
+	for _, c := range campuses {
+		db, err := sqlitex.Open(filepath.Join(c.data, "app.db"))
+		if err != nil {
+			t.Fatal(err)
+		}
+		var titles []string
+		rows, err := db.Query(`SELECT title FROM requests`)
+		if err != nil {
+			t.Fatal(err)
+		}
+		for rows.Next() {
+			var title string
+			if err := rows.Scan(&title); err != nil {
+				t.Fatal(err)
+			}
+			titles = append(titles, title)
+		}
+		rows.Close()
+		if len(titles) != 1 || titles[0] != c.title {
+			t.Errorf("%s's database holds %q, want only %q", c.name, titles, c.title)
+		}
+		deadline := time.Now().Add(10 * time.Second)
+		for {
+			var holder string
+			err := db.QueryRow(`SELECT holder FROM kit_leases WHERE name = 'snapshot' AND expires_at > ?`, time.Now().UnixMilli()).Scan(&holder)
+			if err == nil {
+				break
+			}
+			if time.Now().After(deadline) {
+				t.Fatalf("%s's copy took no snapshot lease of its own: %v", c.name, err)
+			}
+			time.Sleep(50 * time.Millisecond)
+		}
+		db.Close()
+		for deadline := time.Now().Add(10 * time.Second); ; time.Sleep(50 * time.Millisecond) {
+			if _, err := os.Stat(filepath.Join(c.data, "snapshot", "app.db")); err == nil {
+				break
+			} else if time.Now().After(deadline) {
+				t.Errorf("%s's copy wrote no snapshot in its own directory: %v", c.name, err)
+				break
+			}
+		}
+	}
+
+	for _, c := range campuses {
+		if err := c.cmd.Process.Signal(syscall.SIGTERM); err != nil {
+			t.Fatal(err)
+		}
+		if err := c.cmd.Wait(); err != nil {
+			t.Errorf("%s did not stop cleanly: %v", c.name, err)
+		}
+	}
+}
+
 // startInstance runs the app on a free port with its database in data.
 func startInstance(t *testing.T, bin, data string) (*exec.Cmd, string) {
 	t.Helper()
@@ -105,7 +210,7 @@ func startInstance(t *testing.T, bin, data string) (*exec.Cmd, string) {
 		"LISTEN_ADDR="+addr, "PUBLIC_URL="+base,
 		"SQLITE_PATH="+filepath.Join(data, "app.db"),
 		"SNAPSHOT_PATH="+filepath.Join(data, "snapshot", "app.db"),
-		"EMAIL_BACKEND=off", "TIME_ZONE=UTC")
+		"EMAIL_BACKEND=off", "MAIL_TRANSPORT=", "TIME_ZONE=Australia/Melbourne")
 	cmd.Stdout = io.Discard
 	cmd.Stderr = io.Discard
 	if err := cmd.Start(); err != nil {
@@ -138,51 +243,61 @@ func waitReady(t *testing.T, base string) {
 	}
 }
 
-// identify sets the headers the gateway would, for a person with the user
-// role.
-func identify(r *http.Request) {
-	r.Header.Set("Remote-Email", "person@example.org")
-	r.Header.Set("Remote-User", "person@example.org")
-	r.Header.Set("Remote-Roles", "user")
+var (
+	person = testkit.Identity{Email: "person@example.org", Roles: []string{"user"}}
+	admin  = testkit.Identity{Email: "admin@example.org", Roles: []string{"user", "admin"}}
+)
+
+// identify sends the person's identity headers with the gateway's signed
+// assertion of them.
+func identify(r *http.Request, signer *testkit.Signer, who testkit.Identity) {
+	who.Sign(r)
+	signer.Sign(r)
 }
 
-func addNote(t *testing.T, base, body string) {
+// addRequest saves a request as who and returns its path.
+func addRequest(t *testing.T, signer *testkit.Signer, who testkit.Identity, base, title string) string {
 	t.Helper()
-	req, err := http.NewRequest(http.MethodPost, base+"/notes", strings.NewReader(url.Values{"body": {body}}.Encode()))
+	req, err := http.NewRequest(http.MethodPost, base+"/requests", strings.NewReader(url.Values{"title": {title}, "body": {"Maintenance example"}, "category": {"maintenance"}}.Encode()))
 	if err != nil {
 		t.Fatal(err)
 	}
-	identify(req)
+	identify(req, signer, who)
 	req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
 	req.Header.Set("Origin", base)
 	req.Header.Set("Sec-Fetch-Site", "same-origin")
-	req.Header.Set("HX-Request", "true")
-	res, err := http.DefaultClient.Do(req)
+	client := &http.Client{CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}
+	res, err := client.Do(req)
 	if err != nil {
 		t.Fatal(err)
 	}
 	defer res.Body.Close()
-	if res.StatusCode != http.StatusOK {
+	if res.StatusCode != http.StatusSeeOther {
 		b, _ := io.ReadAll(res.Body)
-		t.Fatalf("saving a note through %s: %d %s", base, res.StatusCode, b)
+		t.Fatalf("saving a request through %s: %d %s", base, res.StatusCode, b)
 	}
+	path, _, _ := strings.Cut(res.Header.Get("Location"), "?")
+	if !strings.HasPrefix(path, "/requests/") {
+		t.Fatalf("saving a request through %s answered Location %q", base, res.Header.Get("Location"))
+	}
+	return path
 }
 
-func get(t *testing.T, u string) string {
+func get(t *testing.T, signer *testkit.Signer, who testkit.Identity, u string, want int) string {
 	t.Helper()
 	req, err := http.NewRequest(http.MethodGet, u, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
-	identify(req)
+	identify(req, signer, who)
 	res, err := http.DefaultClient.Do(req)
 	if err != nil {
 		t.Fatal(err)
 	}
 	defer res.Body.Close()
 	b, _ := io.ReadAll(res.Body)
-	if res.StatusCode != http.StatusOK {
-		t.Fatalf("GET %s: %d", u, res.StatusCode)
+	if res.StatusCode != want {
+		t.Fatalf("GET %s: %d, want %d", u, res.StatusCode, want)
 	}
 	return string(b)
 }
