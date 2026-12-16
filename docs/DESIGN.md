@@ -89,8 +89,8 @@ setup-git` first. The app's builds read only the copy, so they need neither.
 `make generate` also runs `cmd/cssbundle`, which joins `app.css` and
 `native.css` into `internal/web/static/native.min.css` with comments and
 spare whitespace removed. An app on a version 2 pack loads that one file in
-place of `app.css`, which keeps its pages inside the weight budget; an app
-on its own palette or a version 1 pack still loads `app.css`. CI fails when
+place of `app.css`. An app on its own palette or a version 1 pack still loads
+`app.css`. See the [page weight targets](PERFORMANCE.md#page-weight). CI fails when
 the committed file is stale. The pack sets the five colours, the heading font and the
 masthead, which becomes the pack's header band with its one motif and the
 line beneath it, so that the app looks like the organisation's sites. The

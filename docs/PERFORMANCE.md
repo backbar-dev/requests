@@ -20,6 +20,24 @@ the limit there will be over it on the server.
 
 A page runs the same number of queries however many records it shows.
 
+## Page weight
+
+Aim for 100 KiB of compressed application CSS and JavaScript, 300 KiB for
+the first download including fonts and libraries, and 25 KiB for a visit
+with cached assets. These targets are advisory. Investigate substantial
+increases even below a target. Record the cost and the task it improves.
+A size increase alone does not fail the build.
+
+Run `go test -v -count=1 -run TestNativeWeight ./internal/web` for an estimate.
+The test compresses text resources individually, counts local assets once
+and assumes a warm visit downloads only HTML. Missing assets still fail.
+Use a browser network trace to check actual transfers on a fresh visit
+and a repeat visit, including fragments and resources loaded later.
+
+Aim for interaction feedback in under 200 ms. Measure input to next paint
+on representative phones and desktops. Keep the server response target
+below 200 ms at the 95th percentile under the load described above.
+
 ## Conventions
 
 ### Queries

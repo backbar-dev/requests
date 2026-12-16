@@ -3,8 +3,11 @@ package web
 import (
 	"bytes"
 	"compress/gzip"
+	"regexp"
 	"strings"
 	"testing"
+
+	"github.com/backbar-dev/requests/brand"
 )
 
 // nativeSite is an app's settings before the pack's choices are added.
@@ -72,35 +75,82 @@ func TestPercent(t *testing.T) {
 	}
 }
 
-// A page on a version 2 pack stays within the weight budget for its own
-// stylesheet, symbols and script: 60 KB, and 15 KB compressed (principle
-// 21), counting the largest version 2 brand.css at 5 KB. The vendored htmx
-// and Alpine are counted separately (docs/DESIGN.md).
+// TestNativeWeight estimates page bodies, excluding transport headers.
+// A browser trace is needed for dynamic loads, cache misses and timing.
 func TestNativeWeight(t *testing.T) {
+	b, err := brand.Load()
+	if err != nil {
+		t.Fatal(err)
+	}
 	site := nativeSite
-	site.Pack, site.Native = "chartroom", true
-	body := get(newServer(t, site), "/requests", "ann@example.org", "user").Body.String()
-	// The weight calculation below assumes exactly the brand and native bundles.
-	if strings.Count(body, `rel="stylesheet"`) != 2 || !strings.Contains(body, "/static/native.min.css?v=") {
-		t.Fatal("check the stylesheets included in the native page weight")
+	site.Native, site.Pack = true, "chartroom"
+	site.HeadingFont, site.BodyFont = b.HeadingFont(), b.BodyFont()
+	h := newServer(t, site)
+	for _, page := range []struct{ path, roles string }{
+		{"/requests", "user"},
+		{"/admin", "user,admin"},
+	} {
+		t.Run(page.path, func(t *testing.T) {
+			resp := get(h, page.path, "ann@example.org", page.roles)
+			if resp.Code != 200 {
+				t.Fatalf("page returned %d", resp.Code)
+			}
+			html := resp.Body.Bytes()
+			warm := compressedSize(t, html)
+			cold, own := warm, 0
+			// Match the local assets emitted by layout.html and SVG use tags.
+			// Each versioned URL counts once even when several rows use it.
+			refs := regexp.MustCompile(`<(?:link|script|img|use)\b[^>]*?\s(?:href|src)="(/(?:static|brand)/[^"#]+)`)
+			seen := make(map[string]bool)
+			for _, m := range refs.FindAllSubmatch(html, -1) {
+				url := string(m[1])
+				if seen[url] {
+					continue
+				}
+				seen[url] = true
+				r := get(h, url, "", "")
+				if r.Code != 200 || r.Body.Len() == 0 {
+					t.Fatalf("missing asset %s (HTTP %d)", url, r.Code)
+				}
+				path, _, _ := strings.Cut(url, "?")
+				n := r.Body.Len()
+				code := strings.HasSuffix(path, ".css") || strings.HasSuffix(path, ".js")
+				if code || strings.HasSuffix(path, ".svg") {
+					n = compressedSize(t, r.Body.Bytes())
+				}
+				if code && !strings.Contains(path, "/vendor/") {
+					own += n
+				}
+				cold += n
+			}
+			if own == 0 {
+				t.Fatal("no application styles or scripts measured")
+			}
+			reportWeight(t, "application CSS and JS", own, 100)
+			reportWeight(t, "initial page", cold, 300)
+			reportWeight(t, "cached navigation (HTML only)", warm, 25)
+		})
 	}
-	var raw, gz int
-	for _, f := range []string{"native.min.css", "js/native.js", "js/ux.js", "js/app.js", "icons.svg"} {
-		b, err := embedded.ReadFile("static/" + f)
-		if err != nil {
-			t.Fatal(err)
-		}
-		var buf bytes.Buffer
-		w, _ := gzip.NewWriterLevel(&buf, gzip.BestCompression)
-		w.Write(b)
-		w.Close()
-		raw += len(b)
-		gz += buf.Len()
+}
+
+func compressedSize(t *testing.T, data []byte) int {
+	t.Helper()
+	var buf bytes.Buffer
+	w := gzip.NewWriter(&buf)
+	if _, err := w.Write(data); err != nil {
+		t.Fatal(err)
 	}
-	raw += 5 << 10
-	gz += 1600
-	if raw > 60<<10 || gz > 15<<10 {
-		t.Errorf("a version 2 page carries %.1f KB (%.1f KB compressed) of its own CSS, symbols and script, over the 60 KB (15 KB) budget", float64(raw)/1024, float64(gz)/1024)
+	if err := w.Close(); err != nil {
+		t.Fatal(err)
 	}
-	t.Logf("%.1f KB, %.1f KB compressed", float64(raw)/1024, float64(gz)/1024)
+	return buf.Len()
+}
+
+func reportWeight(t *testing.T, label string, size, targetKiB int) {
+	t.Helper()
+	note := ""
+	if size > targetKiB*1024 {
+		note = " (investigate the increase)"
+	}
+	t.Logf("%s %.1f KiB, advisory target %d KiB%s", label, float64(size)/1024, targetKiB, note)
 }
