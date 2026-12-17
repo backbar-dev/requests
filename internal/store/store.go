@@ -1,5 +1,5 @@
 // Package store holds the app's data in SQLite. Keep one file per concern
-// (notes.go, and so on). Every query takes its values as parameters: never
+// (requests.go, and so on). Every query takes its values as parameters: never
 // build SQL from strings.
 package store
 
@@ -61,18 +61,23 @@ func Open(ctx context.Context, path string) (*Store, error) {
 		db.Close()
 		return nil, err
 	}
-	// New campuses record their identity before creating Notes for rollback.
-	// Older campuses already recorded the Requests migration. A Notes-only
-	// file has neither record, even when it contains no rows.
+	// Requests has never written starter notes. Stop before applying any
+	// migrations if someone has put starter data in a campus file.
+	const starter = "found the starter notes database, use the campus request database or a new empty database"
 	var unused int
-	err = db.QueryRowContext(ctx, "SELECT 1 FROM notes LIMIT 0").Scan(&unused)
-	if errors.Is(err, sql.ErrNoRows) {
+	err = db.QueryRowContext(ctx, "SELECT 1 FROM notes LIMIT 1").Scan(&unused)
+	switch {
+	case err == nil:
+		err = errors.New(starter)
+	case errors.Is(err, sql.ErrNoRows):
+		// An interrupted setup has the campus marker, and older campus
+		// files have the Requests migration. An empty starter has neither.
 		var campus bool
 		err = db.QueryRowContext(ctx, "SELECT EXISTS (SELECT 1 FROM kit_migrations WHERE name IN (?, ?))", "0000_campus.sql", "0001_requests.sql").Scan(&campus)
 		if (err == nil && !campus) || (err != nil && strings.Contains(err.Error(), "no such table: kit_migrations")) {
-			err = errors.New("found the starter notes database, use the campus request database or a new empty database")
+			err = errors.New(starter)
 		}
-	} else if err != nil && strings.Contains(err.Error(), "no such table: notes") {
+	case strings.Contains(err.Error(), "no such table: notes"):
 		err = nil
 	}
 	if err != nil {

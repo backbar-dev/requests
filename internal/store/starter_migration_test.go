@@ -43,30 +43,74 @@ func TestStarterNotesRemainSeparate(t *testing.T) {
 	}
 }
 
-func TestFreshCampusReopens(t *testing.T) {
+// Exercise a campus from before the marker, including its private notes.
+func TestCampusReopens(t *testing.T) {
+	ctx := context.Background()
 	path := filepath.Join(t.TempDir(), "campus.db")
-	for i := 0; i < 2; i++ {
-		st, err := Open(context.Background(), path)
+	db, err := sqlitex.Open(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer db.Close()
+	legacy := history(t, "0001_init.sql", "0001_requests.sql", "0002_request_assignee.sql", "0003_request_attempt.sql")
+	if err := sqlitex.Migrate(ctx, db, legacy); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := db.ExecContext(ctx, `INSERT INTO requests(id,author_email,author_name,title,body,category,resource,created_at,updated_at)
+		VALUES('request-1','member@example.org','Member','Broken latch','Preserved request','maintenance','','2026-12-10T00:00:00Z','2026-12-10T00:00:00Z')`); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := db.ExecContext(ctx, `INSERT INTO internal_notes(id,request_id,author_name,body,created_at)
+		VALUES('note-1','request-1','Volunteer','Preserved note','2026-12-10T00:01:00Z')`); err != nil {
+		t.Fatal(err)
+	}
+	if err := db.Close(); err != nil {
+		t.Fatal(err)
+	}
+	for range 2 {
+		campus, err := Open(ctx, path)
 		if err != nil {
 			t.Fatal(err)
 		}
-		if i == 0 {
-			// Reproduce a campus created before the first-start marker existed.
-			if _, err := st.db.Exec("DELETE FROM kit_migrations WHERE name = ?", "0000_campus.sql"); err != nil {
-				t.Fatal(err)
-			}
-			if _, err := st.db.Exec("INSERT INTO notes(body,created_at) VALUES('rollback fixture','2026-12-15T00:00:00Z')"); err != nil {
-				t.Fatal(err)
-			}
-		} else {
-			var body string
-			if err := st.db.QueryRow("SELECT body FROM notes").Scan(&body); err != nil || body != "rollback fixture" {
-				t.Fatal("rollback note lost", err)
-			}
+		var body, note string
+		err = campus.db.QueryRowContext(ctx, `SELECT r.body,n.body FROM requests r JOIN internal_notes n
+			ON n.request_id=r.id WHERE r.id='request-1' AND n.id='note-1'`).Scan(&body, &note)
+		closeErr := campus.Close()
+		if err != nil || body != "Preserved request" || note != "Preserved note" {
+			t.Fatalf("request %q and note %q after reopening: %v", body, note, err)
 		}
-		if err := st.Close(); err != nil {
-			t.Fatal(err)
+		if closeErr != nil {
+			t.Fatal(closeErr)
 		}
+	}
+}
+
+// Even a campus marker is no reason to discard a populated starter table.
+func TestCampusWithStarterRowsStaysIntact(t *testing.T) {
+	ctx := context.Background()
+	path := filepath.Join(t.TempDir(), "mixed.db")
+	db, err := sqlitex.Open(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer db.Close()
+	if err := sqlitex.Migrate(ctx, db, history(t, "0000_campus.sql", "0001_init.sql")); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := db.ExecContext(ctx, `INSERT INTO notes(body,created_at) VALUES('rollback fixture','2026-12-15T00:00:00Z')`); err != nil {
+		t.Fatal(err)
+	}
+	if campus, err := Open(ctx, path); err == nil {
+		campus.Close()
+		t.Fatal("accepted a campus with starter data")
+	}
+	var body string
+	if err := db.QueryRowContext(ctx, `SELECT body FROM notes`).Scan(&body); err != nil || body != "rollback fixture" {
+		t.Fatalf("starter note changed: %q, %v", body, err)
+	}
+	var n int
+	if err := db.QueryRowContext(ctx, `SELECT count(*) FROM kit_migrations`).Scan(&n); err != nil || n != 2 {
+		t.Fatal("mixed history changed", n, err)
 	}
 }
 
@@ -79,12 +123,7 @@ func TestMigratedStarterStaysSeparate(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer db.Close()
-	const name = "0001_init.sql"
-	sql, err := fs.ReadFile(Migrations(), name)
-	if err != nil {
-		t.Fatal(err)
-	}
-	if err := sqlitex.Migrate(ctx, db, fstest.MapFS{name: {Data: sql}}); err != nil {
+	if err := sqlitex.Migrate(ctx, db, history(t, "0001_init.sql")); err != nil {
 		t.Fatal(err)
 	}
 	if campus, err := Open(ctx, path); err == nil {
@@ -97,6 +136,19 @@ func TestMigratedStarterStaysSeparate(t *testing.T) {
 	}
 }
 
+func history(t *testing.T, files ...string) fstest.MapFS {
+	t.Helper()
+	partial := fstest.MapFS{}
+	for _, name := range files {
+		data, err := fs.ReadFile(Migrations(), name)
+		if err != nil {
+			t.Fatal(err)
+		}
+		partial[name] = &fstest.MapFile{Data: data}
+	}
+	return partial
+}
+
 // Stop at exactly the point where Notes exists but Requests does not.
 func TestInterruptedCampusResumes(t *testing.T) {
 	ctx := context.Background()
@@ -105,15 +157,7 @@ func TestInterruptedCampusResumes(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	partial := fstest.MapFS{}
-	for _, name := range []string{"0000_campus.sql", "0001_init.sql"} {
-		data, err := fs.ReadFile(Migrations(), name)
-		if err != nil {
-			t.Fatal(err)
-		}
-		partial[name] = &fstest.MapFile{Data: data}
-	}
-	if err := sqlitex.Migrate(ctx, db, partial); err != nil {
+	if err := sqlitex.Migrate(ctx, db, history(t, "0000_campus.sql", "0001_init.sql")); err != nil {
 		t.Fatal(err)
 	}
 	if err := db.Close(); err != nil {
