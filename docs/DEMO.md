@@ -4,7 +4,7 @@ South Bay Sailing Club lets community groups ask to hire its clubroom. Two group
 
 ## Start with the shared club database
 
-Each installation uses one SQLite file. For an existing campus, start from a consistent copy of its own request file. Keep the old shared starter database separate for rollback. The three Requests migrations retain their names and checksums. See Circuit v0.33.0 for the retired server settings.
+Each installation uses one SQLite file. For an existing campus, start from a consistent copy of its own request file. Keep the original file and the shared starter database separate for rollback. Requests refuses a starter database, even an empty one, and stops before migration if a campus still holds rows in `notes`. Leave those files intact. The administrator’s `internal_notes` are separate. Existing migrations keep their names and checksums. See Circuit v0.33.0 for the retired server settings.
 
 For a new demonstration, apply [the fictional reset input](../cmd/seed/testdata/requests.sql) once to a fresh migrated database. Regenerate the example at each reset to keep the room enquiries in the future. Keep this data out of ordinary installations.
 

@@ -29,7 +29,9 @@ In Chartroom, a member can compare descriptions when several requests on the pag
 6. South Bay demo only. Only club administrators can view its unresolved report, on screen only. No CSV download, status mail, external delivery or optional Front desk events are enabled for this increment. A future private demo inbox is separate.
 7. No card opens signed-in pages in the demonstration.
 
-provisional: retain the starter’s shared notes in the app database so the previous release can still use them after rollback. Requests does not declare the starter notes as records or provide a route to read or change them. Administrators’ internal notes on requests are separate.
+The starter table has no reader or writer in Requests. Keep every migration already recorded. Before retiring the empty table, refuse to start on any starter file or any campus file with rows in `notes`. Keep the original file for rollback. The administrator’s `internal_notes` belong to requests and remain in place.
+
+destroys-data: 0004_drop_notes.sql: the starter's demo notes, which this app never used
 
 ## Workflow
 
