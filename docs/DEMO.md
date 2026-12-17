@@ -6,7 +6,7 @@ South Bay Sailing Club lets community groups ask to hire its clubroom. Two group
 
 Each installation uses one SQLite file. For an existing campus, start from a consistent copy of its own request file. Keep the old shared starter database separate for rollback. The three Requests migrations retain their names and checksums. See Circuit v0.33.0 for the retired server settings.
 
-For a new demonstration, apply [the fictional reset input](../cmd/seed/testdata/requests.sql) once to a fresh migrated database. Regenerate the example at each reset to keep the room enquiries in the future. Keep this data out of ordinary installations.
+The shared demonstration sets `DEMO_RESET_EVERY`, such as `12h`. The app then replaces every request, comment, note and status change with [the fictional club records](../internal/store/demo_reset.sql) at each boundary of that period in UTC, and at once on a database with no request. The room enquiries are dated afresh at each reset, so they stay in the future. Leave `DEMO_RESET_EVERY` unset in an ordinary installation.
 
 On the administrator’s inbox, choose **Compare overlapping enquiries**. The committee finishes at 10 am but needs the room until 10.30. The next group starts at 11 but wants to set up at 10.15. Open the proposed reply to see the effect of moving the whole event by 15 minutes. The link disappears once no open enquiries on this page overlap.
 

@@ -47,6 +47,11 @@ type Config struct {
 	// ZoneUnset then says so, for the warning the app logs at start-up.
 	Zone      *time.Location
 	ZoneUnset bool
+
+	// DemoResetEvery is how often the shared demonstration's records are
+	// replaced with the fictional club records, from DEMO_RESET_EVERY, such
+	// as 12h. Zero, when the setting is absent, never resets.
+	DemoResetEvery time.Duration
 }
 
 const placeholder = "CHANGE_ME"
@@ -106,6 +111,14 @@ func Load() (Config, error) {
 		}
 	default:
 		errs = append(errs, fmt.Errorf("EMAIL_BACKEND must be off, log or smtp, not %q", c.EmailBackend))
+	}
+	if v := env("DEMO_RESET_EVERY", ""); v != "" {
+		d, err := time.ParseDuration(v)
+		if err != nil || d < time.Hour || d > 7*24*time.Hour || d%time.Hour != 0 {
+			errs = append(errs, errors.New("DEMO_RESET_EVERY must be a whole number of hours from 1h to 168h, such as 12h"))
+		} else {
+			c.DemoResetEvery = d
+		}
 	}
 	if c.EmailBackend != "off" {
 		a, err := mail.ParseAddress(env("EMAIL_FROM", ""))
