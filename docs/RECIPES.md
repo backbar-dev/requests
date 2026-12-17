@@ -2912,8 +2912,7 @@ In `cmd/server/main.go`, after the job queue is built and before
 runs; the starter's queue runs only once the app is active, so anywhere
 before `lc.Started()` is safe. Give `web.Deps` a field `Mailer
 *mail.Mailer`, set it to `queued`, and keep it on the server as
-`s.mailer`. Send from a request, so that the message keeps the person's
-workspace, and queue it in the same transaction as the write that calls
+`s.mailer`. Queue the message in the same transaction as the write that calls
 for it:
 
 ```go
@@ -2962,8 +2961,7 @@ The traps are these:
 - In the demonstration, address the message to the persona's own address
   as the app's records hold it, such as
   `ada.lovelace.k3m2qz@demo.example.invalid`. The capture transport
-  refuses any other recipient, and in an app with tenancy it refuses a
-  message with no workspace.
+  refuses any other recipient.
 - `mail.IsPermanent(err)` reports whether a send failed for good, such as
   a 5xx reply. `jobs.Permanent(err)` is different: it wraps an error so
   that the queue stops retrying the job. The Mailer already does both.

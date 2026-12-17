@@ -10,6 +10,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"regexp"
 	"runtime"
 	"strings"
 	"syscall"
@@ -667,5 +668,29 @@ func TestBrokenResultToolIsInconclusive(t *testing.T) {
 			must(t, os.WriteFile(path, []byte(broken), 0o644))
 			r.expect(r.run("SCENARIO=alpha"), "inconclusive")
 		})
+	}
+}
+
+// A run must exercise the app started with this run's private database.
+func TestPerfTargetsLocalApp(t *testing.T) {
+	r := newRepo(t)
+	res := r.run()
+	r.expect(res, "pass")
+	env, err := os.ReadFile(filepath.Join(r.fake, "server.env"))
+	if err != nil || !strings.Contains(string(env), "GATEWAY_SENDS_TEAM=\n") || strings.Contains(r.goLog(), "perf/gateway") {
+		t.Fatalf("unexpected gateway setup for the direct benchmark: %s (%v)", env, err)
+	}
+	addr, err := os.ReadFile(filepath.Join(r.fake, "server.addr"))
+	if err != nil || len(addr) == 0 {
+		t.Fatalf("missing app address: %v", err)
+	}
+	bases := regexp.MustCompile(`-e BASE=(\S+)`).FindAllStringSubmatch(r.k6Log(), -1)
+	if len(bases) == 0 {
+		t.Fatal("no scenario addressed the app")
+	}
+	for _, m := range bases {
+		if m[1] != "http://"+string(addr) {
+			t.Errorf("k6 was pointed at %s, want the app at %s", m[1], addr)
+		}
 	}
 }

@@ -82,12 +82,8 @@ if docker info >/dev/null 2>&1; then
   step "Access rules through the real gateway (kitgate)"
   go run "$KIT/cmd/kitgate@$KIT_VERSION" -image app:ci
 
-  if grep -qE '^(teams|tenancy):' app.yaml; then
-    skip "the standalone profile (app.yaml declares teams, which need Interlock; Authelia signs no team)"
-  else
-    step "The standalone profile, behind Caddy and Authelia without the platform"
-    scripts/standalone-check.sh app:ci
-  fi
+  step "The standalone profile, behind Caddy and Authelia without the platform"
+  scripts/standalone-check.sh app:ci
 else
   skip "gitleaks, the image build, the locked-down probe, kitgate and the standalone profile (Docker is not running)"
 fi

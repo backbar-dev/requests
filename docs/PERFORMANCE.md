@@ -60,20 +60,11 @@ below 200 ms at the 95th percentile under the load described above.
 
 Run the signed Requests journeys with
 `PERF_HARNESS=1 go test -tags kittest -count=1 -v ./internal/web -run '^TestQueryPlans$'`.
-One team starts with 1,000 requests and another with seven. Each request
-has an assignment, a comment, an internal note and a status change. A member
-submits a new request in each team. Submission queues its notice on the
-app database. The test leaves delivery stopped and verifies both queued jobs
-after observation. Members, volunteers and administrators also open their
-inboxes, threads, unresolved report or internal notes under the normal
-assignment and role rules.
-
-The log reports execution counts and plan findings by statement number. The
-test requires the same total team query count for the two fixture sizes
-and fails on any failed plan classification. Circuit v0.30.0 reported an
-unresolved table for the schema-qualified team check. With v0.30.1 the same
-journeys passed twice, with 13 query executions per team in each run.
-The performance runner still needs an adapter for its scored query-plan report.
+The test opens two separate databases, one with 1,000 requests and one
+with seven. A member submits a request in each. Members, volunteers and
+administrators open the pages allowed for their roles. The test checks
+the resulting row counts, measures the query count for both sizes and
+fails on a failed plan classification or a difference in query count.
 
 ### Work outside the request
 
@@ -118,13 +109,8 @@ people. It writes one record of the run to `perf/out/result.json`, with each
 scenario's k6 summary and a processor and memory profile beside it.
 `make perf SCENARIO=browse` runs one scenario.
 
-An app that keeps its records apart for each workspace accepts only
-identities the gateway has signed, so `make perf` starts `perf/gateway`, a
-stand-in for the gateway, in front of it. The stand-in signs each request
-k6 sends in the workspace `tenant-a`, or in the one its `Remote-Tenant`
-header names, and the app itself listens on a port of its own. The memory
-and processor figures are the app's alone. An app without workspaces runs
-without the stand-in, with k6 setting the identity headers itself.
+In the local benchmark k6 sends the identity headers directly to the app
+on its loopback address. The figures cover the app alone.
 
 k6 is pinned in `tools/perf/go.mod`, and `make perf` builds that version into
 `bin/k6` with Go the first time, which takes a few minutes. A k6 installed
@@ -150,11 +136,9 @@ sidecar file beside each dataset holds its checksum. A dataset whose
 checksum, plan or migrations no longer match is rebuilt; a good one is
 reused.
 
-The cached database holds requests for the fictional workspace `tenant-a`.
-The gateway stand-in signs that workspace. The seed command's `-install`
-option requires a new directory. It creates a fresh shared `app.db` and
-places a private copy of the cache at `teams/tenant-a/team.db`. Never
-copy the workspace file over the shared database.
+The seed command's `-install` option requires a new directory. Each run
+uses its own copy of the verified dataset as `app.db`. Changes made during
+the run leave the cache intact.
 
 Up to 10,000 requests go through the application store. Larger datasets
 use bulk inserts. Both paths check a sample through the store before the

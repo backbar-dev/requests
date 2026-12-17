@@ -196,7 +196,7 @@ start_box() {
 
   for i in $(seq 1 "$n"); do
     inner volume create "app$i" >/dev/null
-    inner run --rm -v "app$i:/data" -v /estate:/src "$ALPINE" sh -c 'test ! -e /data/app.db && test ! -e /data/teams && cp -R /src/dataset/app.db /src/dataset/teams /data/ && chown -R 65532:65532 /data' >/dev/null \
+    inner run --rm -v "app$i:/data" -v /estate:/src "$ALPINE" sh -c 'files=$(ls -A /data) && test -z "$files" && cp /src/dataset/app.db /data/app.db && chown 65532:65532 /data /data/app.db' >/dev/null \
       || { fact inconclusive "app-$i's data could not be prepared." "phase.$2"; return 1; }
     inner run -d --name "app-$i" --network estate --memory 128m --read-only --tmpfs /tmp \
       -e LISTEN_ADDR=:8080 -e "PUBLIC_URL=https://app-$i.estate" -e SQLITE_PATH=/data/app.db \
