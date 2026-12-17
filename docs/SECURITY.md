@@ -52,13 +52,8 @@ of compliance.
 
 ## Backups
 
-Machine stages the Requests volume’s shared database and team databases
-for restic and excludes the legacy hourly shared-only copy. Each staged
-database is internally consistent. Stop all Requests writers on the
-volume before capture when recovery needs a common point across the files.
-
-Before the app holds data you need to keep, verify a disposable restore
-with the expected service ownership and signed team identity. Reconcile
-expiries that occurred after capture before exposing the restored app.
+Machine stages the installation’s SQLite database for restic. The hourly
+copy is excluded. Verify a disposable restore with the expected service
+ownership and a known record before relying on a backup.
 Follow the [Requests data recovery steps](STANDALONE.md#moving-the-data)
 and the scaffold’s `docs/09-recovery.md`.

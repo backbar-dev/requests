@@ -24,7 +24,7 @@ This is the review inventory for the South Bay Sailing Club demonstration. The f
 - Request ID
 - My requests. Follow the requests you have sent to the club. You have not sent a request yet.
 - Preview. Request preview. Open request. Back to row.
-- Request inbox. Review, assign and follow up requests from club members. There are no requests in this workspace yet.
+- Request inbox. Review, assign and follow up requests from club members. There are no requests yet.
 - Inbox. Unresolved report. Club history. Older requests. [Priority label] priority.
 - Unresolved requests. Review requests that are submitted or in progress. There are no unresolved requests.
 
@@ -44,9 +44,9 @@ This is the review inventory for the South Bay Sailing Club demonstration. The f
 - This conversation shows only the latest 200 comments and status changes.
 - Request actions. Conversation. Comment. Add comment. Saving your comment… Your comment has been added. Enter a message of 1 to 2,000 characters.
 - [Actor] changed the status to [status label].
-- Triage. Category. Priority. Volunteer’s club email. Assign maintenance work to a volunteer in this workspace. Leave the field blank to remove the assignment. Save triage. The request details have been updated.
+- Triage. Category. Priority. Volunteer’s club email. Assign maintenance work to a volunteer. Leave the field blank to remove the assignment. Save triage. The request details have been updated.
 - Enter the volunteer’s club email address. Choose a priority from the list. Choose Maintenance to assign the request to a volunteer.
-- Open internal notes. Internal notes. Only administrators in this workspace can read these notes. No internal notes have been added. Internal note. Save the internal note. Your internal note has been saved.
+- Open internal notes. Internal notes. Only administrators can read these notes. No internal notes have been added. Internal note. Save the internal note. Your internal note has been saved.
 - Change status. Start work. Mark as resolved. Return to in progress. The status has been updated.
 - Confirm resolution. Earlier work on this request. Confirming closes this request. If work remains, tell the club what still needs doing. You have confirmed the resolution and closed the request.
 - This status change is no longer available. Check the current status below.
@@ -67,16 +67,16 @@ This is the review inventory for the South Bay Sailing Club demonstration. The f
 
 ## Access and privacy pages
 
-- Who can see requests. Your access depends on your role in the workspace and your relationship to the request.
-- Members can open the requests they sent. Volunteers can work on the maintenance requests assigned to them. Administrators can review requests and internal notes in their workspace.
+- Who can see requests. Your access depends on your role and your relationship to the request.
+- Members can open the requests they sent. Volunteers can work on the maintenance requests assigned to them. Administrators can review requests and internal notes.
 - Requests access matrix. Access by action and role. Action. Member. Volunteer. Administrator.
-- Action labels are List or read requests, Send a request, Add a comment, Change status, Confirm resolution, and Triage requests, read or add internal notes, and view the unresolved report. Cell labels are Own requests, Assigned maintenance, Workspace requests, Allowed and No access.
-- Workspace records require sign-in. People in a different workspace cannot read or change your records.
+- Action labels are List or read requests, Send a request, Add a comment, Change status, Confirm resolution, and Triage requests, read or add internal notes, and view the unresolved report. Cell labels are Own requests, Assigned maintenance, All requests, Allowed and No access.
+- Sign in to see your requests.
 - Privacy. Requests is a demonstration for South Bay Sailing Club. Use invented details only. Never enter real or sensitive information.
 - What the app holds. The app keeps the name and address supplied by the sign-in service, the request and its conversation, its assignment and status history, and any internal notes.
-- Who can see it. Members see their own requests. The assigned volunteer can see the maintenance requests allocated to them. Administrators in the same workspace can see requests and internal notes.
-- Where it is kept. Each workspace keeps its records in a separate database file. Status emails are switched off. Administrators can view unresolved requests in their workspace. CSV downloads are unavailable.
-- How long it is kept. The demonstration keeps requests while the workspace is retained. The demonstration coordinator can clear an expired workspace. Backup copies follow the server’s retention policy.
+- Who can see it. Members see their own requests. The assigned volunteer can see the maintenance requests allocated to them. Administrators can see requests and internal notes.
+- Where it is kept. The club keeps its requests in one database. Status emails are switched off. Administrators can view unresolved requests. CSV downloads are unavailable.
+- How long it is kept. The club can clear the demonstration records. Backup copies follow the server’s retention policy.
 - If you have a question about your information, you can contact [club contact address].
 
 ## Status email and noticeboard
@@ -85,7 +85,7 @@ Status email wording is proposed and delivery is disabled in this checkpoint.
 
 - Subject is “The status of your club request has changed”.
 - Plain-text body is “The status of your request has changed to [status label]. You can read the conversation at [request link].”
-- Noticeboard wording belongs to the Front desk. Requests declares `request.submitted` and `request.resolved` in `app.yaml`. For South Bay, leave both `EVENTS_URL` and `EVENTS_TOKEN` unset. With both omitted, neither event is sent. The optional resource keys are `dinghy`, `keelboat`, `rescue_boat`, `clubroom`, `boat_shed`, and `ramp`.
+- Noticeboard wording belongs to the Front desk. Requests sends no noticeboard events.
 
 ## Development page
 

@@ -2,10 +2,7 @@
 
 Use the [Backbar engineering handbook](https://github.com/backbar-dev/engineering) for shared practices. Run `backbar guide app` when available.
 
-Read the [Requests walkthrough](docs/DEMO.md) for the current candidate. The
-workspace and Front desk recipes in the kit describe the earlier pilot. Do not
-restore team settings or start a legacy workspace. The supported replacement
-uses one database per installation. Keep sign-in in the gateway.
+Read the [Requests walkthrough](docs/DEMO.md) for the current candidate. Each installation uses one database. Keep sign-in in the gateway.
 
 This app is designed for a shared, hardened server behind a sign-in gateway. Other
 apps, and other people's information, live on the same server, so a few rules
@@ -287,7 +284,7 @@ address, and never for the organisation's network or a card, which name nobody.
 - Never run other programs (`os/exec`, `os.StartProcess`) or load code at run
   time (`plugin`).
 
-## Workspaces, notifications, the noticeboard and the Front desk
+## Notifications, the noticeboard and the Front desk
 
 The kit has optional capabilities that the starter does not use. Each one
 has a recipe in `docs/RECIPES.md`, and each is off until the app wires it

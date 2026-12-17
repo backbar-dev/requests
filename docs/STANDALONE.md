@@ -5,12 +5,9 @@ host with Docker. They start Caddy for HTTPS, Authelia for sign-in and the
 app. Caddy uses the platform’s generated route file
 `deploy/apps/requests/requests.caddy`.
 
-Requests declares workspaces with `teams` in `app.yaml` and needs a
-gateway that supplies compatible signed team identity, such as Interlock.
-The bundled Authelia profile cannot supply that claim. Requests refuses to
-start under that profile, and `scripts/standalone-check.sh` records the
-skip. Use the platform or an equivalently configured signed-team environment
-to serve restored Requests data.
+Use a separate installation, volume and address for each campus. The
+[Requests walkthrough](DEMO.md#start-with-the-shared-club-database)
+explains how to select the correct file when moving from the pilot.
 
 `scripts/standalone-check.sh` starts this profile with test people and checks
 its boundary. `make standalone` and `make ci` run the check on your computer,
@@ -24,9 +21,8 @@ and the template's CI runs it on every change to the template.
 | Who holds each role | The platform owner sets each role on the gateway's admin pages, by domain, list or named person. | Each person's groups in `users.yml` are their roles. A group gives the same role in every app on the host. |
 | Guests, network access and break-glass cards | The gateway offers all three. | None of the three exists. A page that a network or a card could open on the platform needs a signed-in person here. |
 | Signed identity | The gateway signs every identity it sends, and an app set to enforce refuses any identity the gateway did not sign. | Signed identity is off. The app trusts the identity headers because Caddy is the only way in, as the next section explains. |
-| Workspaces | Interlock signs the workspace each person works in, and an app with workspaces keeps each workspace's records apart. | An app with workspaces cannot run. |
 | The host | The platform hardens the host to CIS Level 2, audits it, and applies security updates. | The host's owner hardens and updates the host. |
-| Backups | Machine stages the shared and team databases for restic and excludes the legacy hourly copy. | The operator arranges backup and verifies recovery of the complete data set. |
+| Backups | Machine stages the installation’s database for restic and excludes the legacy hourly copy. | The operator arranges backup and verifies recovery of the complete data set. |
 | Deploying | Once push to deploy is on, each push to `main` reaches the server within about fifteen minutes. | You pin the new image and restart the app. |
 | Updates | Renovate keeps every image on the server current. | Renovate proposes new Caddy and Authelia images in the app's repository, and you apply them on the host. |
 | Alerts and logs | The platform sends alerts, keeps the access log and exports the logs. | Docker keeps each container's log on the host. |
@@ -115,18 +111,14 @@ app's `app.yaml`.
 
 ## Moving the data
 
-Requests stores shared state and team expiry records in `/data/app.db`
-and requests in `/data/teams/<team>/team.db`. The legacy hourly
-`/data/snapshot/app.db` file only covers the shared database.
+Requests keeps the installation’s records in `/data/app.db`. The hourly
+copy in `/data/snapshot/` is separate. Keep the original files for rollback
+and restore into an empty application volume.
 
 ### Bringing the data from the platform
 
-Choose a capture taken with every Requests writer on the source volume
-stopped when you need one recovery point across the shared database and
-team files. Check that the backup contains the shared database and the team
-files expected at capture. Keep the destination isolated from user traffic.
-Stop all Requests writers there and use an empty application data volume.
-Restoring over an earlier volume can leave unrelated team files in place.
+Select the backup of the right installation. Keep the destination isolated
+from traffic and stop all Requests processes there before placing any files.
 
 - **Latest backup at the original paths.** Machine’s files-only restore
   selects the latest snapshot tagged `requests-files` and writes to the
@@ -138,32 +130,21 @@ Restoring over an earlier volume can leave unrelated team files in place.
   0644. Confirm the target directory ownership and database access for the
   account that runs Requests.
 - **Named backup or a different volume.** Use Restic to extract the selected
-  snapshot into scratch. Take the SQLite files from the service staging
-  subtree and remap each recorded original path into the empty destination.
-  Preserve `app.db` and `teams/<team>/team.db` relative to the volume root.
+  snapshot into scratch. Take the staged `app.db` from
+  the service staging directory and place it at the volume root.
   Set the ownership and permissions required by the Requests service. The
   supplied container runs as UID and GID 65532. Check them before starting
   the app.
 
-Before exposing the restored app, obtain the complete team lifecycle
-changes since capture from the current authority. Start Requests with
-public traffic disconnected, and apply later expiries through the
-authenticated Circuit lifecycle endpoint `/_kit/team/expire`. Captured tombstones keep teams
-already expired at capture closed. Later expiries need this separate
-reconciliation. Verify that the restored service opens a known active
-record and refuses a known expired team under compatible signed team
-identity. Verify later-expiry tombstones persist and record the selected
-backup, affected teams and result. Reconnect public traffic only after
-those checks pass.
+Before reconnecting traffic, verify the database belongs to the intended
+installation, check that a known request opens and check access with the
+intended roles. Record the selected backup and the result.
 
 ### Backing up
 
 Set Machine’s backup path to the app volume root as shown in
-`backup.env.example`. Keep SQLite staging enabled and exclude the legacy
-`snapshot/` directory. Each staged database is an individually consistent
-SQLite copy. To get one recovery point across the shared database and the
-team directory, run the backup while all Requests processes using that
-volume are stopped. Without Machine's backup role, take a cold copy of
+`backup.env.example`. Keep SQLite staging enabled and exclude the
+`snapshot/` directory. Without Machine's backup role, take a cold copy of
 the app volume after an orderly stop. Repeat the restore checks on a
 disposable volume before relying on the backup.
 

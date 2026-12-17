@@ -274,6 +274,20 @@ func expectOutcome(t *testing.T, r result, outcome string, code int) {
 	}
 }
 
+func ranK6(log string) bool {
+	return strings.Contains(log, " /k6 run ")
+}
+
+func TestK6Invocation(t *testing.T) {
+	const saved = "docker save -o /tmp/tmp.1k6B/app.tar estate-app:local\n"
+	if ranK6(saved) {
+		t.Fatal("k6 in a temporary path counted as a load test")
+	}
+	if !ranK6(saved + "docker run -d --name estate-k6-12 alpine /k6 run --quiet script.js\n") {
+		t.Fatal("missed the k6 container")
+	}
+}
+
 func TestSkipReasons(t *testing.T) {
 	cases := []struct {
 		name   string
@@ -302,7 +316,7 @@ func TestSkipReasons(t *testing.T) {
 			e := newEnv(t, c.docker)
 			r := e.script(c.env...)
 			expectOutcome(t, r, "skipped", 2)
-			if strings.Contains(e.dockerLog(), "k6") {
+			if ranK6(e.dockerLog()) {
 				t.Errorf("k6 ran although the estate was skipped")
 			}
 			if _, err := os.Stat(filepath.Join(e.dir, "pwned")); err == nil {

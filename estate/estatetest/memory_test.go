@@ -76,6 +76,15 @@ func TestWorkingSetNotLifetimePeak(t *testing.T) {
 	if r.record == nil {
 		t.Fatalf("no record\n%s", tail(r.output))
 	}
+	// Use the real seed layout. The fake Docker logs cp without checking
+	// that its sources exist, which once hid a second, missing directory.
+	log := e.dockerLog()
+	if !ranK6(log) {
+		t.Error("expected a load test in the running estate")
+	}
+	if !strings.Contains(log, "cp /src/dataset/app.db /data/app.db") {
+		t.Error("each app must start from the single database that seed installs")
+	}
 	for _, name := range []string{"mixed", "noisy"} {
 		p := phaseOf(t, r, name)
 		if v, _ := p["box_working_set_peak_mib"].(float64); v != 200 {

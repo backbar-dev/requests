@@ -72,10 +72,8 @@ server in detail (https://github.com/backbar-dev/machine/blob/main/docs/16-worki
 
    For South Bay, keep the personal data classification and use invented
    details only. Keep `EMAIL_BACKEND=off` and leave `MAIL_TRANSPORT` unset.
-   Omit both `EVENTS_URL` and `EVENTS_TOKEN` to keep Front desk events off.
-   Declaring events in `app.yaml` does not enable them. Setting just one
-   of the pair prevents startup. Only administrators can view the unresolved
-   report for their own workspace, and only on screen.
+   Requests sends no Front desk events. Only administrators can view
+   the unresolved report, and only on screen.
    There is no CSV download, status email or external delivery.
 
 6. **Roles.** Once the app is deployed, the sign-in service's admin pages
@@ -105,8 +103,8 @@ server in detail (https://github.com/backbar-dev/machine/blob/main/docs/16-worki
    writes `secrets/backup/services/<name>.env.sops`. The deploy installs it
    for restic. Set the backup path to the Requests data volume root and the
    exclusion to its `snapshot/` directory. The Machine SQLite stager copies
-   `app.db` and `teams/<team>/team.db` without backing up their live journal
-   files. Check that both kinds of database appear in the first backup. See
+   `app.db` without backing up its live journal files. Check that the first
+   backup includes this installation’s database. See
    [Moving the data](STANDALONE.md#moving-the-data) for the recovery boundary
    and post-restore checks.
 9. **DNS and deploy.** Point `<subdomain>.<domain>` at the server, then

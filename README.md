@@ -10,7 +10,7 @@ The [original brief](https://journal.backbar.run/apps/requests/#brief) and [earl
 
 ## Development status
 
-The current checkout still contains the pilot’s workspace storage. The supported replacement will use one SQLite database per installation. Do not enable the retired team settings or create a workspace to run this candidate. Full sign-in and database testing await the matching Interlock and Circuit releases.
+Each installation uses one SQLite database. For a campus moving from the pilot, follow [the database instructions](docs/DEMO.md#start-with-the-shared-club-database) and keep its original files separate for rollback.
 
 Use fictional details only. The local walkthrough uses simulated roles and temporary records. The app uses Melbourne time by default. Keep external email, captured delivery and noticeboard events off. The gateway handles sign-in and codes. The demo server owns the optional word filter and the planned reset of shared examples.
 
