@@ -8,14 +8,14 @@ shares, and in the platform's sign-in gateway and Caddy.
 
 | Invariant | How it is enforced | Proven by |
 |---|---|---|
-| Only the gateway can say who a person is | Caddy deletes any `Remote-*` header a client sends and sets the gateway's; the app publishes no port, so Caddy is the only way in | `kitgate` sends forged headers to every gated route and requires the gateway to refuse; the container probe sends repeated headers; `kitlint all` refuses `ports:`, `network_mode`, extra and external networks, host-path and docker.sock mounts, `cap_add`, `userns_mode` and any security option that turns a protection off; the server's compose audit checks the same on the running containers |
+| Only the gateway can say who a person is | Caddy deletes any `Remote-*` header a client sends and sets the gateway's; the app publishes no port and accepts identity only from the configured proxy address | `kitgate` sends forged headers to every gated route and requires the gateway to refuse; the container probe sends repeated headers; `kitlint all` refuses `ports:`, `network_mode`, extra and external networks, host-path and docker.sock mounts, `cap_add`, `userns_mode` and any security option that turns a protection off; the server's compose audit checks the same on the running containers |
 | Every route declares who may reach it | A route cannot be registered without an access level; the Caddy snippet is generated from the same list | The kit's router tests; `kitlint all` fails on a hand-edited or stale snippet |
 | Caddy's gate is never weaker than the app's | Each level maps to exactly one Caddy guard | `kitgate` signs in as five kinds of person and requires every refusal to come from the gateway itself, not only from the app |
 | A public page never sees an identity | The router deletes identity headers on public and webhook routes, and Caddy strips them with `strip_public` | The kit's router tests; `kitgate` |
 | Writes come only from the app's own pages | The router refuses a state-changing request whose origin is not `PUBLIC_URL` | The kit's secure tests (sibling subdomain, `Origin: null`, lookalike hosts); `kitgate` cross-site writes |
 | No script runs that the app did not ship | A CSP with a per-response nonce and no `unsafe-eval` or `unsafe-inline`; no inline handlers or styles | `e2e/browser_check.py` fails on any CSP violation; `kitlint` refuses inline handlers, `style=`, `hx-on`, `x-html` and escape-bypassing types |
-| The app talks only to declared services | `s.http` reaches only `app.yaml`'s hosts, over HTTPS, never an internal address; every third-party library is declared in `app.yaml`; the server's firewall limits outbound ports, not hosts | The kit's egress tests; `kitlint` refuses the usual ways of making another client or connection, an undeclared library, and a replaced or outdated kit. It checks ordinary code, and is not a sandbox: code written to evade it can |
-| A person reaches only the records the app declares for them | Each table of people's records is declared under `records` in `app.yaml`; the store's functions for it take an `ownership.Grant` or `ownership.Scope`, which only a check gives, so a handler that forgets the check does not compile; another person's record answers exactly as a missing one does; a break-glass card and the organisation's network never pass `private` or `managed` | `internal/web` `TestAccessMatrix` against `design-docs/access-matrix.md`, with testkit's tampering cases; the kit's `ownership` and `testkit` tests; the weekly mutation run (`.github/workflows/mutation.yml`) requires the matrix to fail when the checks on any declared table are switched off |
+| The app talks only to declared services | `s.http` reaches only `backbar.yaml`'s hosts, over HTTPS, never an internal address; every third-party library is declared in `backbar.yaml`; the server's firewall limits outbound ports, not hosts | The kit's egress tests; `kitlint` refuses the usual ways of making another client or connection, an undeclared library, and a replaced or outdated kit. It checks ordinary code, and is not a sandbox: code written to evade it can |
+| A person reaches only the records the app declares for them | Each table of people's records is declared under `circuit.records` in `backbar.yaml`; the store's functions for it take an `ownership.Grant` or `ownership.Scope`, which only a check gives, so a handler that forgets the check does not compile; another person's record answers exactly as a missing one does; a break-glass card and the organisation's network never pass `private` or `managed` | `internal/web` `TestAccessMatrix` against `design-docs/access-matrix.md`, with testkit's tampering cases; the kit's `ownership` and `testkit` tests; the weekly mutation run (`.github/workflows/mutation.yml`) requires the matrix to fail when the checks on any declared table are switched off |
 | Group membership stays in the gateway | The app reads it from each request, or from the gateway's members endpoint at the moment of use | `kitgate` reads a declared group through the app and requires an undeclared one to be refused |
 | The dev sign-in stand-in never ships | It is compiled only with the `dev` tag | CI greps the image for it and requires `/dev/identity` to answer 404 |
 | A request cannot exhaust memory | The kit's router caps every request body at 64 KiB (256 KiB for a webhook) before anything parses it; the server's read and header timeouts bound slow clients | The kit's router and webhook tests; `internal/web` `TestOversizedBodyRefused` |
@@ -23,16 +23,17 @@ shares, and in the platform's sign-in gateway and Caddy.
 
 Without the platform, in the standalone profile (`docs/STANDALONE.md`),
 Authelia takes the gateway's place and signed identity is off. The first
-invariant then rests on Caddy and the network alone: Caddy deletes every
-`Remote-*` header a client sends and sets Authelia's, and the app's network is
-shared only with Caddy. `scripts/standalone-check.sh` proves each part,
-including with a header echo in the app's place.
+invariant still requires a connection from Caddy's fixed address.
+Caddy deletes every `Remote-*` header a client sends and sets Authelia's.
+Only Caddy joins the app on its network. `scripts/standalone-check.sh`
+checks the headers and refusal of a second peer. `scripts/ci.sh` verifies
+that protected routes prevent startup without `BACKBAR_PROXY_ADDRESS`.
 
 ## What the app must get right itself
 
 The kit cannot know which records belong to whom until the app declares
 them. Each table that holds people's records must be declared under
-`records` in `app.yaml`, with rules the author has agreed, and each action
+`circuit.records` in `backbar.yaml`, with rules the author has agreed, and each action
 on it must have a row in `design-docs/access-matrix.md`. kitlint warns about
 a table that looks as though it holds people's records but is not declared,
 and about SQL that reaches a declared table without a grant or scope; the
@@ -42,9 +43,9 @@ says so. Who holds each role is decided on the sign-in service's admin
 pages, so a page for one organisation's staff relies on the user role being
 given to that organisation's domain there.
 
-## Sensitive information (`data_class: health`)
+## Sensitive information (`data.class: health`)
 
-`data_class: health` puts a prototype banner on every page and a warning on
+`data.class: health` puts a prototype banner on every page and a warning on
 every CI run until `compliance/health-attestation.md` records that the
 server meets the compliance pack's safeguards. The file is a record that the
 owner reviews through CODEOWNERS; its existence is not, by itself, evidence

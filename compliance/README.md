@@ -1,6 +1,6 @@
 # Compliance
 
-An app whose `app.yaml` says `data_class: health` holds sensitive
+An app whose `backbar.yaml` says `data.class: health` holds sensitive
 information about identifiable people, such as health records. Before it
 holds real sensitive information, the server it runs on must meet the
 platform's tripwire: hosting in the jurisdiction the server's compliance pack requires, TOTP for administrators, and encryption at rest. The server repo's compliance pack sets these out.
@@ -12,4 +12,4 @@ every page of the app carries a banner stating that it is a prototype and
 must not hold real sensitive information, and every CI run gives the same warning. Nothing
 is blocked: prototypes can be built and shown.
 
-This folder is listed in CODEOWNERS, as is `app.yaml`.
+This folder is listed in CODEOWNERS, as is `backbar.yaml`.

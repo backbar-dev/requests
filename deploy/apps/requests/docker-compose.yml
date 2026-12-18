@@ -1,7 +1,6 @@
-# Copy this folder to apps/requests/ in the server repo, then pin the image
-# by digest (image: ghcr.io/example-owner/requests:main@sha256:...). CI moves the "main"
-# tag with every build, and the server repo's Renovate proposes each new
-# digest. Renovate leaves this copy unpinned.
+# Build-time hardening check. Machine renders the installed service from
+# backbar.yaml and sets BACKBAR_PROXY_ADDRESS for each copy. A protected
+# route cannot run from this example alone.
 services:
   requests:
     image: ghcr.io/example-owner/requests:main

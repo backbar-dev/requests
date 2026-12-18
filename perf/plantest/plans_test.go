@@ -13,7 +13,7 @@ package plantest
 //   - a count without its scan: comment, a declaration with an empty
 //     reason, and a notes list without its LIMIT each make it fail.
 //
-// Every test here skips, with its reason, once app.yaml declares no notes
+// Every test here skips, with its reason, once backbar.yaml declares no notes
 // table, keeps it only for rollback, or isolates notes by team: such an app has
 // nothing here to prove.
 //
@@ -33,7 +33,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/backbar-dev/circuit/manifest"
+	"github.com/backbar-dev/circuit/backbar"
 )
 
 var repoRoot = func() string {
@@ -57,17 +57,17 @@ var scanComment = regexp.MustCompile(`/\*\s*scan:\s*(.*?)\s*\*/|--\s*scan:\s*([^
 // notes").
 func starterNotes(t *testing.T) {
 	t.Helper()
-	b, err := os.ReadFile(filepath.Join(repoRoot, "app.yaml"))
+	file, err := backbar.LoadDir(repoRoot)
 	if err != nil {
 		t.Fatal(err)
 	}
-	m, err := manifest.Parse(b)
+	m, err := file.Manifest()
 	if err != nil {
 		t.Fatal(err)
 	}
 	_, ok := m.RecordFor("notes")
 	if !ok {
-		t.Skip("app.yaml declares no notes table, so this test of the starter's notes does not apply; TestQueryPlans checks the app's own pages")
+		t.Skip("backbar.yaml declares no notes table, so this test of the starter's notes does not apply; TestQueryPlans checks the app's own pages")
 	}
 
 }
