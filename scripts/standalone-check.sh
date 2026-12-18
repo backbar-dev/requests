@@ -25,10 +25,9 @@ IMAGE="${1:-app:ci}"
 ECHO_IMAGE="traefik/whoami:v1.12.0@sha256:c4717a8d1f0134a7444e24f881160e033991f23027c6c5a9a3f8fd22e70d1d44"
 CURL_IMAGE="curlimages/curl:8.23.0@sha256:3fb7e13e5d179a845c97d78204f3f1064d1907037f26a3ebf91710571151fd93"
 AUTHELIA_IMAGE="$(sed -n 's/^ *image: \(authelia\/authelia:.*\)$/\1/p' deploy/standalone/docker-compose.yml)"
-NAME="$(sed -n 's/^name: *//p' app.yaml)"
-SUB="$(sed -n 's/^subdomain: *//p' app.yaml)"
+NAME="$(sed -n 's/^name: *//p' backbar.yaml)"
 DOMAIN=standalone.internal
-APP_HOST="$SUB.$DOMAIN"
+APP_HOST="$NAME.$DOMAIN"
 PROJECT="standalone-check-$$"
 
 fail() { echo "standalone-check: FAIL: $*" >&2; exit 1; }
@@ -50,7 +49,7 @@ cleanup() {
     exit $status
   fi
   docker rm -f "$PROJECT-probe" >/dev/null 2>&1 || true
-  COMPOSE_PROFILES=echo compose down -v --remove-orphans >/dev/null 2>&1 || true
+  COMPOSE_PROFILES="echo" compose down -v --remove-orphans >/dev/null 2>&1 || true
   rm -rf "$work"
   exit $status
 }
@@ -62,7 +61,10 @@ cp -R deploy/standalone "$work/deploy/standalone"
 cp "deploy/apps/$NAME/$NAME.caddy" "$work/deploy/apps/$NAME/"
 s="$work/deploy/standalone"
 rand() { od -An -tx1 -N32 /dev/urandom | tr -d ' \n'; }
-printf 'DOMAIN=%s\nACME_EMAIL=check@example.org\n' "$DOMAIN" > "$s/.env"
+# The test profile gets its own private network and ignores any operator setting.
+unset STANDALONE_PREFIX
+printf 'DOMAIN=%s\nACME_EMAIL=check@example.org\nSTANDALONE_PREFIX=10.203.%d\n' \
+  "$DOMAIN" "$((1 + $$ % 254))" > "$s/.env"
 printf 'AUTHELIA_SESSION_SECRET=%s\nAUTHELIA_STORAGE_ENCRYPTION_KEY=%s\nAUTHELIA_IDENTITY_VALIDATION_RESET_PASSWORD_JWT_SECRET=%s\n' \
   "$(rand)" "$(rand)" "$(rand)" > "$s/authelia.env"
 printf 'PUBLIC_URL=https://%s\nGATEWAY_ASSERTION=off\nEMAIL_BACKEND=off\n' "$APP_HOST" > "$s/app.env"
@@ -228,6 +230,19 @@ for target in "http://$NAME:8080/healthz" "http://$app_ip:8080/healthz"; do
   fi
 done
 pass "neither the outside network nor Authelia's reaches the app"
+
+# The app believes identity headers only from Caddy's fixed address on the
+# app network, so another container there that forges them is refused.
+caddy_app_ip="$(docker inspect -f "{{(index .NetworkSettings.Networks \"${PROJECT}_app\").IPAddress}}" "$(compose ps -q caddy)")"
+proxy_ip="$(docker inspect -f '{{range .Config.Env}}{{println .}}{{end}}' "$app_id" | sed -n 's/^BACKBAR_PROXY_ADDRESS=//p')"
+[[ -n "$caddy_app_ip" && "$proxy_ip" == "$caddy_app_ip" ]] \
+  || fail "the app's BACKBAR_PROXY_ADDRESS is '$proxy_ip', and Caddy is at '$caddy_app_ip' on the app network"
+pass "the app takes identity only from Caddy's address on the app network, $caddy_app_ip"
+got="$(docker run --rm --network "${PROJECT}_app" "$CURL_IMAGE" -s -o /dev/null -w '%{http_code}' --max-time 5 \
+  -H 'Remote-User: Alex Admin' -H 'Remote-Email: alex@example.org' -H 'Remote-Roles: user,admin' \
+  "http://$app_ip:8080/requests" 2>/dev/null || true)"
+[[ "$got" == 401 ]] || fail "another container on the app network sent forged identity headers to the app and got $got, not 401"
+pass "another container on the app network that forges identity headers is refused"
 
 # 6. What reaches the app. A header echo takes the app's place, under the
 # app's name and on the app's network, and prints the headers Caddy sends.

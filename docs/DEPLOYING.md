@@ -8,13 +8,13 @@ page sets out what each of you does.
 
 1. **Get CI green on `main`.** Every push to `main` builds the image and
    publishes it as `ghcr.io/<owner>/<repo>`, tagged `main` and
-   `sha-<commit>`. The app is ready to hand over once the CI run on `main`
-   has passed.
+   `sha-<commit>`. A green build verifies the image. Registration also
+   needs the matching Machine release and a verified declaration.
 2. **Fill in the design docs.** `design-docs/_index.md` says what the app is
    for, who uses it and who decides its rules. If the app holds personal or
    health information, `design-docs/privacy.md` and the `/privacy` page must
    say what it holds and for how long.
-3. **Check `app.yaml`.** The data class must be honest, and every outside
+3. **Check `backbar.yaml`.** The data class must be honest, and every outside
    service the app talks to must be listed.
 4. **Check who can pull the image.** Run `make image-access`. An image
    from a public repository is public, and the server pulls it without
@@ -40,14 +40,12 @@ These steps run in the server repo, as the scaffold's
 `docs/16-working-on-a-server.md` covers settings and one-off commands on the
 server in detail (https://github.com/backbar-dev/machine/blob/main/docs/16-working-on-a-server.md).
 
-1. **Add the app.** Copy `deploy/apps/<name>/` from the app's repository to
-   `apps/<name>/`. Pin the image by digest:
-   `image: ghcr.io/<owner>/<repo>:main@sha256:<digest>`, where
-   `docker buildx imagetools inspect ghcr.io/<owner>/<repo>:main` shows the
-   digest. Add `- apps/<name>/docker-compose.yml` to the `include:` list in
-   the root `docker-compose.yml`. If the image is private, the server must
-   be signed in to GHCR before the first deploy, as "A private image" below
-   describes.
+1. **Check the app.** Review `backbar.yaml`, the image digest and the
+   decisions for this copy together. Machine renders the service and sets
+   `BACKBAR_PROXY_ADDRESS` to Caddy's fixed address on the copy's own
+   network. The example under `deploy/apps/` is a build check. It cannot
+   select that address. Wait for a server release supporting this handover
+   before registration or deployment.
 2. **Render the routes.** Run
    `bash scaffold/docker/render-caddy-routes.sh && git add .generated`. The
    app's `.caddy` file is generated from its routes, so it is copied as it
@@ -79,7 +77,7 @@ server in detail (https://github.com/backbar-dev/machine/blob/main/docs/16-worki
 6. **Roles.** Once the app is deployed, the sign-in service's admin pages
    list it with the roles from its snippet. Give each role to the people the
    author named: a domain group, a list or named people.
-7. **Group members.** If `app.yaml` lists groups under `members`, the
+7. **Group members.** If `backbar.yaml` lists groups under `directory`, the
    app's snippet carries a `scaffold-members` line, and the route renderer
    adds the app to the gateway's list of readers by itself. The only secret
    is a token shared by the app and the gateway (the name upper-cased, with
@@ -157,7 +155,7 @@ gh attestation verify oci://ghcr.io/<owner>/<repo>:main --owner <owner> \
 
 ### An app with sensitive information
 
-If `app.yaml` says `data_class: health`, the app shows a prototype banner on
+If `backbar.yaml` says `data.class: health`, the app shows a prototype banner on
 every page until `compliance/health-attestation.md` exists in its
 repository. Before real sensitive information goes in, the server must
 meet the tripwire in its compliance pack: hosting in the jurisdiction the server's compliance pack requires, TOTP for

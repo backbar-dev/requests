@@ -210,7 +210,8 @@ func startInstance(t *testing.T, bin, data string) (*exec.Cmd, string) {
 		"LISTEN_ADDR="+addr, "PUBLIC_URL="+base,
 		"SQLITE_PATH="+filepath.Join(data, "app.db"),
 		"SNAPSHOT_PATH="+filepath.Join(data, "snapshot", "app.db"),
-		"EMAIL_BACKEND=off", "MAIL_TRANSPORT=", "TIME_ZONE=Australia/Melbourne")
+		"EMAIL_BACKEND=off", "MAIL_TRANSPORT=", "TIME_ZONE=Australia/Melbourne",
+		"BACKBAR_PROXY_ADDRESS=127.0.0.1")
 	cmd.Stdout = io.Discard
 	cmd.Stderr = io.Discard
 	if err := cmd.Start(); err != nil {

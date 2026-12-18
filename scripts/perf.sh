@@ -12,7 +12,7 @@
 # every scenario ran and met its thresholds. perf/result decides the outcome
 # from the facts gathered here; this script only gathers them.
 set -uo pipefail
-cd "$(dirname "$0")/.."
+cd "$(dirname "$0")/.." || exit 1
 
 PORT="${PERF_PORT:-8090}"
 PPROF_PORT="${PPROF_PORT:-6061}"
@@ -153,7 +153,7 @@ CGO_ENABLED=0 go build -tags perf -trimpath -o bin/perf-server ./cmd/server \
   || inconclusive "The app did not build with the profiler."
 
 listen="127.0.0.1:${PORT}"
-env LISTEN_ADDR="$listen" PUBLIC_URL="$BASE" PPROF_PORT="$PPROF_PORT" \
+env LISTEN_ADDR="$listen" PUBLIC_URL="$BASE" PPROF_PORT="$PPROF_PORT" BACKBAR_PROXY_ADDRESS=127.0.0.1 \
   SQLITE_PATH="$data_dir/app.db" SNAPSHOT_PATH="$work/snapshot/app.db" \
   EMAIL_BACKEND=log EMAIL_FROM='Perf <perf@example.org>' \
   bin/perf-server >"$OUT/server.log" 2>&1 &

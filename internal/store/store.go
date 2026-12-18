@@ -44,7 +44,7 @@ type Store struct {
 }
 
 // Open opens the database at path, checks it, runs the migrations and
-// builds the ownership policy from records in app.yaml, which refuses a
+// builds the ownership policy from circuit.records in backbar.yaml, which refuses a
 // declared table or column that the database lacks.
 func Open(ctx context.Context, path string) (*Store, error) {
 	// Two first starts can contend while SQLite enables WAL on the new file.
@@ -102,7 +102,7 @@ func Open(ctx context.Context, path string) (*Store, error) {
 }
 
 // Records is the ownership policy for the tables under records in
-// app.yaml. Handlers check with it before they call a store function that
+// backbar.yaml. Handlers check with it before they call a store function that
 // takes an ownership.Grant or ownership.Scope.
 func (s *Store) Records() *ownership.Policy { return s.own }
 

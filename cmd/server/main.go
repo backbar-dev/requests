@@ -4,8 +4,8 @@
 //	server -healthcheck  probe the running server (the container healthcheck)
 //	server -routes       print every route and its access level
 //	server -caddy        print the Caddy snippet generated from the routes
-//	server -connections  print design-docs/connections.md from app.yaml
-//	server -records      print design-docs/records.md from app.yaml and the code
+//	server -connections  print design-docs/connections.md from backbar.yaml
+//	server -records      print design-docs/records.md from backbar.yaml and the code
 //	server -declaration  print deploy/declaration.json, which the image carries
 //	                     as a label for the server's policy check
 //	server -members G    print group G's members as the gateway gives them to
@@ -30,7 +30,6 @@ import (
 	"github.com/backbar-dev/circuit/lease"
 	"github.com/backbar-dev/circuit/lifecycle"
 	"github.com/backbar-dev/circuit/ownership"
-	"github.com/backbar-dev/circuit/router"
 	"github.com/backbar-dev/circuit/serve"
 	"github.com/backbar-dev/circuit/sqlitex"
 
@@ -138,12 +137,7 @@ func main() {
 			os.Stdout.Write(b)
 			return
 		}
-		roles := make([]router.RoleDecl, 0, len(m.Roles))
-		for _, r := range m.Roles {
-			roles = append(roles, router.RoleDecl{Name: r.Name, Label: r.Label})
-		}
-		out, err := rt.Caddy(router.Site{Name: m.Name, Host: m.SiteHost(), Port: m.Port,
-			MemberGroups: m.Members, Label: m.Title, Roles: roles})
+		out, err := rt.Caddy(declaration.Site(m))
 		if err != nil {
 			fatal(err)
 		}

@@ -79,9 +79,10 @@ services:
       - caddy_data:/data
       - caddy_config:/config
     networks:
-      - edge
-      - auth
-      - app
+      edge: {}
+      auth: {}
+      app:
+        ipv4_address: &proxy "${STANDALONE_PREFIX:?Set STANDALONE_PREFIX in .env}.2"
     healthcheck:
       test: ["CMD-SHELL", "wget -q -O /dev/null http://127.0.0.1:2019/config/ || exit 1"]
       interval: 15s
@@ -149,6 +150,8 @@ services:
     env_file:
       - path: ./app.env
         required: true
+    environment:
+      BACKBAR_PROXY_ADDRESS: *proxy
     volumes:
       - app_data:/data
     networks:
@@ -164,9 +167,15 @@ networks:
   edge: {}
   auth: {}
   # internal: no route to the internet. An app that lists outside services
-  # under outbound in app.yaml needs a second network that has one.
+  # under outbound in backbar.yaml needs a second network that has one.
   app:
     internal: true
+    enable_ipv6: false
+    ipam:
+      config:
+        # Keep Caddy's fixed address outside the dynamic pool.
+        - subnet: "${STANDALONE_PREFIX:?Set STANDALONE_PREFIX in .env}.0/24"
+          ip_range: "${STANDALONE_PREFIX:?Set STANDALONE_PREFIX in .env}.128/25"
 
 volumes:
   caddy_data:
