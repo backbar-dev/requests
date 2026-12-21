@@ -5,7 +5,7 @@ go 1.26.0
 toolchain go1.27.5
 
 require (
-	github.com/backbar-dev/circuit v0.34.0
+	github.com/backbar-dev/circuit v0.39.0
 	github.com/backbar-dev/label v0.5.0
 	gopkg.in/yaml.v3 v3.0.1
 )
