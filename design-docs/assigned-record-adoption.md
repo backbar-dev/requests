@@ -19,7 +19,7 @@ The original adoption began with the reviewed Requests tree `7ccae5affa203dd0d29
 
 ## What the tests cover
 
-The app declares `assignee_email` and the volunteer role on `requests` in `app.yaml`. Request queries use Circuit's context-bound grants. Comments and status changes inherit request access. The generated [records page](records.md) states that volunteers see only assigned requests. The legacy assignment table remains a migration projection in this saved candidate; it is not declared as an independent authority. Its later removal belongs to the separately ordered removal work.
+The app declares `assignee_email` and the volunteer role on `requests` in `backbar.yaml`. Request queries use Circuit's context-bound grants. Comments and status changes inherit request access. The generated [records page](records.md) states that volunteers see only assigned requests. The legacy assignment table remains a migration projection in this saved candidate; it is not declared as an independent authority. Its later removal belongs to the separately ordered removal work.
 
 An agent independent of the app builder authored `internal/web/issue97_independent_test.go`. The two tests use the actual handler with ordinary signed synthetic identities and temporary SQLite files. They check two volunteers with identical roles against assigned and unassigned requests; inherited comment/status visibility and updates; reassignment and removal; continued sender and administrator access; and exact agreement between Circuit's generated records page and the committed page. They leave all controls enabled.
 

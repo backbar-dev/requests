@@ -1,0 +1,69 @@
+backbar: 1
+name: requests
+title: Requests
+site:
+  health:
+    command: [CMD, /app, -healthcheck]
+data:
+  class: personal
+storage:
+  - path: /data
+    kind: data
+    backup: sqlite
+resources:
+  memory: 128m
+  pids: 128
+deploy:
+  migration: compatible
+roles:
+  - name: admin
+    label: Administrator
+  - name: volunteer
+    label: Volunteer
+routes:
+  - { path: /, methods: [GET], who: public }
+  - { path: /access, methods: [GET], who: public }
+  - { path: /admin, methods: [GET], who: admin }
+  - { path: /admin/history, methods: [GET], who: admin }
+  - { path: /admin/report, methods: [GET], who: admin }
+  - { path: /admin/requests/**, methods: [GET, POST], who: admin }
+  - { path: /brand/**, methods: [GET], who: public }
+  - { path: /privacy, methods: [GET], who: public }
+  - { path: /requests, methods: [GET, POST], who: user }
+  - { path: /requests/**, methods: [GET, POST], who: user }
+  - { path: /requests/new, methods: [GET], who: user }
+  - { path: /static/**, methods: [GET], who: public }
+circuit:
+  records:
+    # provisional: members read their own requests and administrators review requests for this installation. Volunteer access requires the specific recorded assignment.
+    - table: requests
+      label: Requests
+      owner: author_email
+      assignee: {column: assignee_email, role: volunteer}
+      read: managed:admin
+      change: managed:admin
+    # provisional: comments inherit the request's permissions. Assigned maintenance work allows the assignee to participate in the conversation.
+    - table: comments
+      label: Comments
+      child_of: requests
+      parent: request_id
+    # provisional: internal notes require the administrator role in addition to access to the request.
+    - table: internal_notes
+      label: Internal notes
+      child_of: requests
+      parent: request_id
+      read: role:admin
+      change: role:admin
+    # provisional: status history follows the request's read permissions, including the assigned volunteer's maintenance view.
+    - table: status_changes
+      label: Status changes
+      child_of: requests
+      parent: request_id
+    # The old assignments table is only a rollback compatibility projection of
+    # requests.assignee_email. It has no independent routes or authority; triage
+    # maintains it under the request's Edit grant in the same transaction.
+  libraries:
+    - module: gopkg.in/yaml.v3
+      purpose: Reads brand/brand.yaml
+    - module: github.com/backbar-dev/label
+      purpose: The brand pack contract and the shared fonts, which make pack and make generate use

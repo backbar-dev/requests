@@ -6,7 +6,7 @@
 // app. It makes a throwaway signing key, writes the public half to
 // PERF_GATEWAY_KEYS for the app to load, and passes every request on to
 // PERF_GATEWAY_APP. A request that names a person in Remote-Email is signed
-// for the app named in app.yaml, as the gateway and Caddy do on a server.
+// for the app named in backbar.yaml, as the gateway and Caddy do on a server.
 // Any assertion the request carried is replaced, and the team headers of
 // earlier releases are removed, because the gateway no longer sends them. A
 // request that names nobody goes on unsigned, as a visitor's does.

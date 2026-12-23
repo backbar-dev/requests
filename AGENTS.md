@@ -23,8 +23,8 @@ of them for the author.
 
 The decisions log is the "Decisions" section of `design-docs/_index.md`, one
 numbered line for each of the seven decisions in `docs/DECISIONS.md`, and
-nowhere else. `app.yaml` holds the setting a decision produces, such as
-`data_class`, and its comment points to the log rather than repeating it.
+nowhere else. `backbar.yaml` holds the setting a decision produces, such as
+`data.class`, and its comment points to the log rather than repeating it.
 
 If you are working unattended and the author cannot be asked, do not stop
 and do not decide silently. Choose the narrower option that
@@ -37,7 +37,7 @@ confirm or change the decision and remove the marker.
 The seven decisions are not the only guesses an unattended build makes. Mark
 the others in the same way, where they are written:
 
-- the rule you chose for each table under `records` in `app.yaml`, with a
+- the rule you chose for each table under `circuit.records` in `backbar.yaml`, with a
   comment above the table's entry that holds the marker and the guess, such
   as `provisional: a loan is read by its borrower and administrators`;
 - the cells you chose for each row of `design-docs/access-matrix.md`, with
@@ -47,7 +47,7 @@ the others in the same way, where they are written:
 
 A decision may run over several lines; kitlint reads it to the end of its
 comment or paragraph. kitlint also counts the decisions that remain in the
-log, in `app.yaml` and in the matrix, so the author can see how much of the
+log, in `backbar.yaml` and in the matrix, so the author can see how much of the
 app is still a guess.
 
 Three decisions are hard to undo: whether the organisation's network opens
@@ -86,7 +86,7 @@ The [Backbar charter](https://github.com/backbar-dev/machine/blob/main/docs/char
 - Choose the narrowest level that works: `Role("admin")` for administration,
   `Role("user")` for the app's ordinary users, `Public("reason")` only for
   pages anyone in the world may read. A new role is declared under `roles` in
-  `app.yaml`, with a label, and named in lower case, such as `coordinator`.
+  `backbar.yaml`, with a label, and named in lower case, such as `coordinator`.
 - Keep at least one route registered with `access.Role("user")`. The sign-in
   gateway gives every app the user role, and `make generate` stops with an
   error when the app has role routes but none needs the user role. In the
@@ -102,9 +102,8 @@ The [Backbar charter](https://github.com/backbar-dev/machine/blob/main/docs/char
   own prefix (see `docs/RECIPES.md`).
 - After changing routes, run `make generate`. It rewrites
   `deploy/apps/requests/requests.caddy` from the route list. Never edit
-  that file by hand; CI fails if it differs from a fresh generation. An app
-  with `site: false` in `app.yaml` has no website, so `make generate` writes
-  no snippet and deletes the one the template ships.
+  that file by hand. CI checks the generated routes and compares the
+  handlers in `Routes` with `backbar.yaml`.
 - Read who the person is with `gateway.From(r.Context())`. Never read the
   `Remote-*` headers or any cookie directly, and never trust a name, email or
   role sent in a form or query string.
@@ -165,7 +164,7 @@ address, and never for the organisation's network or a card, which name nobody.
 ## Data
 
 - Before adding a table that holds records people add, declare it under
-  `records` in `app.yaml`, and propose its read and change rules to the
+  `circuit.records` in `backbar.yaml`, and propose its read and change rules to the
   author in plain words, such as "only the person who wrote a draft can read
   or delete it". Wait for the answer, then record it. A record shared by
   everyone signed in, like the starter's notes, is declared `public` with a
@@ -246,7 +245,7 @@ address, and never for the organisation's network or a card, which name nobody.
   `incompatible` in that release, say so in your report, and set it back in
   the next.
 - If the app will hold information about identifiable people, including the
-  names or email addresses of its own users, set `data_class` in `app.yaml`
+  names or email addresses of its own users, set `data.class` in `backbar.yaml`
   to `personal`, or to `health` for sensitive information such as health
   records, and tell the owner. Free text that people type about someone can
   identify that person even without a name: if it could, and the text is
@@ -259,32 +258,32 @@ address, and never for the organisation's network or a card, which name nobody.
 
 ## Talking to other services
 
-- Every outside service must be listed in `app.yaml` under `outbound`, with
+- Every outside service must be listed in `backbar.yaml` under `outbound`, with
   its purpose and the information it receives. Run `make generate` to update
   the design docs.
 - Call it only through `s.http`, the server's client, which reaches only the
-  hosts in `app.yaml`. Never use `http.Get` and its siblings,
+  hosts in `backbar.yaml`. Never use `http.Get` and its siblings,
   `http.DefaultClient`, an `http.Client` value or `new(http.Client)`,
   `http.Transport`, `net.Dial`, `httputil` proxies or `net/smtp`: `make lint`
   fails on each. Hold only the `*http.Client` you are given.
-- Every third-party library goes under `libraries` in `app.yaml` with what it
+- Every third-party library goes under `circuit.libraries` in `backbar.yaml` with what it
   is for, and `make lint` fails on one that is missing. Before adding one,
   check whether the standard library or the kit already does the job. If a
   library makes its own network connections, give it `s.http`; if it cannot
   take one, ask the owner before using it.
 - Send email only through `s.mail`, or through the kit's queued `Mailer`
   that "Email through the job queue" sets up, and declare it under `email`
-  in `app.yaml`. A service that sends the app deliveries uses an
+  in `backbar.yaml`. A service that sends the app deliveries uses an
   `access.Webhook` route and the kit's `webhook` package. `docs/RECIPES.md`
   shows each.
 - Secrets live in the server's encrypted settings file, never in code,
-  `app.yaml`, the design docs or a commit to this repository. Add the
+  `backbar.yaml`, the design docs or a commit to this repository. Add the
   setting's name to `deploy/apps/requests/.env.example` with the value
   `CHANGE_ME`.
 - Never run other programs (`os/exec`, `os.StartProcess`) or load code at run
   time (`plugin`).
 
-## Notifications, the noticeboard and the Front desk
+## Notifications and the Front desk
 
 The kit has optional capabilities that the starter does not use. Each one
 has a recipe in `docs/RECIPES.md`, and each is off until the app wires it
@@ -293,17 +292,12 @@ for one of these:
 
 - Notifications by email, or mail to the demonstration's captured inbox:
   "Email through the job queue".
-- Lines on the Front desk's noticeboard when something happens:
-  "Noticeboard events".
 - Being shown inside the Front desk, or a footer link to how the app was
   built: "Shown inside the Front desk".
 
-Never wire one of them that the brief does not ask for. The settings each
-one reads are listed, commented out, at the end of
-`deploy/apps/requests/.env.example`, and `optin_test.go` fails if one is
-set. When the app takes up a capability, remove its settings from
-`offByDefault` in that test, and its `app.yaml` keys from
-`TestAppYAMLDeclaresNoCapability`, in the same change.
+Never wire one of them that the brief does not ask for. Check the
+settings in `deploy/apps/requests/.env.example` and `backbar.yaml`.
+Test that capabilities stay off unless explicitly requested and configured.
 
 ## Anything on the server
 
@@ -336,7 +330,7 @@ change the same thing.
   members for another, each with its own tables, pages and records. Never
   split it by layer, with one agent on the database and another on the pages,
   because every feature then needs both agents.
-- Almost every feature changes `app.yaml`, `Routes` in
+- Almost every feature changes `backbar.yaml`, `Routes` in
   `internal/web/server.go`, `design-docs/access-matrix.md` and
   `matrixActions`. Keep each agent's changes to these files small, and keep
   both sides when a rebase stops on them.

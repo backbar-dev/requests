@@ -20,7 +20,7 @@ and the template's CI runs it on every change to the template.
 | Signing in | The gateway signs people in with a one-time code sent by email. | Authelia signs people in with a password and an authenticator app. Only the people listed in `users.yml` can sign in. |
 | Who holds each role | The platform owner sets each role on the gateway's admin pages, by domain, list or named person. | Each person's groups in `users.yml` are their roles. A group gives the same role in every app on the host. |
 | Guests, network access and break-glass cards | The gateway offers all three. | None of the three exists. A page that a network or a card could open on the platform needs a signed-in person here. |
-| Signed identity | The gateway signs every identity it sends, and an app set to enforce refuses any identity the gateway did not sign. | Signed identity is off. The app trusts the identity headers because Caddy is the only way in, as the next section explains. |
+| Signed identity | The gateway signs every identity it sends, and an app set to enforce refuses any identity the gateway did not sign. | Signed identity is off. The app accepts identity headers only from Caddy's fixed address. |
 | The host | The platform hardens the host to CIS Level 2, audits it, and applies security updates. | The host's owner hardens and updates the host. |
 | Backups | Machine stages the installation’s database for restic and excludes the legacy hourly copy. | The operator arranges backup and verifies recovery of the complete data set. |
 | Deploying | Once push to deploy is on, each push to `main` reaches the server within about fifteen minutes. | You pin the new image and restart the app. |
@@ -49,7 +49,9 @@ and the template's CI runs it on every change to the template.
    cp authelia/users.yml.example authelia/users.yml
    ```
 
-   Set `DOMAIN` and `ACME_EMAIL` in `.env`. Replace each value in
+   Set `DOMAIN` and `ACME_EMAIL` in `.env`. For `STANDALONE_PREFIX`, use the
+   first three octets of an unused private IPv4 /24 on this host. Use a
+   different network for each installation. Replace each value in
    `authelia.env` with the output of `openssl rand -hex 32`, and keep a copy
    in the password manager. Set `PUBLIC_URL` in `app.env` to
    `https://requests.<DOMAIN>`.
@@ -91,23 +93,26 @@ session cookie, and the app ignores any that remain.
 Signed identity is off in this profile. On the platform, the gateway also signs
 each identity, so an app set to enforce can refuse a request that reached it
 by any path other than the gateway. Authelia does not sign identities, so here
-the app accepts the headers as they arrive. The headers can be trusted only
-because Caddy is the only way to reach the app:
+the app accepts the headers only on a connection from Caddy's address. The
+headers can be trusted only because Caddy is the only way to reach the app:
 
 - The app publishes no port.
 - The app's network is shared only with Caddy and has no route to the
   internet.
+- Caddy has a fixed address on the app's network, and the app believes the
+  identity headers from that address alone. `docker-compose.yml` sets the
+  address as `BACKBAR_PROXY_ADDRESS`, and the app does not start without it.
 
-Anyone who can send a request to the app by another path can claim to be
-anyone. That includes a container added to the app's network, a port
-published on the app, and anyone with root on the host. Keep the app's
+A container added to the app's network is refused if it claims an identity.
+Anyone who can send a request from Caddy's address, such as someone with root
+on the host, can still claim to be anyone. Keep the app's
 network to the app and Caddy, and treat anyone with root on the host as able
 to read and change everything the app holds.
 
 A group in `users.yml` gives the role of that name in every app on the host
 that declares it. If two apps on one host need different administrators, run
 a separate Authelia for each app, or give the roles different names in each
-app's `app.yaml`.
+app's `backbar.yaml`.
 
 ## Moving the data
 

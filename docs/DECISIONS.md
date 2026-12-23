@@ -12,7 +12,7 @@ decision as `provisional:` in the log. For the three that are hard to undo, it
 chooses the most restrictive option, marks the line `provisional: HARD:`, and
 does not deploy the app until you have confirmed them. CI does not publish the
 app while such a line remains. It marks its guesses about who may read and
-change each kind of record in the same way, in `app.yaml` and under the access
+change each kind of record in the same way, in `backbar.yaml` and under the access
 matrix in `design-docs/access-matrix.md`. Confirm or change each line, then
 remove the marker. CI counts the lines that remain in each place.
 
@@ -52,7 +52,7 @@ for any visitor to the building to read.
 
 ## 3. Decide who holds each role
 
-The app lists its roles in `app.yaml`, and the server owner decides who
+The app lists its roles in `backbar.yaml`, and the server owner decides who
 holds each one on the sign-in service, never in the app. A role can be
 given to everyone with one organisation's email address, which is thousands
 of people, to a list or to named people. It can also be given to guests who
@@ -68,7 +68,7 @@ Recommended: give the Administrator role to named people only.
 A record that belongs to one person, such as their own notes, should be
 shown only to that person. A record that everyone with the role shares
 should say so on the page, so that nobody writes in it what they would keep
-private. Each kind of record is declared under `records` in `app.yaml` with
+private. Each kind of record is declared under `circuit.records` in `backbar.yaml` with
 the author's answer, and `design-docs/access-matrix.md` sets out, action by
 action, what the owner, another person, an administrator, a visitor, the
 organisation's network and a break-glass card may do.
@@ -101,7 +101,7 @@ This decision is hard to undo.
 Every outside service the app calls, such as an AI model or an email
 service, receives the information the app sends it. The service may keep
 that information, and may keep it in another country. The assistant lists
-each service in `app.yaml` with what it receives.
+each service in `backbar.yaml` with what it receives.
 
 Recommended: send each service only what it needs, and never send sensitive
 information to one without the server owner's agreement.

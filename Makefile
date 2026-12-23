@@ -80,11 +80,7 @@ pack:
 generate:
 	go run ./brand/gen
 	go run ./cmd/cssbundle
-	@if grep -Eq '^site:[[:space:]]*false' app.yaml; then \
-		rm -f deploy/apps/requests/requests.caddy; \
-	else \
-		go run ./cmd/server -caddy > deploy/apps/requests/requests.caddy; \
-	fi
+	go run ./cmd/server -caddy > deploy/apps/requests/requests.caddy
 	go run ./cmd/server -connections > design-docs/connections.md
 	go run ./cmd/server -records > design-docs/records.md
 	go run ./cmd/server -declaration > deploy/declaration.json

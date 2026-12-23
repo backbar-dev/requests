@@ -3,7 +3,7 @@ title: Connections
 summary: Every service that sends information to the app, and every service the app sends information to.
 ---
 
-This page is generated from the app's manifest (`app.yaml`). Do not edit it by hand.
+This page is generated from the app's declaration (`backbar.yaml`). Do not edit it by hand.
 
 ## What reaches the app
 

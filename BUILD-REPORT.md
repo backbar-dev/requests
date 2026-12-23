@@ -17,7 +17,7 @@ This report records the earlier pilot. See the [current walkthrough](docs/DEMO.m
 
 ## Provisional decisions
 
-The decisions in [design-docs/_index.md](design-docs/_index.md), record comments in [app.yaml](app.yaml), and the [access matrix](design-docs/access-matrix.md) describe the unattended choices and the volunteer confirmation navigation ambiguity. The two hard provisional decisions block publication and deployment. [STRINGS.md](STRINGS.md) is for owner review.
+The decisions in [design-docs/_index.md](design-docs/_index.md), record comments in [backbar.yaml](backbar.yaml), and the [access matrix](design-docs/access-matrix.md) describe the unattended choices and the volunteer confirmation navigation ambiguity. The two hard provisional decisions block publication and deployment. [STRINGS.md](STRINGS.md) is for owner review.
 
 ## What was implemented and checked
 

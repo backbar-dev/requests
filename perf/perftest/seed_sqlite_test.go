@@ -19,6 +19,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/backbar-dev/circuit/backbar"
 	"github.com/backbar-dev/circuit/seed"
 	"github.com/backbar-dev/circuit/sqlitex"
 )
@@ -449,10 +450,12 @@ func buildServer(t *testing.T, tags string) string {
 // starter's notes").
 func starterNotes(t *testing.T) {
 	t.Helper()
-	b, err := os.ReadFile(filepath.Join(repoRoot, "app.yaml"))
+	file, err := backbar.LoadDir(repoRoot)
 	must(t, err)
-	if !regexp.MustCompile(`(?m)^\s*-\s*table:\s*notes\s*$`).Match(b) {
-		t.Skip("app.yaml declares no notes table, so this test of the starter's seeded notes does not apply")
+	m, err := file.Manifest()
+	must(t, err)
+	if _, ok := m.RecordFor("notes"); !ok {
+		t.Skip("backbar.yaml declares no notes table, so this test of the starter's seeded notes does not apply")
 	}
 }
 
@@ -464,7 +467,8 @@ func startServer(t *testing.T, bin string) (app, pprofPort string) {
 	cmd.Env = append(os.Environ(),
 		"LISTEN_ADDR=127.0.0.1:"+app, "PUBLIC_URL=http://127.0.0.1:"+app, "PPROF_PORT="+pprofPort,
 		"SQLITE_PATH="+filepath.Join(dir, "app.db"), "SNAPSHOT_PATH="+filepath.Join(dir, "snap/app.db"),
-		"EMAIL_BACKEND=log", "EMAIL_FROM=Perf <perf@example.org>")
+		"EMAIL_BACKEND=log", "EMAIL_FROM=Perf <perf@example.org>",
+		"BACKBAR_PROXY_ADDRESS=127.0.0.1")
 
 	cmd.Stdout, cmd.Stderr = io.Discard, io.Discard
 	must(t, cmd.Start())

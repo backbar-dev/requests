@@ -124,6 +124,7 @@ case "$sub" in
         k=$(cat "$FD/box.oom" 2>/dev/null || echo 0)
         printf 'low 0\nhigh 0\nmax 0\noom %s\noom_kill %s\n' "$k" "$k"
         [ "${FAKE_BOX_OOM:-}" = 1 ] && echo $(( k + 1 )) > "$FD/box.oom" ;;
+      *Networks.estate.IPAddress*) echo "192.0.2.12" ;;
       *OOMKilled*)
         case "$*" in *" ${FAKE_OOM_CONTAINER:-none}"*) echo true ;; *) echo false ;; esac ;;
       *vps-scaffold-auth*|*interlock*)

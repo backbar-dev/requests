@@ -13,7 +13,7 @@
 # privileged container, so rootless Docker gives skipped. This runs only on
 # a developer's computer, never in CI.
 set -uo pipefail
-cd "$(dirname "$0")/.."
+cd "$(dirname "$0")/.." || exit 1
 
 MODE="${ESTATE_MODE:-estate}"   # estate or fit
 OUT=estate/out
@@ -181,6 +181,15 @@ start_box() {
   docker cp "$work/Caddyfile" "$box:/estate/Caddyfile" >/dev/null
   inner network create estate >/dev/null
 
+  # This closed test network lives for this phase only. Start Caddy first
+  # and give the app exactly the peer address allocated to it.
+  inner run -d --name caddy --network estate --memory 64m -p 80:80 -v /estate/Caddyfile:/etc/caddy/Caddyfile:ro "$CADDY" >/dev/null \
+    || { fact inconclusive "Caddy did not start." "phase.$2"; return 1; }
+  local proxy
+  proxy="$(inner inspect -f '{{.NetworkSettings.Networks.estate.IPAddress}}' caddy)" \
+    && [[ "$proxy" =~ ^([0-9]{1,3}\.){3}[0-9]{1,3}$ ]] \
+    || { fact inconclusive "Caddy has no address on the estate network." "phase.$2"; return 1; }
+
   # The gateway, at rest: its own configuration, written by its -init.
   inner volume create auth_data >/dev/null
   printf '@contract\t2\n\nstarter\tuser\tUser\tapp.{$DOMAIN}\n@label\tstarter\tRequests\n@path\tstarter\t*\tuser\n' >"$work/app-roles.tsv"
@@ -201,11 +210,10 @@ start_box() {
     inner run -d --name "app-$i" --network estate --memory 128m --read-only --tmpfs /tmp \
       -e LISTEN_ADDR=:8080 -e "PUBLIC_URL=https://app-$i.estate" -e SQLITE_PATH=/data/app.db \
       -e SNAPSHOT_PATH=/data/snapshot/app.db -e EMAIL_BACKEND=off \
-      -e TIME_ZONE=UTC -e GATEWAY_ASSERTION=off -v "app$i:/data" estate-app:local >/dev/null \
+      -e TIME_ZONE=UTC -e GATEWAY_ASSERTION=off -e "BACKBAR_PROXY_ADDRESS=$proxy" \
+      -v "app$i:/data" estate-app:local >/dev/null \
       || { fact inconclusive "app-$i did not start." "phase.$2"; return 1; }
   done
-  inner run -d --name caddy --network estate --memory 64m -p 80:80 -v /estate/Caddyfile:/etc/caddy/Caddyfile:ro "$CADDY" >/dev/null \
-    || { fact inconclusive "Caddy did not start." "phase.$2"; return 1; }
   # What is running, and each container's own log, for finding a fault;
   # these stay in estate/out and never enter the record.
   sleep 5
@@ -271,7 +279,7 @@ caddyfile() {
 
 # run_load runs one phase of k6 against the box.
 run_load() {
-  local phase=$1 n=$2 noisy=$3 f="phase.$1"
+  local n=$2 noisy=$3 f="phase.$1"
   local summary="/out/$f.summary.json"
   local oom_before
   oom_before="$(box_oom_kills)"

@@ -8,18 +8,30 @@ import (
 	"io/fs"
 	"path"
 
+	"github.com/backbar-dev/circuit/backbar"
 	"github.com/backbar-dev/circuit/manifest"
 )
 
-//go:embed app.yaml
+//go:embed backbar.yaml
 var manifestYAML []byte
 
 //go:embed compliance
 var compliance embed.FS
 
-// Manifest parses the embedded app.yaml. A malformed manifest stops the app
+// Manifest parses the embedded backbar.yaml. A malformed manifest stops the app
 // at start-up and fails CI.
-func Manifest() (*manifest.Manifest, error) { return manifest.Parse(manifestYAML) }
+func Manifest() (*manifest.Manifest, error) {
+	file, err := backbar.Parse(manifestYAML)
+	if err != nil {
+		return nil, err
+	}
+	m, err := file.Manifest()
+	if err != nil {
+		return nil, err
+	}
+	m.HealthAttestation = "compliance/health-attestation.md"
+	return m, nil
+}
 
 // HealthUnattested reports whether the app holds health information without
 // a recorded attestation, in which case every page carries a warning banner.
