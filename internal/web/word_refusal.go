@@ -35,7 +35,15 @@ func (s *Server) wordRefused(w http.ResponseWriter, r *http.Request, ref wordfil
 			s.renderPartial(w, r, status, "reply-feedback", ref.Message)
 			return
 		}
-		s.renderThread(w, r, status, false, threadInput{Error: ref.Message, Comment: r.PostFormValue("body")})
+		body := r.PostFormValue("body")
+		attempt, ok := submittedAttempt(r)
+		if !ok {
+			break
+		}
+		s.renderThread(w, r, status, false, threadInput{
+			Error: ref.Message, Comment: body, CommentAttempt: attempt,
+			CommentConflict: r.PostFormValue("draft") == "separate",
+		})
 		return
 	case "POST /admin/requests/{id}/notes":
 		s.renderThread(w, r, status, true, threadInput{Error: ref.Message, Note: r.PostFormValue("body")})

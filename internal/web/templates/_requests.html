@@ -73,15 +73,23 @@
   <form action="{{.Data.Action}}/comments{{.Data.Origin}}" method="post" class="request-form reply-form stack"
         hx-post="{{.Data.Action}}/comments{{.Data.Origin}}" hx-target="#conversation" hx-sync="#conversation:drop" hx-swap="outerHTML" hx-disabled-elt="find button, find textarea"
         hx-request='{"timeout":30000}'>
+    <input type="hidden" name="attempt" value="{{.Data.CommentAttempt}}">
     <div class="field">
       <label for="comment">Comment</label>
       <div id="reply-feedback" role="alert"></div>
       <textarea id="comment" placeholder=" " name="body" rows="4" maxlength="2000" required aria-describedby="reply-feedback{{if .Data.Error}} thread-error{{end}}">{{.Data.Comment}}</textarea>
     </div>
+    {{if .Data.CommentConflict}}
+    <input type="hidden" name="draft" value="separate">
+    <div class="actions">
+      <button class="button button--primary" type="submit" formnovalidate>Start a separate draft</button>
+    </div>
+    {{else}}
     <div class="actions">
       <button class="button{{if not .Data.Confirm}} button--primary{{end}}" type="submit">Add comment</button>
       <span class="htmx-indicator hint" role="status">Saving your comment…</span>
     </div>
+    {{end}}
   </form>
 </section>
 {{end}}

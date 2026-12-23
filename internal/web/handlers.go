@@ -283,6 +283,8 @@ func (v inboxView) ShedRequest() string {
 	return ""
 }
 
+const separateDraftNotice = "Your edits are in a new draft. Nothing has been sent from it."
+
 var attemptFormat = regexp.MustCompile(`^[A-Z2-7]{26,64}$`)
 
 // Starting a separate draft never writes a request. Only the following
@@ -290,8 +292,20 @@ var attemptFormat = regexp.MustCompile(`^[A-Z2-7]{26,64}$`)
 func (v submissionView) separateDraft() submissionView {
 	draft := submissionView{Submission: v.Submission, Letter: v.Letter}
 	draft.Attempt = rand.Text()
-	draft.Notice = "Your edits are in a new draft. Nothing has been sent from it."
+	draft.Notice = separateDraftNotice
 	return draft
+}
+
+// A form opened before the update can still arrive without a key.
+func submittedAttempt(r *http.Request) (string, bool) {
+	values, present := r.PostForm["attempt"]
+	if !present {
+		return "", true
+	}
+	if len(values) != 1 || !attemptFormat.MatchString(values[0]) {
+		return "", false
+	}
+	return values[0], true
 }
 
 func submittedDraft(r *http.Request) (submissionView, bool) {
@@ -299,13 +313,12 @@ func submittedDraft(r *http.Request) (submissionView, bool) {
 		Title: r.PostFormValue("title"), Body: r.PostFormValue("body"),
 		Category: r.PostFormValue("category"), Resource: r.PostFormValue("resource"),
 	}}
-	// Older forms without a key are independent submissions.
-	if values, present := r.PostForm["attempt"]; present {
-		if len(values) != 1 || !attemptFormat.MatchString(values[0]) {
-			return submissionView{}, false
-		}
-		v.Attempt = values[0]
-	} else {
+	attempt, ok := submittedAttempt(r)
+	if !ok {
+		return submissionView{}, false
+	}
+	v.Attempt = attempt
+	if v.Attempt == "" {
 		v.Attempt = rand.Text()
 	}
 	return v, true
@@ -383,6 +396,8 @@ type threadView struct {
 	Timeline                                           []store.Entry
 	Triage                                             store.Triage
 	Action, Back, Notice, Comment, Error, InternalNote string
+	CommentAttempt                                     string
+	CommentConflict                                    bool
 	Admin, Progress, Confirm, Notes, Earlier           bool
 }
 
@@ -480,6 +495,8 @@ func (v threadView) latestCommentFrom(start int) *store.Entry {
 
 type threadInput struct {
 	Error, Comment, Note, Notice string
+	CommentAttempt               string
+	CommentConflict              bool
 	Triage                       *store.Triage
 }
 
@@ -518,6 +535,7 @@ func (s *Server) renderThread(w http.ResponseWriter, r *http.Request, code int, 
 	admin := id.HasRole(AdminRole)
 	v := threadView{
 		Request: item, Timeline: entries, Earlier: earlier, Error: input.Error, Comment: input.Comment, InternalNote: input.Note,
+		CommentAttempt: input.CommentAttempt, CommentConflict: input.CommentConflict,
 		Admin: admin, Progress: (admin || volunteerView(id)) && item.Status != store.Closed,
 		Confirm: item.AuthorEmail == id.Email && item.Status == store.Resolved,
 		Notes:   notes, Action: "/requests/" + item.ID, Back: "/requests",
@@ -530,6 +548,9 @@ func (s *Server) renderThread(w http.ResponseWriter, r *http.Request, code int, 
 		}
 	}
 
+	if v.CommentAttempt == "" && !notes {
+		v.CommentAttempt = rand.Text()
+	}
 	if code == http.StatusConflict {
 		v.transitionConflict()
 	}
@@ -588,11 +609,29 @@ func (s *Server) comment(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	body := r.PostFormValue("body")
-	err = s.store.AddComment(r.Context(), grant, id.Display(), body)
+	attempt, ok := submittedAttempt(r)
+	if !ok {
+		http.Error(w, http.StatusText(http.StatusBadRequest), http.StatusBadRequest)
+		return
+	}
+	switch {
+	case r.PostFormValue("draft") == "separate":
+		s.renderThread(w, r, http.StatusOK, false, threadInput{Comment: body,
+			Notice: separateDraftNotice})
+		return
+	case attempt == "":
+		// Keep the unkeyed path for forms opened on an older release.
+		err = s.store.AddComment(r.Context(), grant, id.Display(), body)
+	default:
+		_, err = s.store.AddCommentOnce(r.Context(), grant, id.Display(), body, attempt)
+	}
 	var sentence store.Sentence
 	switch {
 	case errors.As(err, &sentence):
-		s.renderThread(w, r, http.StatusUnprocessableEntity, false, threadInput{Error: sentence.Error(), Comment: body})
+		s.renderThread(w, r, http.StatusUnprocessableEntity, false, threadInput{
+			Error: sentence.Error(), Comment: body, CommentAttempt: attempt,
+			CommentConflict: errors.Is(err, store.ErrAttemptChanged),
+		})
 	case err != nil:
 		s.refuse(w, r, err)
 	case r.Header.Get("HX-Request") == "true":

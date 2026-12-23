@@ -58,7 +58,7 @@ func TestMailReviewKeepsReplyOpen(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	data := threadView{Action: "/requests/one", Confirm: true, Comment: "Unsent reply"}
+	data := threadView{Action: "/requests/one", Confirm: true, Comment: "Unsent reply", CommentAttempt: "ABCDEFGHIJKLMNOPQRSTUVWXYZ"}
 	var b strings.Builder
 	if err := pages.byName["_partials"].ExecuteTemplate(&b, "mail-thread", view{Data: data}); err != nil {
 		t.Fatal(err)
@@ -68,6 +68,7 @@ func TestMailReviewKeepsReplyOpen(t *testing.T) {
 		`href="/requests/one#resolution-heading" target="_blank" rel="noopener"`,
 		`data-check-mail href="/requests/one?mail=1"`,
 		`Unsent reply</textarea>`,
+		`name="attempt" value="ABCDEFGHIJKLMNOPQRSTUVWXYZ"`,
 	} {
 		if !strings.Contains(b.String(), want) {
 			t.Errorf("missing %s", want)

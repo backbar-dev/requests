@@ -3,6 +3,7 @@ package store
 import (
 	"context"
 	"database/sql"
+	"errors"
 	"slices"
 	"strings"
 	"time"
@@ -81,6 +82,69 @@ func (s *Store) AddComment(ctx context.Context, grant ownership.Grant, name, bod
 	return s.addEntry(ctx, name, body, `INSERT INTO comments (id, request_id, author_name, body, created_at)
 		SELECT ?, requests.id, ?, ?, ? FROM requests WHERE `+where,
 		`UPDATE requests SET updated_at = ? WHERE `+where, args)
+}
+
+// AddCommentOnce saves a comment with its form attempt, or returns the ID of
+// the comment already saved for that request, author and attempt.
+func (s *Store) AddCommentOnce(ctx context.Context, grant ownership.Grant, name, body, attempt string) (string, error) {
+	where, args, err := grant.UnderContext(ctx, Comments)
+	if err != nil {
+		return "", err
+	}
+	// Native forms send CRLF where HTMX normally sends LF.
+	body = strings.TrimSpace(strings.ReplaceAll(body, "\r\n", "\n"))
+	if !validText(body, MaxReply) {
+		return "", ErrReply
+	}
+	author, err := grant.Owner(Comments)
+	if err != nil {
+		return "", err
+	}
+	if author == "" || attempt == "" {
+		return "", errors.New("store: a comment attempt requires an author and a key")
+	}
+
+	var id string
+	err = s.write(ctx, func(tx *sql.Tx) error {
+		id = newID()
+		stamp := s.now()
+		result, err := tx.ExecContext(ctx, `INSERT INTO comments (id, request_id, author_name, body, created_at, attempt_author, attempt)
+			SELECT ?, requests.id, ?, ?, ?, ?, ? FROM requests WHERE `+where+`
+			ON CONFLICT(request_id, attempt_author, attempt) DO NOTHING`,
+			append([]any{id, name, body, stamp, author, attempt}, args...)...)
+		if err != nil {
+			return err
+		}
+		inserted, err := result.RowsAffected()
+		if err != nil {
+			return err
+		}
+		if inserted == 1 {
+			return ownership.Changed(tx.ExecContext(ctx, `UPDATE requests SET updated_at = ? WHERE `+where,
+				append([]any{stamp}, args...)...))
+		}
+
+		// The insert also affects no rows if the scoped parent no longer
+		// exists. Apply the same predicate when looking for a prior attempt.
+		var savedBody string
+		err = tx.QueryRowContext(ctx, `SELECT id, body FROM comments WHERE attempt_author = ? AND attempt = ?
+			AND request_id IN (SELECT requests.id FROM requests WHERE `+where+`)`,
+			append([]any{author, attempt}, args...)...).Scan(&id, &savedBody)
+		if errors.Is(err, sql.ErrNoRows) {
+			return ownership.ErrNotFound
+		}
+		if err != nil {
+			return err
+		}
+		if savedBody != body {
+			return ErrAttemptChanged
+		}
+		return nil
+	})
+	if err != nil {
+		return "", err
+	}
+	return id, nil
 }
 
 func (s *Store) AddNote(ctx context.Context, grant ownership.Grant, name, body string) error {
