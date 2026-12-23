@@ -64,7 +64,7 @@ func TestMemberReplyCheck(t *testing.T) {
 	}
 	data := threadView{Comment: "please reserve the table", Action: "/requests/example", Origin: "?from=requests"}
 	data.Request.ID = "01KBP000000000000000000002"
-	for _, status := range []string{store.Resolved, store.InProgress, store.Closed} {
+	for _, status := range []string{store.Submitted, store.Resolved, store.InProgress, store.Closed} {
 		data.Request.Status = status
 		data.Confirm = status == store.Resolved
 		var b strings.Builder
@@ -72,6 +72,9 @@ func TestMemberReplyCheck(t *testing.T) {
 			t.Fatal(err)
 		}
 		html := b.String()
+		if strings.Contains(html, "This request is now marked") {
+			t.Fatal("reading replies must not announce a status change")
+		}
 		if strings.Contains(html, "textarea") || strings.Contains(html, data.Comment) || strings.Contains(html, "/progress") || strings.Contains(html, "/triage") || strings.Contains(html, "/confirm?from=requests") != data.Confirm || strings.Contains(html, "comment-draft") != data.Confirm {
 			t.Fatal(html)
 		}

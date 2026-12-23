@@ -24,7 +24,6 @@
 #mail-view .requests-heading svg[viewBox="0 0 282 118"],#mail-view [data-inbox] h1{display:none}
 #mail-view :is(.request-workspace,.request-form,.queue-row-link,.thread-column,.inbox-details){min-width:0;max-width:100%;display:grid;grid-template-columns:minmax(0,1fr);gap:.85rem}
 #mail-view :is(input,textarea){width:100%;box-sizing:border-box;min-width:0}
-#mail-view #description{min-height:14rem}
 #mail-view .actions{display:flex;flex-wrap:wrap;gap:.75rem}
 #mail-view .actions a{min-height:44px;display:inline-flex;align-items:center}
 #mail-view .queue-type{display:none}
@@ -39,9 +38,8 @@
 #mail-view .request-form{gap:1rem}
 #mail-view .request-form>p{font-size:1rem;line-height:1.35}
 #mail-view .request-form .message{padding:.75rem}
-#mail-view .request-form .actions{position:sticky;bottom:0;padding-block:.5rem;background:var(--brand-surface)}
+#mail-view .request-form .actions{margin-block-start:.25rem}
 #mail-view .request-form .actions a{padding-inline:.5rem}
-#mail-view .request-form #description{min-height:12rem}
 #mail-view .request-workspace>.thread-column{gap:1rem}
 #mail-view .request-workspace>.actions{gap:1rem}
 #mail-view .request-workspace>p:first-child a{display:inline-flex;min-height:44px;align-items:center}
@@ -66,3 +64,16 @@
 #mail-view .thread-column{padding:0;border:0;background:transparent}
 #mail-latest:not([hidden]){display:block;width:100%;min-height:44px;border:0;background:var(--brand-primary);color:var(--brand-on-primary);font:inherit;font-weight:650;cursor:pointer}
 #mail-view :is(.request-timeline li,.requests-heading){scroll-margin-top:5rem}
+
+/* Keep a short conversation's reply at the foot of the open drawer.
+   New entries use the free space first. Longer histories scroll as usual. */
+#mail-panel:not([hidden]):has(#reply),
+#mail-view:has(#reply),
+#mail-view :is(.request-workspace,.thread-column):has(#reply) {
+  display:flex;
+  flex-direction:column;
+}
+#mail-panel:has(#reply) > * { flex-shrink:0 }
+#mail-view:has(#reply),
+#mail-view :is(.request-workspace,.thread-column):has(#reply) { flex:1 0 auto }
+#mail-view .thread-column > form:has(#reply) { margin-block-start:auto }

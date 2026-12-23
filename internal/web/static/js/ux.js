@@ -115,6 +115,29 @@
     checkTriage();
   }
 
+  // On return to this tab the thread and its retry message can each
+  // change height. Preserve the visible writer across just those updates.
+  function holdWriter() {
+    const field = document.activeElement;
+    if (!field?.matches('#conversation #comment, #conversation a[aria-controls="thread-entries"]')) return;
+    const { top, bottom } = field.getBoundingClientRect();
+    const viewport = window.visualViewport;
+    const start = viewport?.offsetTop ?? 0;
+    if (bottom <= start || top >= start + (viewport?.height ?? window.innerHeight)) return;
+    return () => {
+      if (field !== document.activeElement) return;
+      const delta = field.getBoundingClientRect().top - top;
+      if (Math.abs(delta) >= 1) window.scrollBy({top: delta, behavior: "instant"});
+    };
+  }
+
+  document.addEventListener("htmx:beforeSwap", (event) => {
+    const { target, shouldSwap } = event.detail;
+    if (!shouldSwap || target?.id !== "thread-entries") return;
+    const restore = holdWriter();
+    if (restore) target.addEventListener("htmx:afterSwap", restore, { once: true });
+  });
+
   // A successful inline reply replaces the form but leaves the initial
   // draft and receipt parameters in the address bar. A reload would apply
   // them again. Keep the list origin, cursor and current fragment.
@@ -134,8 +157,10 @@
     const { elt, xhr } = event.detail;
     if (!elt.isConnected) return;
     if (elt.matches('#conversation a[aria-controls="thread-entries"]')) {
+      const restore = holdWriter();
       document.getElementById("reply-check").textContent = xhr.status === 200
         ? "" : "We couldn’t refresh the conversation. Please try again before resending a comment.";
+      restore?.();
       return;
     }
     if (!elt.matches("form.reply-form")) return;

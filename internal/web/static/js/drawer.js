@@ -104,11 +104,11 @@ async function checkMail(){
    latest.textContent=author?'Read new comment':'Read latest update'
    latest.dataset.summary=author?'New comment from '+author.textContent:'Conversation updated'
    latest.hidden=false
-   if(draft===document.activeElement)panel.scrollTop+=draft.getBoundingClientRect().top-top
   }
   delay=4000
   const message=latest.hidden?polling:latest.dataset.summary
   if(sync.textContent!==message)sync.textContent=message
+  if(draft===document.activeElement)panel.scrollTop+=draft.getBoundingClientRect().top-top
  }catch{
   if(checking!==active)return
   delay=Math.min(delay*2,60000)
