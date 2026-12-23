@@ -1,13 +1,9 @@
 filippo.io/edwards25519 v1.2.0 h1:crnVqOiS4jqYleHd9vaKZ+HKtHfllngJIiOpNpoJsjo=
 filippo.io/edwards25519 v1.2.0/go.mod h1:xzAOLCNug/yB62zG1bQ8uziwrIqIuxhctzJT18Q77mc=
-github.com/backbar-dev/circuit v0.32.0 h1:mVEsExnmK2n6XBVkgOqGRr43+YTONOEGpmQeGW4D04E=
-github.com/backbar-dev/circuit v0.32.0/go.mod h1:K+yBr7FGqoGqTLZE4HXJZvSIDrwo/ljXluMXEmFroTY=
-github.com/backbar-dev/circuit v0.33.0 h1:O79BqmbP8hrLlJGUcZgjk1D8DOZatEoqJsvCyCMvpPg=
-github.com/backbar-dev/circuit v0.33.0/go.mod h1:K+yBr7FGqoGqTLZE4HXJZvSIDrwo/ljXluMXEmFroTY=
 github.com/backbar-dev/circuit v0.34.0 h1:ZYjxAQjd92TyfcRXZCxrtZF4vYfhBFAXGBEuorpZ9fs=
 github.com/backbar-dev/circuit v0.34.0/go.mod h1:K+yBr7FGqoGqTLZE4HXJZvSIDrwo/ljXluMXEmFroTY=
-github.com/backbar-dev/label v0.5.0 h1:YV/q4259CfscXe7QcR4ek81yA9gng+qUwzOZYB+VFWo=
-github.com/backbar-dev/label v0.5.0/go.mod h1:VpfLYJjn4pPh10iwPmhZRHvtbwgOm3EVAyityEkphAk=
+github.com/backbar-dev/label v0.14.0 h1:ZGmasbb3vQVgx6bwArr2Bx7/toiyxb8l6H5ViEHEd8M=
+github.com/backbar-dev/label v0.14.0/go.mod h1:1i3Iajy70IHkifidIy5cTX+RhHSZ5pkfmLOy89aoziE=
 github.com/dustin/go-humanize v1.1.0 h1:dbKTrvD0klcbBV/h4AWJdMuZogJACoMlvWIWZ5b2xWg=
 github.com/dustin/go-humanize v1.1.0/go.mod h1:hc1CvRkJMsgxqjmjMQF3QNRAZBwY8AXBAzKYoSX9sFI=
 github.com/google/pprof v0.0.0-20261016150608-1facf8f91b50 h1:PlNWJRxu5APSV0pWqfIsZ0qt9OOGHSWfZQ4zvx+WgWs=
