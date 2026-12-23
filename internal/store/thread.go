@@ -2,6 +2,7 @@ package store
 
 import (
 	"context"
+	"crypto/sha256"
 	"database/sql"
 	"errors"
 	"slices"
@@ -104,14 +105,17 @@ func (s *Store) AddCommentOnce(ctx context.Context, grant ownership.Grant, name,
 		return "", errors.New("store: a comment attempt requires an author and a key")
 	}
 
+	// Scope the random form key to its author without copying their
+	// address into the comment or storing the original key.
+	key := sha256.Sum256([]byte(author + "\x00" + attempt))
 	var id string
 	err = s.write(ctx, func(tx *sql.Tx) error {
 		id = newID()
 		stamp := s.now()
-		result, err := tx.ExecContext(ctx, `INSERT INTO comments (id, request_id, author_name, body, created_at, attempt_author, attempt)
-			SELECT ?, requests.id, ?, ?, ?, ?, ? FROM requests WHERE `+where+`
-			ON CONFLICT(request_id, attempt_author, attempt) DO NOTHING`,
-			append([]any{id, name, body, stamp, author, attempt}, args...)...)
+		result, err := tx.ExecContext(ctx, `INSERT INTO comments (id, request_id, author_name, body, created_at, attempt)
+			SELECT ?, requests.id, ?, ?, ?, ? FROM requests WHERE `+where+`
+			ON CONFLICT(request_id, attempt) DO NOTHING`,
+			append([]any{id, name, body, stamp, key[:]}, args...)...)
 		if err != nil {
 			return err
 		}
@@ -127,9 +131,9 @@ func (s *Store) AddCommentOnce(ctx context.Context, grant ownership.Grant, name,
 		// The insert also affects no rows if the scoped parent no longer
 		// exists. Apply the same predicate when looking for a prior attempt.
 		var savedBody string
-		err = tx.QueryRowContext(ctx, `SELECT id, body FROM comments WHERE attempt_author = ? AND attempt = ?
+		err = tx.QueryRowContext(ctx, `SELECT id, body FROM comments WHERE attempt = ?
 			AND request_id IN (SELECT requests.id FROM requests WHERE `+where+`)`,
-			append([]any{author, attempt}, args...)...).Scan(&id, &savedBody)
+			append([]any{key[:]}, args...)...).Scan(&id, &savedBody)
 		if errors.Is(err, sql.ErrNoRows) {
 			return ownership.ErrNotFound
 		}

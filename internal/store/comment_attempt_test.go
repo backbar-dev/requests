@@ -2,6 +2,7 @@ package store
 
 import (
 	"errors"
+	"fmt"
 	"testing"
 	"time"
 
@@ -62,5 +63,50 @@ func TestCommentAttemptKeepsOneReply(t *testing.T) {
 	}
 	if count != 2 {
 		t.Fatalf("saved %d replies; want 2", count)
+	}
+}
+
+func TestCommentAttemptScopesOneKeyToEachAuthorAndRequest(t *testing.T) {
+	s := open(t)
+	member := testkit.Identity{Email: "member@example.invalid", Roles: []string{"user"}}
+	admin := testkit.Identity{Email: "coach@example.invalid", Roles: []string{"admin"}}
+	ctx := member.Context(t.Context())
+	ids := make(map[string]string)
+	for _, title := range []string{"Trolley", "Trailer"} {
+		create, err := s.Records().Create(ctx, Requests)
+		if err != nil {
+			t.Fatal(err)
+		}
+		request, err := s.AddRequest(ctx, create, "Member", Submission{
+			Title: title, Body: "Loose wheel", Category: "maintenance",
+		})
+		if err != nil {
+			t.Fatal(err)
+		}
+		for i, author := range []testkit.Identity{member, admin} {
+			ctx := author.Context(t.Context())
+			body := fmt.Sprintf("%s update %d", title, i)
+			for range 2 {
+				grant, err := s.Records().CreateUnder(ctx, Comments, request.ID)
+				if err != nil {
+					t.Fatal(err)
+				}
+				id, err := s.AddCommentOnce(ctx, grant, "Alex", body, "shared-attempt")
+				if err != nil || id == "" {
+					t.Fatalf("%s got %q, %v", body, id, err)
+				}
+				if previous := ids[body]; previous != "" && previous != id {
+					t.Fatalf("%s returned %q after %q", body, id, previous)
+				}
+				ids[body] = id
+			}
+		}
+	}
+	unique := make(map[string]bool)
+	for _, id := range ids {
+		unique[id] = true
+	}
+	if len(unique) != 4 {
+		t.Fatalf("got %d distinct replies, want 4", len(unique))
 	}
 }
