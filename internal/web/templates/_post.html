@@ -76,8 +76,17 @@
  {{if .Data.Confirm}}<p><a href="{{.Data.Action}}#resolution-heading" target="_blank" rel="noopener">{{if .Data.RoomEnquiry}}Review the enquiry{{else}}Review the resolution{{end}} in a new tab</a></p>{{end}}
  </div>
  {{with .Data.Error}}<p role="alert">{{.}}</p>{{end}}
- <form action="{{.Data.Action}}/comments?mail=1" method="post" class="request-form stack"><div class="field"><label for="reply">Reply to the club</label><textarea id="reply" name="body" rows="3" maxlength="2000" required>{{.Data.Comment}}</textarea></div>
- <button type="submit" class="button button--primary">Send reply</button></form>
+ {{with .Data.Notice}}<p role="status">{{.}}</p>{{end}}
+ <form action="{{.Data.Action}}/comments?mail=1" method="post" class="request-form stack">
+ <input type="hidden" name="attempt" value="{{.Data.CommentAttempt}}">
+ <div class="field"><label for="reply">Reply to the club</label><textarea id="reply" name="body" rows="3" maxlength="2000" required>{{.Data.Comment}}</textarea></div>
+ {{if .Data.CommentConflict}}
+ <input type="hidden" name="draft" value="separate">
+ <button type="submit" class="button button--primary" formnovalidate>Start a separate draft</button>
+ {{else}}
+ <button type="submit" class="button button--primary">Send reply</button>
+ {{end}}
+ </form>
  </div>
 </div>
 {{end}}

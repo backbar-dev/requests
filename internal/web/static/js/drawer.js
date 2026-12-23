@@ -162,11 +162,11 @@ async function load(url,form,background=false){
   if(!content || doc.querySelector('#mail-panel'))throw Error()
   latest.hidden=true
   view.replaceChildren(content)
-  dirty=false
+  dirty=!!content.querySelector('#reply')?.value
   status.textContent=''
   panel.scrollTop=0
   if(!panel.hidden && !background)view.focus({preventScroll:true})
-  if(form && !content.querySelector('[role=alert]')){
+  if(form && !dirty && !form.querySelector('[name=draft]') && !content.querySelector('[role=alert]')){
    const queue='.request-queue,.request-empty'
    const old=document.querySelector('#main').querySelector(queue)
    if(old){
