@@ -289,6 +289,16 @@
   max-inline-size: 100%;
 }
 
+.cr .request-form input#subject {
+  padding: .875rem 1rem;
+}
+
+.cr .request-form textarea:is(#description, #comment, #reply, #letter) {
+  inline-size: 100%;
+  min-block-size: calc(4lh + 2rem + 2px);
+  padding: 1rem;
+}
+
 .cr .request-actions form > .field + .field,
 .cr .request-actions form > .field + .button {
   margin-top: 1rem;
