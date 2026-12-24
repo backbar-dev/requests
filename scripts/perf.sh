@@ -153,7 +153,8 @@ CGO_ENABLED=0 go build -tags perf -trimpath -o bin/perf-server ./cmd/server \
   || inconclusive "The app did not build with the profiler."
 
 listen="127.0.0.1:${PORT}"
-env LISTEN_ADDR="$listen" PUBLIC_URL="$BASE" PPROF_PORT="$PPROF_PORT" \
+# k6 sends the identity headers from loopback, which stands for the proxy.
+env LISTEN_ADDR="$listen" PUBLIC_URL="$BASE" PPROF_PORT="$PPROF_PORT" BACKBAR_PROXY_ADDRESS=127.0.0.1 \
   SQLITE_PATH="$data_dir/app.db" SNAPSHOT_PATH="$work/snapshot/app.db" \
   EMAIL_BACKEND=log EMAIL_FROM='Perf <perf@example.org>' \
   bin/perf-server >"$OUT/server.log" 2>&1 &

@@ -91,16 +91,19 @@ session cookie, and the app ignores any that remain.
 Signed identity is off in this profile. On the platform, the gateway also signs
 each identity, so an app set to enforce can refuse a request that reached it
 by any path other than the gateway. Authelia does not sign identities, so here
-the app accepts the headers as they arrive. The headers can be trusted only
-because Caddy is the only way to reach the app:
+the app accepts the headers only on a connection from Caddy's address. The
+headers can be trusted only because Caddy is the only way to reach the app:
 
 - The app publishes no port.
 - The app's network is shared only with Caddy and has no route to the
   internet.
+- Caddy has a fixed address on the app's network, and the app believes the
+  identity headers from that address alone. `docker-compose.yml` sets the
+  address as `BACKBAR_PROXY_ADDRESS`, and the app does not start without it.
 
-Anyone who can send a request to the app by another path can claim to be
-anyone. That includes a container added to the app's network, a port
-published on the app, and anyone with root on the host. Keep the app's
+A container added to the app's network is refused if it claims an identity.
+Anyone who can send a request from Caddy's address, such as someone with root
+on the host, can still claim to be anyone. Keep the app's
 network to the app and Caddy, and treat anyone with root on the host as able
 to read and change everything the app holds.
 

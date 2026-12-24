@@ -2,6 +2,15 @@
 # by digest (image: ghcr.io/example-owner/requests:main@sha256:...). CI moves the "main"
 # tag with every build, and the server repo's Renovate proposes each new
 # digest. Renovate leaves this copy unpinned.
+#
+# The line below gives the app's proxy network a fixed subnet of its own.
+# The server's route renderer writes that network, joins Caddy to it at .2,
+# below the range Docker hands out, and refuses two apps on one subnet.
+# The app believes identity headers only from BACKBAR_PROXY_ADDRESS, set
+# below to that address, and does not start without it. If the renderer
+# reports that another app on the server uses the subnet, change the number
+# in both places.
+# scaffold-proxy-subnet: 10.232.131.0/24
 services:
   requests:
     image: ghcr.io/example-owner/requests:main
@@ -28,6 +37,8 @@ services:
     env_file:
       - path: ./.env
         required: false
+    environment:
+      BACKBAR_PROXY_ADDRESS: 10.232.131.2
     volumes:
       - requests_data:/data
     # A person waits on this app, so it does not swap (see the scaffold's

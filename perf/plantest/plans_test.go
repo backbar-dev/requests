@@ -178,12 +178,14 @@ type run struct {
 	output string
 }
 
-// goTest runs go test in dir with the given arguments and environment.
+// goTest runs go test in dir with the given arguments and environment, with
+// the kittest tag, as make test does: testkit's identities come from the
+// proxy's address only in a test built with it.
 func goTest(t *testing.T, dir string, env []string, args ...string) run {
 	t.Helper()
 	ctx, cancel := context.WithTimeout(context.Background(), 8*time.Minute)
 	defer cancel()
-	cmd := exec.CommandContext(ctx, "go", append([]string{"test", "-count=1"}, args...)...)
+	cmd := exec.CommandContext(ctx, "go", append([]string{"test", "-count=1", "-tags", "kittest"}, args...)...)
 	cmd.Dir = dir
 	cmd.Env = append(filterEnv(os.Environ(), "PERF_HARNESS"), env...)
 	out, err := cmd.CombinedOutput()

@@ -464,7 +464,9 @@ func startServer(t *testing.T, bin string) (app, pprofPort string) {
 	cmd.Env = append(os.Environ(),
 		"LISTEN_ADDR=127.0.0.1:"+app, "PUBLIC_URL=http://127.0.0.1:"+app, "PPROF_PORT="+pprofPort,
 		"SQLITE_PATH="+filepath.Join(dir, "app.db"), "SNAPSHOT_PATH="+filepath.Join(dir, "snap/app.db"),
-		"EMAIL_BACKEND=log", "EMAIL_FROM=Perf <perf@example.org>")
+		"EMAIL_BACKEND=log", "EMAIL_FROM=Perf <perf@example.org>",
+		// k6 sends the identity headers from loopback, which stands for the proxy.
+		"BACKBAR_PROXY_ADDRESS=127.0.0.1")
 
 	cmd.Stdout, cmd.Stderr = io.Discard, io.Discard
 	must(t, cmd.Start())
