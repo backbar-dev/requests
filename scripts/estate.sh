@@ -29,10 +29,10 @@ sampler=""
 TAG="$$"
 
 # Pinned images. The box is Docker-in-Docker; Caddy is Gas standalone's;
-# Interlock is its latest published image, which has -init.
+# Interlock is the standard build, pinned by digest for this trial.
 DIND="docker:28.5.2-dind@sha256:2a232a42256f70d78e3cc5d2b5d6b3276710a0de0596c145f627ecfae90282ac"
 CADDY="caddy:2.11.9-alpine@sha256:003a97808e781aa9f7e75cc2f43d34d461099031faf5e20faefb9f61126836f0"
-INTERLOCK="ghcr.io/uppertoe/vps-scaffold-auth:latest@sha256:43a1c960dfba5c71df5a9d97520754810ea29afcf2ab4796c43f975e7411a7dc"
+INTERLOCK="ghcr.io/backbar-dev/interlock:latest@sha256:e71a29e94c33c064f089625b73ab244edfa384c93e0deea8468714cbecac26db"
 ALPINE="alpine:3.22.2@sha256:4b7ce07002c69e8f3d704a9c5d6fd3053be500b7f1c69fc0d80990c2ad8dd412"
 
 IDLE_SECONDS="${ESTATE_IDLE_SECONDS:-60}"
