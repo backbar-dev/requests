@@ -65,11 +65,14 @@
     <p class="message-body">{{.Data.Request.Body}}</p>
   </article>
   <div id="thread-entries">{{template "thread-entries" .}}</div>
-  <p><a href="{{.Data.Action}}{{.Data.Origin}}#conversation" target="_blank" rel="noopener"
+  <p class="reply-updates"><a href="{{.Data.Action}}{{.Data.Origin}}#conversation" target="_blank" rel="noopener"
         hx-get="{{.Data.Action}}{{.Data.Origin}}" hx-target="#thread-entries"
         hx-trigger="click, focus from:window" hx-sync="#conversation:abort"
         hx-request='{"timeout":30000}' aria-controls="thread-entries">Check for replies</a>
-      <span id="reply-check" role="status"></span></p>
+      <span id="reply-check" role="status">
+        <a hidden>Read new comment</a>
+        <span id="reply-check-error"></span>
+      </span></p>
   <form action="{{.Data.Action}}/comments{{.Data.Origin}}" method="post" class="request-form reply-form stack"
         hx-post="{{.Data.Action}}/comments{{.Data.Origin}}" hx-target="#conversation" hx-sync="#conversation:drop" hx-swap="outerHTML" hx-disabled-elt="find button, find textarea"
         hx-request='{"timeout":30000}'>

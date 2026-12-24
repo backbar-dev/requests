@@ -666,6 +666,9 @@ h2:hover > .copy-link, h3:hover > .copy-link, .copy-link:focus-visible { opacity
   background: var(--brand-muted);
 }
 .timeline-status .timeline-entry { color: var(--brand-muted); }
+.reply-updates { display: flex; flex-wrap: wrap; gap: .5rem 1rem; }
+#reply-check-error:not(:empty) { display: block; }
+.request-timeline li[id] { scroll-margin-block-start: 5rem; }
 .reply-form { margin-block-start: 1.25rem; }
 .history-heading { justify-content: space-between; }
 @media (max-width: 39rem) {

@@ -42,6 +42,13 @@ const status=panel.querySelector('#mail-state')
 const close=panel.querySelector('#hide-mail')
 const phone=matchMedia('(max-width: 1040px)')
 let opener, pending=false, dirty=false
+// Collapsing the drawer keeps the form, leaving Requests discards it.
+const warnBeforeLeaving=event=>event.preventDefault()
+function protectDraft(){
+ dirty=Array.from(view.querySelectorAll('input[type="text"],textarea')).some(field=>field.value.trim())
+ if(dirty)window.addEventListener('beforeunload',warnBeforeLeaving)
+ else window.removeEventListener('beforeunload',warnBeforeLeaving)
+}
 function layout(){
  document.querySelector('[data-open-mail]')?.setAttribute('aria-expanded',String(!panel.hidden))
  const modal=!panel.hidden && phone.matches
@@ -162,7 +169,7 @@ async function load(url,form,background=false){
   if(!content || doc.querySelector('#mail-panel'))throw Error()
   latest.hidden=true
   view.replaceChildren(content)
-  dirty=!!content.querySelector('#reply')?.value
+  protectDraft()
   status.textContent=''
   panel.scrollTop=0
   if(!panel.hidden && !background)view.focus({preventScroll:true})
@@ -205,7 +212,7 @@ if(toggle){
   load(toggle.href,null,true)
  }
 }
-view.addEventListener('input',()=>dirty=true)
+view.addEventListener('input',protectDraft)
 view.addEventListener('click',e=>{
  const a=e.target.closest('a')
  if(!a||a.origin!==location.origin||new URL(a.href).searchParams.get('mail')!=='1')return
