@@ -3,6 +3,7 @@ package config
 import (
 	"strings"
 	"testing"
+	"time"
 )
 
 func TestLoad(t *testing.T) {
@@ -103,5 +104,23 @@ func TestLocalDevelopment(t *testing.T) {
 	t.Setenv("EMAIL_FROM", "Dev <dev@example.org>")
 	if _, err := Load(); err != nil {
 		t.Fatalf("local development settings refused: %v", err)
+	}
+}
+
+func TestDemoResetEvery(t *testing.T) {
+	t.Setenv("PUBLIC_URL", "https://starter.example.org")
+	c, err := Load()
+	if err != nil || c.DemoResetEvery != 0 {
+		t.Fatalf("unset: %v, %v", c.DemoResetEvery, err)
+	}
+	t.Setenv("DEMO_RESET_EVERY", "12h")
+	if c, err = Load(); err != nil || c.DemoResetEvery != 12*time.Hour {
+		t.Fatalf("12h: %v, %v", c.DemoResetEvery, err)
+	}
+	for _, bad := range []string{"30m", "90m", "169h", "0h", "-12h", "twelve", "12"} {
+		t.Setenv("DEMO_RESET_EVERY", bad)
+		if _, err := Load(); err == nil || !strings.Contains(err.Error(), "DEMO_RESET_EVERY") {
+			t.Errorf("%q: %v", bad, err)
+		}
 	}
 }
