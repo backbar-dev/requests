@@ -194,6 +194,27 @@ def check_reply_draft(browser):
         expect(attempt).to_have_value(original)
         assert original and prompts == ["beforeunload"], "leaving a draft should ask once"
 
+        # A long reply can start above the visible area. Leave the draft
+        # alone until the member explicitly chooses to read the new comment.
+        read = page.locator("#reply-check a")
+        expect(read).to_be_hidden()
+        with browser.new_context() as committee:
+            other = committee.new_page()
+            sign_in(other, "committee@example.org|user,admin")
+            other.goto(page.url.split("?")[0])
+            other.locator("#comment").fill("Use the other trolley until Friday. " * 38)
+            other.locator("form.reply-form button[type=submit]").click()
+            expect(other.locator("#thread-entries .message-body").last).to_contain_text("until Friday")
+        page.locator('a[aria-controls="thread-entries"]').click()
+        expect(read).to_be_visible()
+        expect(reply).to_have_value("The wheel is loose.")
+        read.press("Enter")
+        entry = page.locator("#thread-entries li[id^=comment-]").last
+        expect(entry).to_be_focused()
+        expect(entry.locator("h3")).to_be_in_viewport()
+        expect(read).to_be_hidden()
+        expect(attempt).to_have_value(original)
+
         # The server has saved the comment, but the tab misses the result.
         def lose_result(route):
             result = route.fetch(max_redirects=0)
@@ -218,6 +239,20 @@ def check_reply_draft(browser):
         back.click()
         expect(page.locator(".request-queue")).to_be_visible()
         assert prompts == ["beforeunload"], "a saved reply should not prompt"
+
+        # The local mail drawer keeps an unsent reply even when collapsed.
+        page.locator("[data-open-mail]").click()
+        page.locator("#mail-view .queue-row-link").filter(has_text="Ramp trolley").first.click()
+        draft = page.locator("#mail-view #reply")
+        draft.fill("I have a question about the spare.")
+        page.locator("#hide-mail").click()
+        with page.expect_event("dialog", timeout=5000):
+            page.evaluate("history.back()")
+        page.locator("[data-open-mail]").click()
+        expect(draft).to_have_value("I have a question about the spare.")
+        draft.fill("")
+        page.go_back(wait_until="commit", timeout=5000)
+        assert prompts == ["beforeunload", "beforeunload"], "clearing the drawer should remove its warning"
     finally:
         ctx.close()
 

@@ -164,7 +164,7 @@
   // change height. Preserve the visible writer across just those updates.
   function holdWriter() {
     const field = document.activeElement;
-    if (!field?.matches('#conversation #comment, #conversation a[aria-controls="thread-entries"]')) return;
+    if (!field?.matches('#conversation #comment, #conversation a[aria-controls="thread-entries"], #reply-check a')) return;
     const { top, bottom } = field.getBoundingClientRect();
     const viewport = window.visualViewport;
     const start = viewport?.offsetTop ?? 0;
@@ -180,7 +180,31 @@
     const { target, shouldSwap } = event.detail;
     if (!shouldSwap || target?.id !== "thread-entries") return;
     const restore = holdWriter();
-    if (restore) target.addEventListener("htmx:afterSwap", restore, { once: true });
+    // A long reply can start above the visible page. Point to the first
+    // unseen comment without pulling a reader away from their draft.
+    const previous = new Set([...target.querySelectorAll("li[id^=comment-]")].map(item => item.id));
+    target.addEventListener("htmx:afterSwap", () => {
+      const link = document.querySelector("#reply-check a");
+      const rows = [...target.querySelectorAll(":scope > ol > li[id^=comment-]")];
+      const pending = rows.find(item => item.id === link.hash.slice(1));
+      const next = pending || rows.find(item => !previous.has(item.id));
+      if (next) link.href = "#" + next.id;
+      else link.removeAttribute("href");
+      link.hidden = !next;
+      restore?.();
+    }, { once: true });
+  });
+
+  document.addEventListener("click", (event) => {
+    const link = event.target.closest("#reply-check a[href]");
+    if (!link || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+    const row = document.getElementById(link.hash.slice(1));
+    if (!row) return;
+    event.preventDefault();
+    row.focus({ preventScroll: true });
+    row.scrollIntoView({ block: "start", behavior: "instant" });
+    link.hidden = true;
+    link.removeAttribute("href");
   });
 
   // A successful inline reply replaces the form but leaves the initial
@@ -212,7 +236,7 @@
     if (!elt.isConnected) return;
     if (elt.matches('#conversation a[aria-controls="thread-entries"]')) {
       const restore = holdWriter();
-      document.getElementById("reply-check").textContent = xhr.status === 200
+      document.getElementById("reply-check-error").textContent = xhr.status === 200
         ? "" : "We couldn’t refresh the conversation. Please try again before resending a comment.";
       restore?.();
       return;
