@@ -179,7 +179,9 @@ start_box() {
   docker cp "$work/dataset" "$box:/estate/dataset" >/dev/null || inconclusive "The dataset could not be copied into the box."
   caddyfile "$n" >"$work/Caddyfile"
   docker cp "$work/Caddyfile" "$box:/estate/Caddyfile" >/dev/null
-  inner network create estate >/dev/null
+  # Caddy has a fixed address, below the range Docker hands out, and each
+  # copy believes identity headers from that address alone, as on a server.
+  inner network create --subnet 10.232.1.0/24 --ip-range 10.232.1.128/25 estate >/dev/null
 
   # The gateway, at rest: its own configuration, written by its -init.
   inner volume create auth_data >/dev/null
@@ -201,10 +203,10 @@ start_box() {
     inner run -d --name "app-$i" --network estate --memory 128m --read-only --tmpfs /tmp \
       -e LISTEN_ADDR=:8080 -e "PUBLIC_URL=https://app-$i.estate" -e SQLITE_PATH=/data/app.db \
       -e SNAPSHOT_PATH=/data/snapshot/app.db -e EMAIL_BACKEND=off \
-      -e TIME_ZONE=UTC -e GATEWAY_ASSERTION=off -v "app$i:/data" estate-app:local >/dev/null \
+      -e TIME_ZONE=UTC -e GATEWAY_ASSERTION=off -e BACKBAR_PROXY_ADDRESS=10.232.1.2 -v "app$i:/data" estate-app:local >/dev/null \
       || { fact inconclusive "app-$i did not start." "phase.$2"; return 1; }
   done
-  inner run -d --name caddy --network estate --memory 64m -p 80:80 -v /estate/Caddyfile:/etc/caddy/Caddyfile:ro "$CADDY" >/dev/null \
+  inner run -d --name caddy --network estate --ip 10.232.1.2 --memory 64m -p 80:80 -v /estate/Caddyfile:/etc/caddy/Caddyfile:ro "$CADDY" >/dev/null \
     || { fact inconclusive "Caddy did not start." "phase.$2"; return 1; }
   # What is running, and each container's own log, for finding a fault;
   # these stay in estate/out and never enter the record.

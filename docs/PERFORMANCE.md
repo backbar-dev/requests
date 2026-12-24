@@ -28,7 +28,8 @@ with cached assets. These targets are advisory. Investigate substantial
 increases even below a target. Record the cost and the task it improves.
 A size increase alone does not fail the build.
 
-Run `go test -v -count=1 -run TestNativeWeight ./internal/web` for an estimate.
+Run `go test -tags kittest -v -count=1 -run TestNativeWeight ./internal/web`
+for an estimate.
 The test compresses text resources individually, counts local assets once
 and assumes a warm visit downloads only HTML. Missing assets still fail.
 Use a browser network trace to check actual transfers on a fresh visit

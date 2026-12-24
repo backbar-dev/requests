@@ -29,6 +29,9 @@ requests.{$DOMAIN} {
 	@r5 path /healthz
 	handle @r5 {
 		# scaffold-lint: open-path -- /healthz: container health check
+		@r5_other not method GET HEAD
+		header @r5_other Allow "GET, HEAD"
+		respond @r5_other 405
 		reverse_proxy requests:8080 {
 			import strip_public
 		}
@@ -37,6 +40,9 @@ requests.{$DOMAIN} {
 	@r6 path /privacy
 	handle @r6 {
 		# scaffold-lint: open-path -- /privacy: the privacy policy
+		@r6_other not method GET HEAD
+		header @r6_other Allow "GET, HEAD"
+		respond @r6_other 405
 		reverse_proxy requests:8080 {
 			import strip_public
 		}
@@ -45,6 +51,9 @@ requests.{$DOMAIN} {
 	@r7 path /access
 	handle @r7 {
 		# scaffold-lint: open-path -- /access: the access matrix contains policy without club records
+		@r7_other not method GET HEAD
+		header @r7_other Allow "GET, HEAD"
+		respond @r7_other 405
 		reverse_proxy requests:8080 {
 			import strip_public
 		}
@@ -58,6 +67,9 @@ requests.{$DOMAIN} {
 	@r9 path /
 	handle @r9 {
 		# scaffold-lint: open-path -- /: the landing page
+		@r9_other not method GET HEAD
+		header @r9_other Allow "GET, HEAD"
+		respond @r9_other 405
 		reverse_proxy requests:8080 {
 			import strip_public
 		}
@@ -76,6 +88,9 @@ requests.{$DOMAIN} {
 	@r12 path /static /static/*
 	handle @r12 {
 		# scaffold-lint: open-path -- /static /static/*: stylesheets, scripts and fonts
+		@r12_other not method GET HEAD
+		header @r12_other Allow "GET, HEAD"
+		respond @r12_other 405
 		reverse_proxy requests:8080 {
 			import strip_public
 		}
@@ -84,6 +99,9 @@ requests.{$DOMAIN} {
 	@r13 path /brand /brand/*
 	handle @r13 {
 		# scaffold-lint: open-path -- /brand /brand/*: logo and icons
+		@r13_other not method GET HEAD
+		header @r13_other Allow "GET, HEAD"
+		respond @r13_other 405
 		reverse_proxy requests:8080 {
 			import strip_public
 		}

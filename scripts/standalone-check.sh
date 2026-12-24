@@ -229,6 +229,19 @@ for target in "http://$NAME:8080/healthz" "http://$app_ip:8080/healthz"; do
 done
 pass "neither the outside network nor Authelia's reaches the app"
 
+# The app believes identity headers only from Caddy's fixed address on the
+# app network, so another container there that forges them is refused.
+caddy_app_ip="$(docker inspect -f "{{(index .NetworkSettings.Networks \"${PROJECT}_app\").IPAddress}}" "$(compose ps -q caddy)")"
+proxy_ip="$(docker inspect -f '{{range .Config.Env}}{{println .}}{{end}}' "$app_id" | sed -n 's/^BACKBAR_PROXY_ADDRESS=//p')"
+[[ -n "$caddy_app_ip" && "$proxy_ip" == "$caddy_app_ip" ]] \
+  || fail "the app's BACKBAR_PROXY_ADDRESS is '$proxy_ip', and Caddy is at '$caddy_app_ip' on the app network"
+pass "the app takes identity only from Caddy's address on the app network, $caddy_app_ip"
+got="$(docker run --rm --network "${PROJECT}_app" "$CURL_IMAGE" -s -o /dev/null -w '%{http_code}' --max-time 5 \
+  -H 'Remote-User: Alex Admin' -H 'Remote-Email: alex@example.org' -H 'Remote-Roles: user,admin' \
+  "http://$app_ip:8080/requests" 2>/dev/null || true)"
+[[ "$got" == 401 ]] || fail "another container on the app network sent forged identity headers to the app and got $got, not 401"
+pass "another container on the app network that forges identity headers is refused"
+
 # 6. What reaches the app. A header echo takes the app's place, under the
 # app's name and on the app's network, and prints the headers Caddy sends.
 # Forged headers that Authelia's answer would not replace must be gone too.

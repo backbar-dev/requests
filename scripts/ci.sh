@@ -49,7 +49,7 @@ if docker info >/dev/null 2>&1; then
   step "Build the image"
   docker build -t app:ci .
   id="$(docker create app:ci)"
-  trap 'docker rm -f app-ci >/dev/null 2>&1 || true; docker volume rm app-ci-data >/dev/null 2>&1 || true' EXIT
+  trap 'docker rm -f app-ci app-ci-noproxy >/dev/null 2>&1 || true; docker volume rm app-ci-data app-ci-noproxy >/dev/null 2>&1 || true' EXIT
   bin="$(mktemp)"
   docker cp "$id:/app" "$bin"
   docker rm "$id" >/dev/null
@@ -62,9 +62,12 @@ if docker info >/dev/null 2>&1; then
   step "Run the image locked down and probe it"
   docker rm -f app-ci >/dev/null 2>&1 || true
   docker volume create app-ci-data >/dev/null
+  # BACKBAR_PROXY_ADDRESS names a documentation address that no connection
+  # comes from, so the probe below is a stranger, as app-ci.yml's probe is.
   docker run -d --name app-ci --read-only --tmpfs /tmp --cap-drop ALL \
     --security-opt no-new-privileges:true --memory 256m --pids-limit 128 \
     -v app-ci-data:/data -e PUBLIC_URL=https://app.example.org \
+    -e BACKBAR_PROXY_ADDRESS=192.0.2.1 \
     -p 127.0.0.1:18080:8080 app:ci >/dev/null
   for _ in $(seq 1 30); do docker exec app-ci /app -healthcheck >/dev/null 2>&1 && break; sleep 1; done
   docker exec app-ci /app -healthcheck
@@ -76,6 +79,26 @@ if docker info >/dev/null 2>&1; then
     got="$(code -H 'Remote-Email: x@example.org' -H 'Remote-Email: y@example.org' -H 'Remote-Groups: admin' "http://127.0.0.1:18080$path")"
     test "$got" = 401 || { echo "GET $path with repeated identity headers answered $got" >&2; exit 1; }
   done
+  # With a protected route and no proxy address, the app does not start.
+  if docker exec app-ci /app -routes | awk '$3 != "public" && $3 != "webhook" {found=1} END {exit !found}'; then
+    docker rm -f app-ci-noproxy >/dev/null 2>&1 || true
+    docker run -d --name app-ci-noproxy --read-only --tmpfs /tmp --cap-drop ALL \
+      --security-opt no-new-privileges:true --memory 256m --pids-limit 128 \
+      -v app-ci-noproxy:/data -e PUBLIC_URL=https://app.example.org app:ci >/dev/null
+    for _ in $(seq 1 60); do
+      [ "$(docker inspect -f '{{.State.Running}}' app-ci-noproxy)" = false ] && break
+      sleep 1
+    done
+    if [ "$(docker inspect -f '{{.State.Running}} {{.State.ExitCode}}' app-ci-noproxy)" = "false 0" ] \
+       || [ "$(docker inspect -f '{{.State.Running}}' app-ci-noproxy)" != false ]; then
+      echo "The app started with a protected route and no BACKBAR_PROXY_ADDRESS." >&2; exit 1
+    fi
+    docker logs app-ci-noproxy 2>&1 | grep -q 'BACKBAR_PROXY_ADDRESS is not set' || {
+      echo "The app without BACKBAR_PROXY_ADDRESS stopped without naming it:" >&2
+      docker logs app-ci-noproxy 2>&1 | tail -20 >&2; exit 1; }
+    docker rm -f app-ci-noproxy >/dev/null
+    docker volume rm app-ci-noproxy >/dev/null
+  fi
   docker rm -f app-ci >/dev/null
   docker volume rm app-ci-data >/dev/null
 

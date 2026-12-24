@@ -8,7 +8,7 @@ shares, and in the platform's sign-in gateway and Caddy.
 
 | Invariant | How it is enforced | Proven by |
 |---|---|---|
-| Only the gateway can say who a person is | Caddy deletes any `Remote-*` header a client sends and sets the gateway's; the app publishes no port, so Caddy is the only way in | `kitgate` sends forged headers to every gated route and requires the gateway to refuse; the container probe sends repeated headers; `kitlint all` refuses `ports:`, `network_mode`, extra and external networks, host-path and docker.sock mounts, `cap_add`, `userns_mode` and any security option that turns a protection off; the server's compose audit checks the same on the running containers |
+| Only the gateway can say who a person is | Caddy deletes any `Remote-*` header a client sends and sets the gateway's; the app publishes no port, so Caddy is the only way in, and the app believes the headers only on a connection from `BACKBAR_PROXY_ADDRESS`, Caddy's fixed address | `kitgate` sends forged headers to every gated route and requires the gateway to refuse; the container probe sends repeated headers; `kitlint all` refuses `ports:`, `network_mode`, extra and external networks, host-path and docker.sock mounts, `cap_add`, `userns_mode` and any security option that turns a protection off; the server's compose audit checks the same on the running containers |
 | Every route declares who may reach it | A route cannot be registered without an access level; the Caddy snippet is generated from the same list | The kit's router tests; `kitlint all` fails on a hand-edited or stale snippet |
 | Caddy's gate is never weaker than the app's | Each level maps to exactly one Caddy guard | `kitgate` signs in as five kinds of person and requires every refusal to come from the gateway itself, not only from the app |
 | A public page never sees an identity | The router deletes identity headers on public and webhook routes, and Caddy strips them with `strip_public` | The kit's router tests; `kitgate` |
@@ -24,9 +24,11 @@ shares, and in the platform's sign-in gateway and Caddy.
 Without the platform, in the standalone profile (`docs/STANDALONE.md`),
 Authelia takes the gateway's place and signed identity is off. The first
 invariant then rests on Caddy and the network alone: Caddy deletes every
-`Remote-*` header a client sends and sets Authelia's, and the app's network is
-shared only with Caddy. `scripts/standalone-check.sh` proves each part,
-including with a header echo in the app's place.
+`Remote-*` header a client sends and sets Authelia's, the app's network is
+shared only with Caddy, and the app believes identity headers only from
+Caddy's fixed address on that network. `scripts/standalone-check.sh` proves
+each part, including with a header echo in the app's place and with forged
+headers from another container on the app's network.
 
 ## What the app must get right itself
 

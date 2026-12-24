@@ -8,6 +8,10 @@
 #   app   Caddy and the app only, with no way out to the internet
 # The app publishes no port, so Caddy is the only way to reach it, and Caddy
 # deletes every identity header a client sends before it adds Authelia's.
+# Caddy has a fixed address on the app network, below the range Docker hands
+# out, and the app believes identity headers from that address alone
+# (BACKBAR_PROXY_ADDRESS); it does not start without it. The subnet is the
+# one the server bundle in ../apps/requests/ names.
 #
 # Every container carries the same hardening as on the platform: a non-root
 # user, no capabilities beyond the one each needs, no new privileges, a
@@ -79,9 +83,10 @@ services:
       - caddy_data:/data
       - caddy_config:/config
     networks:
-      - edge
-      - auth
-      - app
+      edge: {}
+      auth: {}
+      app:
+        ipv4_address: 10.232.131.2
     healthcheck:
       test: ["CMD-SHELL", "wget -q -O /dev/null http://127.0.0.1:2019/config/ || exit 1"]
       interval: 15s
@@ -149,6 +154,9 @@ services:
     env_file:
       - path: ./app.env
         required: true
+    environment:
+      # Caddy's fixed address on the app network.
+      BACKBAR_PROXY_ADDRESS: 10.232.131.2
     volumes:
       - app_data:/data
     networks:
@@ -167,6 +175,11 @@ networks:
   # under outbound in app.yaml needs a second network that has one.
   app:
     internal: true
+    enable_ipv6: false
+    ipam:
+      config:
+        - subnet: 10.232.131.0/24
+          ip_range: 10.232.131.128/25
 
 volumes:
   caddy_data:
