@@ -81,7 +81,7 @@ case "$1" in
   info)
     case "${FAKE_DOCKER_DAEMON:-up}" in
       up) echo "${FAKE_DOCKER_SERVER:-29.1.0}" ;;
-      hang) touch "$FAKE_DIR/docker-hanging"; sleep 60; exit 1 ;;
+      hang) touch "$FAKE_DIR/docker-hanging"; exec sleep 60 ;;
       *) down ;;
     esac ;;
   version)
@@ -90,7 +90,7 @@ case "$1" in
     echo "${FAKE_DOCKER_CLIENT:-29.1.0}"
     case "${FAKE_DOCKER_DAEMON:-up}" in
       up) ;;
-      hang) sleep 60; exit 1 ;;
+      hang) exec sleep 60 ;;
       *) down ;;
     esac ;;
   --version)
@@ -148,7 +148,6 @@ func newRepo(t *testing.T) *repo {
 	r.tool("curl", fakeVersion("curl", "curl 8.7.1 (x86_64-apple-darwin25.0) libcurl/8.7.1"))
 	// bin/k6 at the pinned version, so a clean machine is all ok.
 	r.k6(pinnedK6(t, r.dir))
-	t.Cleanup(func() { exec.Command("pkill", "-f", r.fake).Run() })
 	return r
 }
 
