@@ -125,7 +125,7 @@ echo "fake k6: Remote-Email canary-person@example.invalid"
 action=$(cat "$FD/plan/$name.action" 2>/dev/null || true)
 code=$(cat "$FD/plan/$name.exit" 2>/dev/null || echo 0)
 case "$action" in
-hang) touch "$FD/k6-hanging"; sleep 60; exit 0 ;;
+hang) touch "$FD/k6-hanging"; exec sleep 60 ;;
 crash) sleep 1; echo "panic: runtime error: invalid memory address or nil pointer dereference" >&2; kill -SEGV $$; sleep 5; exit 139 ;;
 kill-app) sleep 0.5; kill "$(cat "$FD/server.pid")"; sleep 1 ;;
 *) sleep "${FAKE_K6_SLEEP:-1.5}" ;;
@@ -454,8 +454,6 @@ func (r *repo) killLeftovers() {
 		r.t.Errorf("the app (pid %d) was still running after the script ended", pid)
 		syscall.Kill(pid, syscall.SIGKILL)
 	}
-	// Any fake k6 still sleeping.
-	exec.Command("pkill", "-f", r.fake).Run()
 }
 
 func freePort(t *testing.T) string {

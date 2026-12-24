@@ -232,7 +232,7 @@ start_sampler() {
   rm -f "$work/ws"
   (
     m=0; n=0
-    while [ ! -f "$work/ws.stop" ]; do
+    while [ -d "$work" ] && [ ! -f "$work/ws.stop" ]; do
       w="$(working_set_bytes)"
       if [ -n "$w" ]; then
         [ "$w" -gt "$m" ] && m=$w

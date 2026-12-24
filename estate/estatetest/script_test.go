@@ -59,6 +59,16 @@ FD="${FAKE_DIR:?}"
 echo "docker $*" >> "$FD/docker.log"
 n=$(wc -l < "$FD/docker.log" | tr -d ' ')
 sub=$1
+# The fake client exits when the script removes its containers.
+hang() {
+  touch "$FD/$1-hanging"
+  tries=0
+  while [ -d "$FD" ] && [ ! -e "$FD/stopping" ] && [ "$tries" -lt 1200 ]; do
+    sleep 0.1
+    tries=$((tries + 1))
+  done
+  exit 1
+}
 case "$sub" in
   version)
     case "$*" in *Server*) [ "${FAKE_DOCKER_INFO:-up}" = down ] && { echo "Cannot connect to the Docker daemon" >&2; exit 1; }; echo "29.1.0" ;; *) echo "29.1.0" ;; esac ;;
@@ -90,7 +100,7 @@ case "$sub" in
         echo "${name:-box-$n}" | tee -a "$FD/started" ;;
       *k6*)
         echo "${name:-k6-$n}" >> "$FD/started"
-        if [ "${FAKE_HANG:-}" = k6 ]; then touch "$FD/k6-hanging"; sleep 120; exit 1; fi
+        if [ "${FAKE_HANG:-}" = k6 ]; then hang k6; fi
         outdir=""; export=""; prev=""
         for a in "$@"; do
           case "$prev" in
@@ -129,13 +139,15 @@ case "$sub" in
       *vps-scaffold-auth*|*interlock*)
         case "$*" in *" -d "*) [ "${FAKE_INTERLOCK:-ok}" = fail ] && { echo "docker: Error response from daemon: the gateway failed" >&2; exit 125; } ;; esac ;;
       *)
-        if [ "${FAKE_HANG:-}" = inner ]; then touch "$FD/inner-hanging"; sleep 120; exit 1; fi ;;
+        if [ "${FAKE_HANG:-}" = inner ]; then hang inner; fi ;;
     esac ;;
   save)
     prev=""
     for a in "$@"; do case "$prev" in -o|--output) : > "$a" ;; esac; prev=$a; done ;;
   inspect)
     case "$*" in *OOMKilled*) echo false ;; *) echo "sha256:$(printf 'e%.0s' $(seq 1 64))" ;; esac ;;
+  rm)
+    if [ -n "${FAKE_HANG:-}" ]; then touch "$FD/stopping"; fi ;;
   wait) sleep "${FAKE_K6_SECONDS:-2}"; echo 0 ;;
   stats) echo "c-1 10MiB / 512MiB" ;;
   *) : ;;
@@ -168,7 +180,6 @@ func newEnv(t *testing.T, withDocker bool) *env {
 			t.Fatal(err)
 		}
 	}
-	t.Cleanup(func() { exec.Command("pkill", "-f", e.fake).Run() })
 	return e
 }
 
@@ -402,15 +413,25 @@ func TestInterruptCleansUp(t *testing.T) {
 			e := newEnv(t, true)
 			cmd := exec.Command(filepath.Join(e.dir, "scripts/estate.sh"))
 			cmd.Dir = e.dir
-			cmd.Env = e.environ("FAKE_HANG="+hang, "SECRET_TOKEN=canary-env-secret", "REMOTE_EMAIL=canary-person@example.invalid")
-			cmd.SysProcAttr = &syscall.SysProcAttr{Setpgid: true}
+			// A forced exit can skip the script's trap. Let test cleanup remove
+			// its work directory so the sampler can stop on its own.
+			cmd.Env = e.environ("TMPDIR="+t.TempDir(), "FAKE_HANG="+hang, "SECRET_TOKEN=canary-env-secret", "REMOTE_EMAIL=canary-person@example.invalid")
 			cmd.WaitDelay = 3 * time.Second
 			var out bytes.Buffer
 			cmd.Stdout, cmd.Stderr = &out, &out
 			if err := cmd.Start(); err != nil {
 				t.Fatal(err)
 			}
-			defer syscall.Kill(-cmd.Process.Pid, syscall.SIGKILL)
+			done := make(chan struct{})
+			var waitErr error
+			go func() {
+				defer close(done)
+				waitErr = cmd.Wait()
+			}()
+			defer func() {
+				cmd.Process.Kill()
+				<-done
+			}()
 			marker := filepath.Join(e.fake, hang+"-hanging")
 			deadline := time.Now().Add(4 * time.Minute)
 			for {
@@ -418,20 +439,23 @@ func TestInterruptCleansUp(t *testing.T) {
 					break
 				}
 				if time.Now().After(deadline) {
-					t.Fatalf("the run never reached the %s step with the fake docker; adapt the fake to the script's commands\n%s\n%s", hang, tail(out.String()), e.dockerLog())
+					t.Fatalf("the run never reached the %s step with the fake docker\n%s", hang, e.dockerLog())
 				}
-				time.Sleep(200 * time.Millisecond)
+				select {
+				case <-done:
+					t.Fatalf("the script exited before reaching %s: %v\n%s", hang, waitErr, tail(out.String()))
+				case <-time.After(200 * time.Millisecond):
+				}
 			}
-			cmd.Process.Signal(syscall.SIGTERM)
-			done := make(chan error, 1)
-			go func() { done <- cmd.Wait() }()
+			must(t, cmd.Process.Signal(syscall.SIGTERM))
 			select {
 			case <-done:
 			case <-time.After(60 * time.Second):
-				t.Fatalf("the script did not end within 60 s of SIGTERM\n%s", tail(out.String()))
+				t.Fatalf("the script did not end within 60 s of SIGTERM\n%s", e.dockerLog())
 			}
-			if code := cmd.ProcessState.ExitCode(); code != 3 {
-				t.Errorf("exit %d after SIGTERM, want 3", code)
+			var exitErr *exec.ExitError
+			if !errors.As(waitErr, &exitErr) || exitErr.ExitCode() != 3 {
+				t.Errorf("expected exit 3 after SIGTERM, got %v\n%s", waitErr, tail(out.String()))
 			}
 			rec, raw := e.readRecord()
 			if rec == nil || rec["outcome"] != "inconclusive" {
