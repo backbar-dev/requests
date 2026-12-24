@@ -545,10 +545,8 @@ td, tbody th { border-bottom: 1px solid var(--brand-rule); }
 
 /* Moving around a page (js/ux.js). Movement is transform and opacity only,
    between 150 and 200 ms, and none at all under reduced motion below. */
-@media (scripting: enabled) and (prefers-reduced-motion: no-preference) {
-  @view-transition { navigation: auto; }
-}
-::view-transition-old(root), ::view-transition-new(root) { animation-duration: 180ms; }
+/* A page snapshot can intercept the first press on the next form.
+   Animate changes within the page and leave navigation to the browser. */
 .masthead {
   position: sticky;
   top: 0;
@@ -613,7 +611,6 @@ h2:hover > .copy-link, h3:hover > .copy-link, .copy-link:focus-visible { opacity
     transition: none !important;
     animation: none !important;
   }
-  ::view-transition-old(root), ::view-transition-new(root) { animation: none !important; }
   .button--primary:hover { transform: none; }
 }
 

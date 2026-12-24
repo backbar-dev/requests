@@ -6,6 +6,7 @@ stand-in, opens each page at desktop and phone width, and fails on any CSP
 violation, console error or failed request. While the starter's notes are
 still in the app, it then adds a note through the htmx form and checks the
 Alpine counter; once the notes have been removed, it skips those steps.
+It checks a member can stay on an unfinished reply and leave after sending.
 It also prints warnings, which never fail the check, for the habits that
 docs/DESIGN.md asks pages to avoid. Add each new page to PAGES.
 
@@ -19,7 +20,7 @@ import sys
 
 from playwright.sync_api import Error as PlaywrightError
 from playwright.sync_api import TimeoutError as PlaywrightTimeout
-from playwright.sync_api import sync_playwright
+from playwright.sync_api import expect, sync_playwright
 
 BASE = (sys.argv[1] if len(sys.argv) > 1 else "http://localhost:8080").rstrip("/")
 PAGES = [
@@ -148,6 +149,7 @@ def main():
                     warnings += [f"{path} at {width}px: {w}" for w in page.evaluate(DESIGN_JS, width)]
                 ctx.close()
 
+        check_reply_draft(browser)
         problems += check_wide_table(browser)
         if notes:
             problems += check_notes_form(browser)
@@ -159,8 +161,65 @@ def main():
         print("FAIL", line)
     if problems:
         sys.exit(1)
-    extra = ", the htmx form, a refused note, the counter and the menu" if notes else "; the starter's notes are gone, so the form steps were skipped"
-    print(f"ok: {len(pages) * len(WIDTHS)} page views{extra}")
+    extra = ", the htmx form, a refused note, the counter and the menu" if notes else ""
+    print(f"ok: {len(pages) * len(WIDTHS)} page views and a member reply{extra}")
+
+
+def check_reply_draft(browser):
+    """Cancel leaving a draft, then recover a saved reply after losing its response."""
+    ctx = browser.new_context(viewport={"width": 390, "height": 844})
+    try:
+        page = ctx.new_page()
+        sign_in(page, "staff@example.org|user")
+        page.goto(BASE + "/requests/new")
+        page.select_option("#category", "maintenance")
+        page.fill("#subject", "Ramp trolley")
+        page.fill("#description", "The front wheel rattles.")
+        page.get_by_role("button", name="Send the request").click()
+        reply = page.locator("#comment")
+        attempt = page.locator("form.reply-form input[name=attempt]")
+        reply.fill("The wheel is loose.")
+        original = attempt.input_value()
+        back = page.locator(".breadcrumbs a").first
+        prompts = []
+
+        def stay(dialog):
+            prompts.append(dialog.type)
+            dialog.dismiss()
+
+        page.on("dialog", stay)
+        with page.expect_event("dialog", timeout=5000):
+            back.click(no_wait_after=True)
+        expect(reply).to_have_value("The wheel is loose.")
+        expect(attempt).to_have_value(original)
+        assert original and prompts == ["beforeunload"], "leaving a draft should ask once"
+
+        # The server has saved the comment, but the tab misses the result.
+        def lose_result(route):
+            result = route.fetch(max_redirects=0)
+            assert result.status == 200
+            route.abort("aborted")
+
+        send = page.locator("form.reply-form button[type=submit]")
+        page.route("**/requests/*/comments*", lose_result, times=1)
+        send.click()
+        expect(page.locator("#reply-feedback")).to_contain_text("confirm")
+        page.remove_listener("dialog", stay)
+        page.once("dialog", lambda dialog: dialog.accept())
+        page.reload()
+        expect(attempt).to_have_value(original)
+        expect(page.locator("#thread-entries .message-body", has_text="The wheel is loose.")).to_have_count(1)
+        page.on("dialog", stay)
+        reply.fill("The wheel is loose.")
+        send.click()
+        expect(reply).to_have_value("")
+        expect(attempt).not_to_have_value(original)
+        expect(page.locator("#thread-entries .message-body", has_text="The wheel is loose.")).to_have_count(1)
+        back.click()
+        expect(page.locator(".request-queue")).to_be_visible()
+        assert prompts == ["beforeunload"], "a saved reply should not prompt"
+    finally:
+        ctx.close()
 
 
 def check_wide_table(browser):

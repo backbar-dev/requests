@@ -11,6 +11,8 @@ Members can report maintenance issues, send an administrative or general enquiry
 
 In Chartroom, a member can compare descriptions when several requests on the page have the same title. While descriptions are visible, Older requests keeps the comparison on. Hide descriptions returns to the same page without the excerpts.
 
+The conversation keeps an unsent comment and its form key together in the page. While the comment contains text, the browser can ask before leaving. Cancelling keeps the form intact. A successful send or clearing the field removes the warning. After submission the current history entry keeps the form key and whether the result needs checking until an inline success. If the response goes missing, reloading and resending the same comment uses that key again. The app never copies the comment text to browser storage.
+
 ## Who does what
 
 | Role | Held by | Does in the app |

@@ -5,6 +5,17 @@ document.addEventListener("alpine:init", () => {
     get locked() { return this.pending || this.uncertain; },
     get hideCheck() { return !this.locked; },
     get hideResume() { return !this.uncertain; },
+    rememberAttempt() {
+      // Keep only the retry key and whether the send needs checking,
+      // on this form's history entry. Never store the member's words.
+      const key = this.$root.elements.namedItem("attempt")?.value;
+      if (!key) return;
+      try {
+        history.replaceState({ ...history.state, requestAttempt: { key, check: this.locked } }, "");
+      } catch {
+        // A retry in the original form still works without history.
+      }
+    },
     send(event) {
       if (this.locked) {
         event.preventDefault();
@@ -12,6 +23,7 @@ document.addEventListener("alpine:init", () => {
       }
       if (event.defaultPrevented) return;
       this.pending = true;
+      this.rememberAttempt();
       // Stop can follow a save. Never infer failure from an abort.
       const action = event.currentTarget.action;
       window.navigation?.addEventListener("navigate", nav => {
@@ -39,10 +51,26 @@ document.addEventListener("alpine:init", () => {
     },
     resume() {
       this.uncertain = false;
+      this.rememberAttempt();
       this.$refs.subject.focus();
     },
     restore(event) {
       if (event.persisted) this.pending = false;
+      const saved = history.state?.requestAttempt;
+      const attempt = this.$root.elements.namedItem("attempt");
+      if (!attempt || typeof saved?.key !== "string" || !saved.key) return;
+      attempt.value = saved.key;
+      if (!saved.check) return;
+      // The next entry can be the confirmation, or just another page
+      // visited after Stop. Only the confirmation dismisses the reminder.
+      const nav = window.navigation;
+      const next = nav?.entries()[nav.currentEntry.index + 1]?.url;
+      const receipt = next && new URL(next);
+      if (receipt?.pathname.startsWith("/requests/") && receipt.searchParams.get("saved") === "submitted") {
+        this.rememberAttempt();
+      } else {
+        this.uncertain = true;
+      }
     },
   }));
 

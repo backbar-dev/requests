@@ -32,7 +32,7 @@ them reaches an app that does not choose it.
   without script (`popover`), plain rows on a layer or ruled rows by the
   pack's material, real corners and no pills, states marked by shape in an
   operator pack, the edge strip (`.outside`) for a row that is outside
-  normal, and the pack's durations for view transitions. The bar is plain,
+  normal, and the pack's timing for new rows. The bar is plain,
   in the pack's material, unless the pack sets `masthead: band`; then the
   bar keeps the pack's header band, its motif and the line beneath, as the
   organisation's sites draw them.
@@ -290,7 +290,8 @@ static sites:
 - A Top button appears after two screens of scrolling.
 - The masthead stays at the top of the screen and tightens once the page
   scrolls.
-- Moving between pages cross-fades where the browser supports it.
+- Keep the next page ready for the first press. For example, open Send a
+  request and type the title after one click. A cross-fade can block that click.
 
 Movement is opacity and position only, between 150 and 200 ms, and none at
 all for people who ask their device for reduced motion.

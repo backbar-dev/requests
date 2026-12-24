@@ -115,6 +115,51 @@
     checkTriage();
   }
 
+  // On a lost response, keep the submitted key on this history entry so
+  // that a reload can retry the same write. The words stay in the form.
+  const unconfirmedReply =
+    "We couldn’t confirm whether your comment was saved. Choose Check for replies before sending it again.";
+  function rememberReply(form, check = true) {
+    const key = form.elements.namedItem("attempt")?.value;
+    if (!key) return;
+    try {
+      history.replaceState({ ...history.state, replyAttempt: { key, check } }, "");
+    } catch { /* The live form still has its original key. */ }
+  }
+  if (document.querySelector("#conversation #comment")) {
+    const warn = (event) => event.preventDefault();
+    function protectReply() {
+      if (document.querySelector("#conversation #comment")?.value.trim()) {
+        window.addEventListener("beforeunload", warn);
+      } else {
+        window.removeEventListener("beforeunload", warn);
+      }
+    }
+    document.addEventListener("input", (event) => {
+      if (event.target.id === "comment") protectReply();
+    });
+    document.addEventListener("htmx:afterSwap", protectReply);
+    window.addEventListener("pageshow", () => {
+      protectReply();
+      const saved = history.state?.replyAttempt;
+      const field = document.querySelector("form.reply-form input[name=attempt]");
+      if (!field || typeof saved?.key !== "string" || !saved.key) return;
+      field.value = saved.key;
+      if (saved.check) document.getElementById("reply-feedback").textContent = unconfirmedReply;
+    });
+    document.addEventListener("htmx:beforeSend", (event) => {
+      if (event.detail.elt.matches("form.reply-form")) rememberReply(event.detail.elt);
+    });
+    window.addEventListener("submit", (event) => {
+      // A plain form submission leaves the page to deliver this very reply.
+      if (!event.defaultPrevented && event.target.matches("form.reply-form")) {
+        rememberReply(event.target);
+        window.removeEventListener("beforeunload", warn);
+      }
+    });
+    protectReply();
+  }
+
   // On return to this tab the thread and its retry message can each
   // change height. Preserve the visible writer across just those updates.
   function holdWriter() {
@@ -143,12 +188,21 @@
   // them again. Keep the list origin, cursor and current fragment.
   document.addEventListener("htmx:afterSwap", (event) => {
     const { requestConfig, xhr } = event.detail;
-    if (xhr.status !== 200 || !requestConfig.elt.matches("form.reply-form")) return;
+    if (!requestConfig.elt.matches("form.reply-form")) return;
+    if (xhr.status === 422) {
+      // This send was refused. An earlier send with this key may have saved.
+      rememberReply(requestConfig.elt, false);
+      return;
+    }
+    if (xhr.status !== 200) return;
     const url = new URL(window.location.href);
-    if (!url.searchParams.has("shift") && !url.searchParams.has("saved")) return;
+    const state = { ...history.state };
+    delete state.replyAttempt;
     url.searchParams.delete("shift");
     url.searchParams.delete("saved");
-    history.replaceState(history.state, "", url);
+    try {
+      history.replaceState(state, "", url);
+    } catch { /* The fresh form already has a new key. */ }
   });
 
   // A missing response can follow a successful write. Leave the comment
@@ -165,7 +219,6 @@
     }
     if (!elt.matches("form.reply-form")) return;
     if (xhr.status === 200 || xhr.status === 422) return;
-    elt.querySelector("#reply-feedback").textContent =
-      "We couldn’t confirm whether your comment was saved. Choose Check for replies before sending it again.";
+    elt.querySelector("#reply-feedback").textContent = unconfirmedReply;
   });
 })();
