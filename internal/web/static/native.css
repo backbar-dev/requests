@@ -287,7 +287,6 @@
     height: 3px;
     margin-left: -20px;
     background: var(--nav-ind);
-    view-transition-name: tab-indicator;
   }
   [data-material="glass"] .tabbar a[aria-current="page"] { background: color-mix(in oklab, var(--brand-primary) 12%, var(--brand-surface)); }
   [data-material="glass"] .tabbar a[aria-current="page"]::before { display: none; }
@@ -316,12 +315,8 @@
 }
 @keyframes bar-title { to { opacity: 1; } }
 
-/* Motion, from the pack: page changes cross-fade, and nothing moves for a
-   reader who asks for less motion (app.css turns everything off). The
-   small title still follows the reader's own scrolling, because it carries
-   the page's name. */
-::view-transition-old(root), ::view-transition-new(root) { animation-duration: var(--brand-dur-med); animation-timing-function: var(--brand-ease-std); }
-::view-transition-group(tab-indicator) { animation-duration: var(--brand-dur-med); animation-timing-function: var(--brand-ease-std); }
+/* Highlight new rows in place. With reduced motion only the small title
+   follows the reader's scrolling, so the page name stays visible. */
 .native .is-new { animation: row-in var(--brand-dur-slow) var(--brand-ease-enter), row-tint 1.6s ease-out; }
 @keyframes row-in { from { opacity: 0; transform: translateY(-4px); } }
 @keyframes row-tint { from { background-color: var(--brand-primary-tint); } }
