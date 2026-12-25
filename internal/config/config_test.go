@@ -24,6 +24,36 @@ func TestLoad(t *testing.T) {
 	}
 }
 
+func TestSignOutSettings(t *testing.T) {
+	const origin = "https://starter.example.org"
+	const action = origin + "/_backbar/sign-out"
+	t.Setenv("PUBLIC_URL", origin+"/")
+	for _, tc := range []struct{ provider, action, assertion, invalid string }{
+		{"", "", "", ""},
+		{"", action, "enforce", ""},
+		{"authelia", "", "off", ""},
+		{"other", "", "", "STANDALONE_PROVIDER"},
+		{"", origin + "/logout", "", "SIGN_OUT_URL"},
+		{"", "https://auth.example.org/_backbar/sign-out", "", "SIGN_OUT_URL"},
+		{"", action + "?next=/", "", "SIGN_OUT_URL"},
+		{"authelia", action, "", "SIGN_OUT_URL"},
+		{"authelia", "", "warn", "GATEWAY_ASSERTION"},
+		{"authelia", "", "enforce", "GATEWAY_ASSERTION"},
+	} {
+		t.Setenv("STANDALONE_PROVIDER", tc.provider)
+		t.Setenv("SIGN_OUT_URL", tc.action)
+		t.Setenv("GATEWAY_ASSERTION", tc.assertion)
+		cfg, err := Load()
+		if tc.invalid != "" {
+			if err == nil || !strings.Contains(err.Error(), tc.invalid) {
+				t.Errorf("expected %s error for %+v, got %v", tc.invalid, tc, err)
+			}
+		} else if err != nil || cfg.SignOutURL != tc.action || cfg.StandaloneAuthelia != (tc.provider == "authelia") {
+			t.Errorf("wrong profile for %+v: %v", tc, err)
+		}
+	}
+}
+
 func TestZone(t *testing.T) {
 	for _, name := range []string{"UTC", "Australia/Melbourne", "Europe/London", " Pacific/Auckland "} {
 		if z, err := Zone(name); err != nil || z.String() != strings.TrimSpace(name) {

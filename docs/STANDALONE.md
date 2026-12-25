@@ -18,6 +18,7 @@ and the template's CI runs it on every change to the template.
 | | On the platform | In this profile |
 |---|---|---|
 | Signing in | The gateway signs people in with a one-time code sent by email. | Authelia signs people in with a password and an authenticator app. Only the people listed in `users.yml` can sign in. |
+| Signing out | The app submits a form to the gateway at the app's address. | The link takes you to Authelia to sign out and return to the app. |
 | Who holds each role | The platform owner sets each role on the gateway's admin pages, by domain, list or named person. | Each person's groups in `users.yml` are their roles. A group gives the same role in every app on the host. |
 | Guests, network access and break-glass cards | The gateway offers all three. | None of the three exists. A page that a network or a card could open on the platform needs a signed-in person here. |
 | Signed identity | The gateway signs every identity it sends, and an app set to enforce refuses any identity the gateway did not sign. | Signed identity is off. The app trusts the identity headers because Caddy is the only way in, as the next section explains. |
@@ -76,7 +77,10 @@ and the template's CI runs it on every change to the template.
 
 After a change to `users.yml`, restart Authelia with
 `docker compose restart authelia`. To update the app, pin the new digest in
-`docker-compose.yml`, then run `docker compose up -d`.
+`docker-compose.yml`, then run `docker compose up -d`. If you use an older
+copy of this file, add `STANDALONE_PROVIDER: authelia` under
+`services.requests.environment` before updating. This keeps **Sign out**
+pointing to Authelia. Leave `SIGN_OUT_URL` unset.
 
 ## The trust boundary
 
@@ -161,8 +165,9 @@ Authelia is the profile's choice because it holds the people, their groups and
 their second factor itself, so the profile needs nothing outside the host. An
 organisation that already signs its staff in through an OpenID Connect
 provider, such as Microsoft Entra ID or Google, may prefer oauth2-proxy in
-front of that provider. The template does not test this arrangement. Three
-changes adapt the profile:
+front of that provider. The template does not test this arrangement. Adapt
+sign-out to your provider as well as making the changes below. The supplied
+`STANDALONE_PROVIDER: authelia` uses Authelia's own sign-out address.
 
 - Replace the `authelia` service with oauth2-proxy, served at
   `auth.<DOMAIN>` with its cookie set for `.<DOMAIN>`, and started with

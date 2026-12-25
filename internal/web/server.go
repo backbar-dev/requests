@@ -84,11 +84,10 @@ type Site struct {
 	ContactEmail     string
 	HealthUnattested bool
 	AuthURL          string
-	// SignOutURL is the gateway's sign-out page, carrying this app's home
-	// page as rd, so that signing in again returns here rather than to the
-	// gateway's welcome page. New sets it from AuthURL and PUBLIC_URL.
-	SignOutURL string
-	AdminRole  string
+	// Backbar accepts a same-origin POST. Only standalone Authelia uses a link.
+	SignOutURL         string
+	AutheliaSignOutURL string
+	AdminRole          string
 	// DataClass is app.yaml's data_class: none, personal or health.
 	DataClass string
 	// Pack is brand.yaml's pack, the organisation's shared brand, or empty
@@ -132,10 +131,12 @@ func New(d Deps) (*Server, error) {
 		d.Log = slog.Default()
 	}
 	d.Site.AdminRole = AdminRole
-	if d.Site.AuthURL != "" && d.Config.PublicURL != "" {
-		d.Site.SignOutURL = d.Site.AuthURL + "/logout?rd=" + url.QueryEscape(d.Config.PublicURL+"/")
-	} else if d.Site.AuthURL != "" {
-		d.Site.SignOutURL = d.Site.AuthURL + "/logout"
+	d.Site.SignOutURL = d.Config.SignOutURL
+	if d.Site.SignOutURL == "" {
+		d.Site.SignOutURL = d.Config.PublicURL + "/_backbar/sign-out"
+		if d.Config.StandaloneAuthelia && d.Site.AuthURL != "" {
+			d.Site.AutheliaSignOutURL = d.Site.AuthURL + "/logout?rd=" + url.QueryEscape(d.Config.PublicURL+"/")
+		}
 	}
 	s := &Server{cfg: d.Config, store: d.Store, log: d.Log, http: d.HTTP, members: d.Members,
 		static: static, brand: brandSet, site: d.Site, frame: d.Frame, zone: d.Config.Zone}

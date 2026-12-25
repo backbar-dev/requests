@@ -35,7 +35,9 @@
       <li><a href="/requests"{{if eq .Path "/requests"}} aria-current="page"{{end}}>Requests</a></li>
       {{if .Identity.HasRole .Site.AdminRole}}<li><a href="/admin"{{if eq .Path "/admin"}} aria-current="page"{{end}}>Administration</a></li>{{end}}
       <li class="menu-who"><span class="menu-who-label">You are signed in as:</span> <span class="menu-who-name">{{.Identity.Display}}</span> <span class="badge">{{.Role}}</span></li>
-      <li><a href="{{.Site.SignOutURL}}">Sign out</a></li>
+      <li>{{if .Site.AutheliaSignOutURL}}<a href="{{.Site.AutheliaSignOutURL}}">Sign out</a>{{else}}
+        <form method="post" action="{{.Site.SignOutURL}}"><button type="submit">Sign out</button></form>
+      {{end}}</li>
     </ul>
   </nav>
   {{end}}
@@ -52,7 +54,9 @@
   <h2 id="account-title" class="sheet-title">Account</h2>
   <p class="sheet-who"><span class="menu-who-label">You are signed in as:</span> <span class="menu-who-name">{{.Identity.Display}}</span> <span class="badge">{{.Role}}</span></p>
   <div class="actions">
-    <a class="button" href="{{.Site.SignOutURL}}"><svg class="i" aria-hidden="true"><use href="{{asset "icons.svg"}}#i-log-out"/></svg>Sign out</a>
+    {{if .Site.AutheliaSignOutURL}}<a class="button" href="{{.Site.AutheliaSignOutURL}}">{{template "sign-out-label"}}</a>{{else}}
+    <form method="post" action="{{.Site.SignOutURL}}"><button type="submit" class="button">{{template "sign-out-label"}}</button></form>
+    {{end}}
     <button type="button" class="button button--quiet" popovertarget="account" popovertargetaction="hide">Close</button>
   </div>
 </div>{{end}}
@@ -83,3 +87,5 @@
 </footer>
 </body>
 </html>{{end}}
+
+{{define "sign-out-label"}}<svg class="i" aria-hidden="true"><use href="{{asset "icons.svg"}}#i-log-out"/></svg>Sign out{{end}}

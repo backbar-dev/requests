@@ -22,7 +22,11 @@ type Config struct {
 	// PublicURL is the app's address as browsers see it. Writes from any
 	// other origin are refused, and links in email are built from it.
 	PublicURL string
-	// AuthURL is the gateway's address, for the sign-out link.
+	// SignOutURL is the same-origin form action supplied by Backbar.
+	SignOutURL string
+	// Only the standalone Compose profile chooses Authelia's sign-out link.
+	StandaloneAuthelia bool
+	// AuthURL is the standalone gateway's address.
 	AuthURL string
 	// SQLitePath is the live database; SnapshotPath is the copy the
 	// backup reads.
@@ -53,18 +57,21 @@ const placeholder = "CHANGE_ME"
 
 // Load reads the environment.
 func Load() (Config, error) {
+	provider := env("STANDALONE_PROVIDER", "")
 	c := Config{
-		ListenAddr:   env("LISTEN_ADDR", ":8080"),
-		PublicURL:    strings.TrimRight(env("PUBLIC_URL", ""), "/"),
-		AuthURL:      strings.TrimRight(env("AUTH_URL", ""), "/"),
-		SQLitePath:   env("SQLITE_PATH", "/data/app.db"),
-		SnapshotPath: env("SNAPSHOT_PATH", "/data/snapshot/app.db"),
-		EmailBackend: env("EMAIL_BACKEND", "off"),
-		SMTPHost:     env("SMTP_HOST", ""),
-		SMTPUser:     env("SMTP_USER", ""),
-		SMTPPass:     env("SMTP_PASS", ""),
-		MembersURL:   env("GATEWAY_MEMBERS_URL", ""),
-		MembersToken: env("GATEWAY_MEMBERS_TOKEN", ""),
+		ListenAddr:         env("LISTEN_ADDR", ":8080"),
+		PublicURL:          strings.TrimRight(env("PUBLIC_URL", ""), "/"),
+		AuthURL:            strings.TrimRight(env("AUTH_URL", ""), "/"),
+		SignOutURL:         env("SIGN_OUT_URL", ""),
+		StandaloneAuthelia: provider == "authelia",
+		SQLitePath:         env("SQLITE_PATH", "/data/app.db"),
+		SnapshotPath:       env("SNAPSHOT_PATH", "/data/snapshot/app.db"),
+		EmailBackend:       env("EMAIL_BACKEND", "off"),
+		SMTPHost:           env("SMTP_HOST", ""),
+		SMTPUser:           env("SMTP_USER", ""),
+		SMTPPass:           env("SMTP_PASS", ""),
+		MembersURL:         env("GATEWAY_MEMBERS_URL", ""),
+		MembersToken:       env("GATEWAY_MEMBERS_TOKEN", ""),
 	}
 	var errs []error
 	c.ZoneUnset = env("TIME_ZONE", "") == ""
@@ -90,6 +97,21 @@ func Load() (Config, error) {
 		host := u.Hostname()
 		if i := strings.Index(host, "."); i > 0 {
 			c.AuthURL = u.Scheme + "://auth." + host[i+1:]
+		}
+	}
+	if c.SignOutURL != "" && c.SignOutURL != c.PublicURL+"/_backbar/sign-out" {
+		errs = append(errs, errors.New("SIGN_OUT_URL must be PUBLIC_URL followed by /_backbar/sign-out"))
+	}
+	switch {
+	case provider != "" && !c.StandaloneAuthelia:
+		errs = append(errs, errors.New("STANDALONE_PROVIDER must be empty or authelia"))
+	case c.StandaloneAuthelia:
+		if c.SignOutURL != "" {
+			errs = append(errs, errors.New("STANDALONE_PROVIDER cannot be combined with SIGN_OUT_URL"))
+		}
+		switch strings.ToLower(env("GATEWAY_ASSERTION", "")) {
+		case "warn", "enforce":
+			errs = append(errs, errors.New("STANDALONE_PROVIDER cannot be combined with GATEWAY_ASSERTION set to warn or enforce"))
 		}
 	}
 	switch c.EmailBackend {

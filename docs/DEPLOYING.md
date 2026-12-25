@@ -35,6 +35,11 @@ on the server by the platform owner, or handed over in person.
 
 ## What the platform owner does
 
+Check that the gateway serves contract 6 before updating Requests. **Sign out**
+sends a POST to `/_backbar/sign-out` at the app's address. If set,
+`SIGN_OUT_URL` must be `PUBLIC_URL` followed by that path. Only the
+[standalone profile](STANDALONE.md) uses Authelia's sign-out link.
+
 These steps run in the server repo, as the scaffold's
 `docs/04-server-repo.md` describes. The scaffold's
 `docs/16-working-on-a-server.md` covers settings and one-off commands on the
