@@ -3,6 +3,7 @@ package web
 import (
 	"bytes"
 	"compress/gzip"
+	"net/url"
 	"regexp"
 	"strings"
 	"testing"
@@ -40,8 +41,36 @@ func TestNativeShell(t *testing.T) {
 	if strings.Contains(body, "fonts/atkinson-hyperlegible-next.woff2") {
 		t.Error("the native shell still preloads the version 1 body font")
 	}
-	if strings.Contains(get(h, "/", "", "").Body.String(), `class="tabbar"`) {
+	guest := get(h, "/", "", "").Body.String()
+	if strings.Contains(guest, "Sign out") {
+		t.Error("a signed-out page offers sign-out")
+	}
+	if strings.Contains(guest, `class="tabbar"`) {
 		t.Error("a signed-out page shows the tab bar")
+	}
+}
+
+func TestNativeSignOut(t *testing.T) {
+	site := nativeSite
+	site.Native = true
+	form := `<form method="post" action="` + origin + `/_backbar/sign-out"`
+	link := `href="` + site.AuthURL + "/logout?rd=" + url.QueryEscape(origin+"/") + `"`
+	for _, mode := range []struct{ name, want, reject string }{
+		{"backbar", form, link},
+		{"authelia", link, form},
+	} {
+		t.Run(mode.name, func(t *testing.T) {
+			s := newServer(t, site, func(d *Deps) { d.Config.StandaloneAuthelia = mode.name == "authelia" })
+			for _, page := range []struct{ path, roles string }{{"/requests", "user"}, {"/admin", "user,admin"}} {
+				body := get(s, page.path, "ann@example.org", page.roles).Body.String()
+				menu, sheet, _ := strings.Cut(body, `id="account"`)
+				for area, html := range map[string]string{"masthead": menu, "account": sheet} {
+					if !strings.Contains(html, mode.want) || strings.Contains(html, mode.reject) || strings.Count(html, "Sign out") != 1 {
+						t.Errorf("%s %s: expected one sign-out via %s", page.path, area, mode.want)
+					}
+				}
+			}
+		})
 	}
 }
 

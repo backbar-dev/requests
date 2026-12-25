@@ -78,11 +78,11 @@ def has_notes(browser):
 DESIGN_JS = """(width) => {
   const out = [];
   const shown = el => { const r = el.getBoundingClientRect(); return r.width > 0 && r.height > 0; };
-  for (const a of document.querySelectorAll('.menu a')) {
+  for (const a of document.querySelectorAll('.menu a, .menu button')) {
     if (!shown(a)) continue;
     const s = getComputedStyle(a), lh = parseFloat(s.lineHeight) || parseFloat(s.fontSize) * 1.3;
     if (a.getBoundingClientRect().height - parseFloat(s.paddingTop) - parseFloat(s.paddingBottom) - parseFloat(s.borderBottomWidth) > lh * 1.5)
-      out.push('the menu link "' + a.textContent.trim() + '" breaks across two lines');
+      out.push('the menu item "' + a.textContent.trim() + '" breaks across two lines');
   }
   const badges = [...document.querySelectorAll('main .badge')].filter(shown).length;
   if (badges > 12) out.push(badges + ' badges on one page; a column of states reads better as .status');
