@@ -1,6 +1,6 @@
 {{define "content"}}
 {{if and .Mail (eq .Role "Member")}}{{template "compose" .}}{{else}}
-<p class="breadcrumbs"><a href="/requests">Requests</a></p>
+<p class="breadcrumbs"><a href="/requests{{.Data.Back}}">Requests</a></p>
 <div class="page-head">
   <div>
     <h1>Send a request</h1>
@@ -8,7 +8,7 @@
   </div>
 </div>
 {{with .Data.Notice}}<p class="message message--success" role="status">{{.}}</p>{{end}}
-<form action="/requests" method="post" class="request-form"
+<form action="/requests{{.Data.Origin}}" method="post" class="request-form"
       {{if not .Data.AttemptConflict}}x-data="requestSend" x-on:submit="send" x-on:pageshow.window="restore"{{end}}>
   <input type="hidden" name="attempt" value="{{.Data.Attempt}}">
   {{$field := .Data.ErrorField}}
@@ -41,7 +41,7 @@
   {{if .Data.AttemptConflict}}{{template "separate-draft" .}}{{else}}
   <div class="actions">
     <button class="button button--primary" type="submit" x-bind:aria-disabled="locked">Send the request {{template "icon-arrow"}}</button>
-    <a class="button button--quiet" href="/requests">Cancel</a>
+    <a class="button button--quiet" href="/requests{{.Data.Back}}">Cancel</a>
   </div>
   <span role="status" x-text="notice"></span>
   <p hidden x-bind:hidden="hideCheck">

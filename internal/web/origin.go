@@ -19,40 +19,43 @@ func validCursor(raw string) bool {
 
 // The list is a closed choice, never a caller-supplied URL. Only carry a
 // cursor that the list itself accepts. The normal record checks still apply.
-func (s *Server) queueOrigin(r *http.Request) (list, query string) {
+func (s *Server) queueOrigin(r *http.Request) (list string, query url.Values) {
 	if s.site.Pack != "chartroom" {
-		return "", ""
+		return "", nil
 	}
 	q := r.URL.Query()
 	name := q.Get("from")
 	switch name {
 	case "report", "inbox":
 		if !identity(r).HasRole(AdminRole) {
-			return "", ""
+			return "", nil
 		}
 		list = "/admin"
 		if name == "report" {
 			list += "/report"
 		}
-	case "requests":
+	case "requests", "compose":
+		if name == "compose" && !memberView(r) {
+			return "", nil
+		}
 		list = "/requests"
 	default:
-		return "", ""
+		return "", nil
 	}
 	if len(q["from"]) != 1 || len(q["before"]) > 1 {
-		return "", ""
+		return "", nil
 	}
 	context := url.Values{"from": {name}}
-	if name == "requests" && comparing(r) {
+	if list == "/requests" && comparing(r) {
 		context.Set("compare", "1")
 	}
 	if before := q.Get("before"); before != "" {
 		if !validCursor(before) {
-			return "", ""
+			return "", nil
 		}
 		context.Set("before", before)
 	}
-	return list, "?" + context.Encode()
+	return list, context
 }
 
 func comparing(r *http.Request) bool {
@@ -133,15 +136,28 @@ func (s *Server) queueLinks(r *http.Request, v *inboxView) {
 		name = "inbox"
 	}
 	v.comparison(r)
-	if v.Cues != nil || before != "" || name == "report" || (name == "requests" && v.Admin) {
-		values := url.Values{"from": {name}}
-		if v.Cues != nil {
-			values.Set("compare", "1")
+	values := url.Values{}
+	if name == "requests" && comparing(r) {
+		values.Set("compare", "1")
+	}
+	if before != "" {
+		if name == "requests" && memberView(r) {
+			v.Heading = "Older requests"
+			v.Empty = "There are no older requests on this page."
+			v.Latest = "/requests"
+			if values.Has("compare") {
+				v.Latest += "?compare=1"
+			}
 		}
-		if before != "" {
-			values.Set("before", before)
-		}
+		values.Set("before", before)
+	}
+	if len(values) != 0 || name == "report" || (name == "requests" && v.Admin) {
+		values.Set("from", name)
 		v.Origin = "?" + values.Encode()
+		if name == "requests" && memberView(r) {
+			values.Set("from", "compose")
+			v.SendOrigin = "?" + values.Encode()
+		}
 	}
 	id := q.Get("returning")
 	if len(q["returning"]) != 1 || !queueID(id) {
@@ -155,27 +171,37 @@ func (s *Server) queueLinks(r *http.Request, v *inboxView) {
 	v.Missing = id
 }
 
+// The form carries the same list through Cancel, validation and separate drafts.
+func (s *Server) composeLinks(r *http.Request, v *submissionView) {
+	_, q := s.queueOrigin(r)
+	if q.Get("from") != "compose" || len(q) == 1 {
+		return
+	}
+	v.Origin = "?" + q.Encode()
+	q.Del("from")
+	v.Back = "?" + q.Encode()
+}
+
 func (s *Server) queueReturn(r *http.Request, v *threadView) {
-	list, origin := s.queueOrigin(r)
+	list, q := s.queueOrigin(r)
 	if list == "" {
 		return
 	}
-	q := url.Values{"returning": {v.Request.ID}}
-	if before := r.URL.Query().Get("before"); before != "" {
-		q.Set("before", before)
-	}
-	if list == "/requests" && comparing(r) {
-		q.Set("compare", "1")
+	v.Origin = "?" + q.Encode()
+	// A newly created request never occupied a row on the older page.
+	v.FromOlder = q.Get("from") == "compose" && q.Has("before")
+	q.Del("from")
+	if !v.FromOlder {
+		q.Set("returning", v.Request.ID)
 	}
 	v.Back = list + "?" + q.Encode()
-	v.Origin = origin
 	v.Report = list == "/admin/report"
 }
 
 func (s *Server) savedPath(r *http.Request, path, saved string) string {
-	_, origin := s.queueOrigin(r)
-	if origin != "" {
-		return path + origin + "&saved=" + saved
+	_, q := s.queueOrigin(r)
+	if len(q) != 0 {
+		return path + "?" + q.Encode() + "&saved=" + saved
 	}
 	return path + "?saved=" + saved
 }

@@ -54,6 +54,7 @@ type inboxView struct {
 	CompareLink                        string
 	Cues                               map[string]string
 	Origin, Missing                    string
+	SendOrigin, Latest                 string
 	Heading, Lead, Prefix, Next, Empty string
 	Items                              []store.Request
 	Admin, Submit                      bool
@@ -144,7 +145,7 @@ func (s *Server) renderInbox(w http.ResponseWriter, r *http.Request, v inboxView
 	}
 	if p.Next.ID != "" {
 		next := url.Values{"before": {p.Next.Updated.Format(time.RFC3339Nano) + "/" + p.Next.ID}}
-		if v.Cues != nil {
+		if s.site.Pack == "chartroom" && r.URL.Path == "/requests" && comparing(r) {
 			next.Set("compare", "1")
 		}
 		v.Next = r.URL.Path + "?" + next.Encode()
@@ -222,6 +223,7 @@ func prepareRoom(r *http.Request, v *submissionView, now time.Time) roomForm {
 }
 
 type submissionView struct {
+	Origin, Back    string
 	AttemptConflict bool
 	Letter          string
 	store.Submission
@@ -252,6 +254,7 @@ func (v *submissionView) setError(err error) bool {
 func (s *Server) newRequest(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Cache-Control", "private, no-store")
 	v := newSubmission(r)
+	s.composeLinks(r, &v)
 	s.render(w, r, http.StatusOK, "submit.html", "Send a request", v)
 }
 
@@ -290,7 +293,7 @@ var attemptFormat = regexp.MustCompile(`^[A-Z2-7]{26,64}$`)
 // Starting a separate draft never writes a request. Only the following
 // explicit send uses the fresh attempt, including any validation retries.
 func (v submissionView) separateDraft() submissionView {
-	draft := submissionView{Submission: v.Submission, Letter: v.Letter}
+	draft := submissionView{Submission: v.Submission, Letter: v.Letter, Origin: v.Origin, Back: v.Back}
 	draft.Attempt = rand.Text()
 	draft.Notice = separateDraftNotice
 	return draft
@@ -337,6 +340,9 @@ func (s *Server) submit(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	mail := demoMail && r.URL.Query().Get("mail") == "1"
+	if !mail {
+		s.composeLinks(r, &v)
+	}
 	if r.PostFormValue("draft") == "separate" {
 		if mail {
 			v.Letter = r.PostFormValue("letter")
@@ -385,11 +391,16 @@ func (s *Server) submit(w http.ResponseWriter, r *http.Request) {
 			http.Redirect(w, r, prefix+item.ID+"?mail=1", http.StatusSeeOther)
 			return
 		}
-		http.Redirect(w, r, prefix+item.ID+"?saved=submitted", http.StatusSeeOther)
+		target := prefix + item.ID + "?saved=submitted"
+		if v.Origin != "" {
+			target = s.savedPath(r, prefix+item.ID, "submitted")
+		}
+		http.Redirect(w, r, target, http.StatusSeeOther)
 	}
 }
 
 type threadView struct {
+	FromOlder                                          bool
 	Origin                                             string
 	Report                                             bool
 	Request                                            store.Request
