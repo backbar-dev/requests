@@ -1,7 +1,6 @@
--- Fictional demo records for an empty, migrated Requests database.
--- Load once while preparing the reset image. No sign-in data or outgoing mail.
-PRAGMA foreign_keys = ON;
-BEGIN;
+-- Fictional demo records for the shared demonstration. Store.ResetDemo runs
+-- this inside its own transaction, after emptying the request tables. No
+-- sign-in data or outgoing mail.
 INSERT INTO requests
 (id,author_email,author_name,title,body,category,resource,status,created_at,updated_at) VALUES
 ('01KBP000000000000000000001','member@example.com','Alex Lee',
@@ -63,4 +62,3 @@ SELECT id,author,name,'Clubroom hire for ' || day || ' at ' || start,
  strftime('%Y-%m-%dT%H:%M:%S.000000000Z','now','-1 minute'),
  strftime('%Y-%m-%dT%H:%M:%S.000000000Z','now','-1 minute')
 FROM groups_to_book CROSS JOIN display;
-COMMIT;

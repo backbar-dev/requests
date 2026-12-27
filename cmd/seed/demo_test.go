@@ -3,14 +3,12 @@
 package main
 
 import (
-	"os"
 	"path/filepath"
 	"testing"
 
 	"github.com/backbar-dev/circuit/gateway"
 	"github.com/backbar-dev/circuit/ownership"
 	"github.com/backbar-dev/circuit/seed"
-	"github.com/backbar-dev/circuit/sqlitex"
 	"github.com/backbar-dev/requests/internal/store"
 )
 
@@ -25,16 +23,7 @@ func TestSharedRequests(t *testing.T) {
 	path := filepath.Join(t.TempDir(), "app.db")
 	st, err := store.Open(ctx, path)
 	must(err)
-	must(st.Close())
-	db, err := sqlitex.Open(path)
-	must(err)
-	sql, err := os.ReadFile("testdata/requests.sql")
-	must(err)
-	_, err = db.ExecContext(ctx, string(sql))
-	must(err)
-	must(db.Close())
-	st, err = store.Open(ctx, path)
-	must(err)
+	must(st.ResetDemo(ctx, nil))
 	member := as(ctx, "member@example.com")
 	admin := seed.As(ctx, gateway.Identity{Email: "admin@example.com", Roles: []string{"admin", "user"}})
 	scope, err := st.Records().Visible(admin, store.Requests)

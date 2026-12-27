@@ -234,6 +234,11 @@ func main() {
 	if err != nil {
 		fatal(err)
 	}
+	if cfg.DemoResetEvery > 0 {
+		if err := scheduleDemoReset(ctx, st, queue, cfg.DemoResetEvery, time.Now, log); err != nil {
+			fatal(err)
+		}
+	}
 	lc.OnActive("jobs", queue.Run)
 	handler := lc.Track(srv.Handler())
 	lc.Started()
