@@ -21,6 +21,7 @@ services:
       # back to it. CI checks it with kitcompat. A release that cannot keep
       # it declares incompatible until the next one.
       vps-scaffold.deploy.migration: compatible
+      vps-scaffold.demo.prepare: "-demo-data"
     # CIS Docker section 5 hardening. The audit and CI check every line.
     user: "65532:65532"
     cap_drop:

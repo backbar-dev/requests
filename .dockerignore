@@ -4,6 +4,7 @@ data
 bin
 e2e
 testdata
+!cmd/seed/testdata/requests.sql
 docs
 design-docs
 template-docs

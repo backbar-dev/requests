@@ -6,13 +6,15 @@ South Bay Sailing Club lets community groups ask to hire its clubroom. Two group
 
 Each installation uses one SQLite file. For an existing campus, start from a consistent copy of its own request file. Keep the original file and the shared starter database separate for rollback. Requests refuses a starter database, even an empty one, and stops before migration if a campus still holds rows in `notes`. Leave those files intact. The administrator’s `internal_notes` are separate. Existing migrations keep their names and checksums. See Circuit v0.33.0 for the retired server settings.
 
-For a new demonstration, apply [the fictional reset input](../cmd/seed/testdata/requests.sql) once to a fresh migrated database. Regenerate the example at each reset to keep the room enquiries in the future. Keep this data out of ordinary installations.
+The South Bay image includes [six fictional requests](../cmd/seed/testdata/requests.sql). Each reset dates the conversations to the previous week and moves both hire enquiries to a coming Wednesday. Ordinary installations start without these examples.
 
 On the administrator’s inbox, choose **Compare overlapping enquiries**. The committee finishes at 10 am but needs the room until 10.30. The next group starts at 11 but wants to set up at 10.15. Open the proposed reply to see the effect of moving the whole event by 15 minutes. The link disappears once no open enquiries on this page overlap.
 
 ### Resetting the public South Bay example
 
-Only `PUBLIC_URL=https://requests.demo.backbar.run` uses the shared reset check. Stop accepting writes and drain both copies of the app before replacing the dataset. In the fresh database, after loading the examples, the reset operator creates `demo_generation (id INTEGER PRIMARY KEY CHECK (id = 1), value TEXT NOT NULL)` and inserts one row with `id = 1` and 16 new random bytes encoded as 32 lowercase hexadecimal characters. Keep this value when restarting the same dataset. Leave it out of the fixture. A missing or invalid value prevents the demo from starting.
+Run the pinned image with `-demo-data` and no network. Set `PUBLIC_URL=https://requests.demo.backbar.run` and `SQLITE_PATH=/data/app.db`. Mount a new, empty directory at `/data`, writable by the app user. The command refuses other addresses and existing databases. It can replace its interrupted work at `app.db.demo-new` without disturbing the server’s files. It migrates the database, loads and checks the examples and records a new random generation. Use the file only after the command succeeds.
+
+On the first start at the demo address, Requests prepares the same examples if the database is missing. The operator schedules the reset and drains both serving copies before switching datasets. Keep the same generation on restart. The demo refuses to serve without a valid generation.
 
 Leave a reply open across a reset. Sending it should open a fresh start page and leave the new conversation unchanged, even if the request numbers match. Open the request again, send a new reply and retry it. The reply should appear once. The value in the form identifies the dataset. The gateway and Circuit still check who can send the reply.
 

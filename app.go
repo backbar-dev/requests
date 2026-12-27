@@ -14,6 +14,12 @@ import (
 //go:embed app.yaml
 var manifestYAML []byte
 
+//go:embed cmd/seed/testdata/requests.sql
+var demoRequests string
+
+// DemoRequests returns the fictional records for a new South Bay database.
+func DemoRequests() string { return demoRequests }
+
 //go:embed compliance
 var compliance embed.FS
 

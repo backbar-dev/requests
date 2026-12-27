@@ -1,6 +1,7 @@
 // Command server runs the app.
 //
 //	server               serve on LISTEN_ADDR
+//	server -demo-data    prepare a fresh South Bay database and exit
 //	server -healthcheck  probe the running server (the container healthcheck)
 //	server -routes       print every route and its access level
 //	server -caddy        print the Caddy snippet generated from the routes
@@ -37,7 +38,6 @@ import (
 	app "github.com/backbar-dev/requests"
 	"github.com/backbar-dev/requests/brand"
 	"github.com/backbar-dev/requests/internal/config"
-	"github.com/backbar-dev/requests/internal/store"
 	"github.com/backbar-dev/requests/internal/web"
 )
 
@@ -49,6 +49,7 @@ var logSQLiteCounters = true
 var perfCounters atomic.Pointer[func() sqlitex.CounterSnapshot]
 
 func main() {
+	demoData := flag.Bool("demo-data", false, "prepare a fresh South Bay database and exit")
 	healthcheck := flag.Bool("healthcheck", false, "probe the running server and exit")
 	routes := flag.Bool("routes", false, "print the routes and exit")
 	caddy := flag.Bool("caddy", false, "print the generated Caddy snippet and exit")
@@ -58,6 +59,13 @@ func main() {
 	members := flag.String("members", "", "print a group's members as the gateway gives them to this app, and exit")
 	checkZone := flag.String("check-zone", "", "check that a time zone's name is known, such as Australia/Melbourne, and exit")
 	flag.Parse()
+
+	if *demoData {
+		if err := prepareDemoData(os.Getenv("PUBLIC_URL"), os.Getenv("SQLITE_PATH")); err != nil {
+			fatal(err)
+		}
+		return
+	}
 
 	if *checkZone != "" {
 		if _, err := config.Zone(*checkZone); err != nil {
@@ -183,7 +191,7 @@ func main() {
 	// new container that a deploy removes after a failed check never ran a
 	// job.
 	lc := lifecycle.New(lifecycle.Options{Log: log})
-	st, err := store.Open(ctx, cfg.SQLitePath)
+	st, err := openDatabase(ctx, cfg)
 	if err != nil {
 		fatal(err)
 	}
