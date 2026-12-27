@@ -32,3 +32,16 @@
     if (el.matches && el.matches("[data-check][aria-invalid]")) check(el);
   });
 })();
+
+// Keep native keyboard and assistive activation on the conversation link.
+// Pointer navigation targets its list item so the browser will not draw a
+// keyboard ring around a whole card. Tab still reaches the link first.
+document.querySelector("[data-return-row]")?.addEventListener("click", event => {
+  if (!event.isTrusted || !event.detail || event.button || event.defaultPrevented ||
+      event.ctrlKey || event.shiftKey || event.altKey || event.metaKey) return;
+  const url = new URL(event.currentTarget.href);
+  if (url.origin !== location.origin || url.pathname !== "/requests" || !url.hash.startsWith("#request-")) return;
+  url.hash = url.hash.replace(/^#request-/, "#row-");
+  event.preventDefault();
+  location.assign(url);
+});

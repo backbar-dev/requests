@@ -120,6 +120,64 @@
   color: var(--brand-ink);
 }
 
+.cr .compose-action > .button { min-inline-size: 10rem; max-inline-size: 100%; }
+.cr .compose-action > .button[aria-haspopup="dialog"] { -webkit-tap-highlight-color: transparent; }
+html:has(#compose-dialog) { scrollbar-gutter: stable; }
+html:has(#compose-dialog[open]) { overflow: hidden; }
+#compose-dialog {
+  box-sizing: border-box;
+  max-inline-size: min(37rem, 100vw - 2rem);
+  inline-size: 100%;
+  /* The form grows below Close, even when the read takes time. */
+  --compose-top: clamp(1rem, (100dvh - 48rem) / 2, 12dvh);
+  margin-block: var(--compose-top) auto;
+  max-block-size: calc(100dvh - var(--compose-top) - 1rem);
+  padding: 0;
+  border: 1px solid var(--brand-rule);
+  border-radius: 1.1rem;
+  background: var(--brand-surface);
+  color: var(--brand-ink);
+  box-shadow: 0 1.5rem 5rem rgb(37 16 37 / .22);
+  overflow: hidden;
+  --gutter: clamp(1rem, 4vw, 1.6rem);
+}
+#compose-dialog[open] { display: flex; flex-direction: column; }
+#compose-dialog::backdrop { background: rgb(36 16 40 / .48); }
+#compose-dialog .compose-heading {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: .5rem;
+  padding: 1rem var(--gutter);
+  border-bottom: 1px solid var(--brand-rule);
+}
+#compose-dialog h2 { margin: 0; font-size: clamp(1.2rem, 4vw, 1.5rem); }
+#compose-dialog .compose-content {
+  padding: var(--gutter);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+#compose-dialog .request-form { margin: 0; }
+/* The dialog keeps Close in view. The full page still needs Cancel. */
+#compose-dialog [data-cancel] { display: none; }
+#compose-dialog .request-form .field + .field { margin-block-start: 1rem; }
+#compose-dialog .request-form .actions { display: flex; flex-wrap: wrap; gap: .75rem; margin-top: 1.25rem; }
+@media (max-width: 27rem) {
+  #compose-dialog .actions > * { flex: 1 1 100%; }
+}
+
+/* Use colour for a press. The opener and its return target stay put. */
+.cr .compose-action .button--primary:active {
+  transform: none;
+  background-color: var(--brand-primary-deep);
+}
+
+/* A pointer return marks the row. The link keeps its keyboard focus style. */
+.cr #queue-results [id^="row-"] { scroll-margin-block: 5rem; }
+.cr .inbox-row:target .queue-row-link { background: var(--brand-primary-tint); }
+
 /* A return names the original conversation, even after the list reorders. */
 .cr .queue-row-link:target {
   scroll-margin-block: 5rem;
@@ -234,6 +292,27 @@
 
 .cr .queue-preview-facts dd {
   margin: 0;
+}
+
+.cr .queue-pages {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 1rem;
+  justify-content: space-between;
+  margin-block: .5rem;
+}
+
+.cr .queue-pages a {
+  display: inline-flex;
+  align-items: center;
+  min-block-size: 2.75rem;
+  font-weight: 600;
+}
+
+/* Keep the heading and the way back in view when the record has moved. */
+.cr #queue-results .queue-pages span,
+.cr .queue-pages a {
+  scroll-margin-block-start: min(14rem, 40svh);
 }
 
 .cr .pagination {
@@ -428,10 +507,15 @@
 html:has(.cr) { scroll-padding-block:5rem; }
 .cr { --bar-h:4rem; }
 .cr .masthead { gap:.75rem; }
-.cr .menu { gap:.75rem; }
+.cr .masthead-nav { min-inline-size:0; }
+.cr .menu { gap:.75rem; flex-wrap:nowrap; }
 .cr .menu-who-label { display:none; }
-.cr .menu-who-name { max-width:12rem; white-space:nowrap; text-overflow:ellipsis; overflow:hidden; }
-.cr .menu-who { line-height:1.15; }
+.cr .masthead .menu-who-name { max-width:12rem; white-space:nowrap; text-overflow:ellipsis; overflow:hidden; }
+.cr .menu-who { display:flex; align-items:center; min-inline-size:0; gap:.5rem; line-height:1.15; }
+.cr .menu-who .badge { flex:none; }
+.cr .sheet-who { display:flex; align-items:center; flex-wrap:wrap; gap:.5rem; }
+.cr .sheet-who .menu-who-name { min-width:0; overflow-wrap:anywhere; }
+.cr .request-reference { margin:.25rem 0; color:var(--brand-muted); font-size:var(--text-sm); overflow-wrap:anywhere; }
 .cr .requests-heading svg, .cr .requests-home svg { max-width:100%; }
 .cr .requests-home, .cr .requests-heading { flex-wrap:wrap; }
 .cr .requests-home > div { flex:1 1 22rem; }

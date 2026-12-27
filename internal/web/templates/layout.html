@@ -32,6 +32,7 @@
   <nav class="masthead-nav" aria-label="Main"{{if not .Site.Native}} x-data="menu"{{end}}>
     {{if not .Site.Native}}<button type="button" class="menu-button" x-on:click="toggle" x-bind:aria-expanded="expanded">{{template "icon-menu"}}Menu</button>{{end}}
     <ul class="menu"{{if not .Site.Native}} x-bind:class="menuClass"{{end}}>
+      {{if and .Site.ClubVisit (not (.Identity.HasRole .Site.AdminRole))}}<li><a href="https://southbay.backbar.run/handbook/" rel="noreferrer">Front desk</a></li>{{end}}
       <li><a href="/requests"{{if eq .Path "/requests"}} aria-current="page"{{end}}>Requests</a></li>
       {{if .Identity.HasRole .Site.AdminRole}}<li><a href="/admin"{{if eq .Path "/admin"}} aria-current="page"{{end}}>Administration</a></li>{{end}}
       <li class="menu-who"><span class="menu-who-label">You are signed in as:</span> <span class="menu-who-name">{{.Identity.Display}}</span> <span class="badge">{{.Role}}</span></li>
@@ -44,7 +45,11 @@
 </header>{{if and .Site.Native .SignedIn}}
 <nav class="tabbar" aria-label="Sections">
   <ul>
+    {{if and .Site.ClubVisit (not (.Identity.HasRole .Site.AdminRole))}}
+    <li><a href="https://southbay.backbar.run/handbook/" rel="noreferrer"><svg class="i" aria-hidden="true"><use href="{{asset "icons.svg"}}#i-house"/></svg><span>Front desk</span></a></li>
+    {{else}}
     <li><a href="/"{{if eq .Path "/"}} aria-current="page"{{end}}><svg class="i" aria-hidden="true"><use href="{{asset "icons.svg"}}#i-house"/></svg><span>Home</span></a></li>
+    {{end}}
     <li><a href="/requests"{{if eq .Path "/requests"}} aria-current="page"{{end}}><svg class="i" aria-hidden="true"><use href="{{asset "icons.svg"}}#i-list"/></svg><span>Requests</span></a></li>
     {{if .Identity.HasRole .Site.AdminRole}}<li><a href="/admin"{{if eq .Path "/admin"}} aria-current="page"{{end}}><svg class="i" aria-hidden="true"><use href="{{asset "icons.svg"}}#i-settings"/></svg><span>Administration</span></a></li>{{end}}
     <li><button type="button" popovertarget="account"><svg class="i" aria-hidden="true"><use href="{{asset "icons.svg"}}#i-user"/></svg><span>Account</span></button></li>

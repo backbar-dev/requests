@@ -50,7 +50,11 @@ func TestChartroomReturn(t *testing.T) {
 				t.Fatal("expected a unique return target")
 			}
 			assertResponse(t, queue, 200, `class="queue-row-link" href="`+path+`" id="`+target+`"`)
-			assertResponse(t, s.request(who, "GET", path, nil, nil), 200, `href="`+list+"#"+target+`">Requests</a>`)
+			pointer := ""
+			if list == "/requests" {
+				pointer = " data-return-row"
+			}
+			assertResponse(t, s.request(who, "GET", path, nil, nil), 200, `href="`+list+"#"+target+`"`+pointer+`>Requests</a>`)
 		}
 	}
 	check(member, "/requests")

@@ -14,6 +14,39 @@ import (
 
 const threadLimit = 200
 
+// CommentCounts counts visible public comments for one page. Staff notes
+// and status changes live in separate tables and do not count as replies.
+func (s *Store) CommentCounts(ctx context.Context, scope ownership.Scope, page Page) (map[string]int, error) {
+	where, args, err := scope.WhereContext(ctx, Comments)
+	if err != nil {
+		return nil, err
+	}
+	if len(page.Requests) == 0 {
+		return nil, nil
+	}
+	slots := make([]string, len(page.Requests))
+	for i, item := range page.Requests {
+		slots[i] = "?"
+		args = append(args, item.ID)
+	}
+	rows, err := s.db.QueryContext(ctx, `SELECT comments.request_id, count(*) FROM comments WHERE (`+
+		where+`) AND comments.request_id IN (`+strings.Join(slots, ",")+`) GROUP BY comments.request_id`, args...)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	counts := make(map[string]int, len(page.Requests))
+	for rows.Next() {
+		var id string
+		var count int
+		if err := rows.Scan(&id, &count); err != nil {
+			return nil, err
+		}
+		counts[id] = count
+	}
+	return counts, rows.Err()
+}
+
 type Entry struct {
 	ID, Name, Body, Status string
 	When                   time.Time

@@ -88,6 +88,8 @@ type Site struct {
 	SignOutURL         string
 	AutheliaSignOutURL string
 	AdminRole          string
+	// ClubVisit enables South Bay presentation surfaces for the configured app URL.
+	ClubVisit bool
 	// DataClass is app.yaml's data_class: none, personal or health.
 	DataClass string
 	// Pack is brand.yaml's pack, the organisation's shared brand, or empty
@@ -118,6 +120,7 @@ type Site struct {
 // New builds the server. Store may be nil when only the route list is
 // needed (make generate), since no handler runs then.
 func New(d Deps) (*Server, error) {
+	d.Site.ClubVisit = d.Site.ClubVisit || d.Config.PublicURL == "https://requests.backbar.run"
 	staticFS, _ := fs.Sub(embedded, "static")
 	static, err := assets.New(staticFS, "/static/")
 	if err != nil {

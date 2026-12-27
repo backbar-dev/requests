@@ -61,7 +61,9 @@
     if (!target.hasAttribute("tabindex")) target.setAttribute("tabindex", "-1");
     target.focus({ preventScroll: true });
   });
-  document.body.appendChild(top);
+  // Keep a long queue's shortcut out of the way of the phone's Account button.
+  const queue = document.querySelector(".cr #queue-results");
+  (queue && masthead ? masthead : document.body).appendChild(top);
 
   let ticking = false;
   function onScroll() {
@@ -117,8 +119,17 @@
 
   // On a lost response, keep the submitted key on this history entry so
   // that a reload can retry the same write. The words stay in the form.
-  const unconfirmedReply =
-    "We couldn’t confirm whether your comment was saved. Choose Check for replies before sending it again.";
+  // Reading the thread cannot match a particular send. Retrying this
+  // form can, even if two members happen to type the same words.
+  function unconfirmedReply(form) {
+    if (form.elements.namedItem("draft")?.value === "separate") {
+      return "Your edits are still here. Choose Start a separate draft again to continue.";
+    }
+    if (!form.elements.namedItem("attempt")?.value || !form.elements.namedItem("body")?.value.trim()) {
+      return "We couldn’t confirm the save. Check the conversation before sending another comment.";
+    }
+    return "We couldn’t confirm the save. Choose Add comment again with the same text. It will only appear once.";
+  }
   function rememberReply(form, check = true) {
     const key = form.elements.namedItem("attempt")?.value;
     if (!key) return;
@@ -136,7 +147,14 @@
       }
     }
     document.addEventListener("input", (event) => {
-      if (event.target.id === "comment") protectReply();
+      if (event.target.id !== "comment") return;
+      protectReply();
+      // Keep the field in place as the next comment begins.
+      const receipt = document.getElementById("reply-receipt");
+      if (receipt && !receipt.hidden) {
+        receipt.hidden = true;
+        event.target.setAttribute("aria-describedby", "reply-feedback");
+      }
     });
     document.addEventListener("htmx:afterSwap", protectReply);
     window.addEventListener("pageshow", () => {
@@ -145,10 +163,28 @@
       const field = document.querySelector("form.reply-form input[name=attempt]");
       if (!field || typeof saved?.key !== "string" || !saved.key) return;
       field.value = saved.key;
-      if (saved.check) document.getElementById("reply-feedback").textContent = unconfirmedReply;
+      if (saved.check) document.getElementById("reply-feedback").textContent = unconfirmedReply(field.form);
+    });
+    // Disabling a keyboard user's submit button can drop focus onto the
+    // document. Leave any deliberate move during the request alone.
+    document.addEventListener("htmx:beforeRequest", (event) => {
+      const { elt, xhr } = event.detail;
+      if (!elt.matches("form.reply-form") || !elt.querySelector("button:focus-visible")) return;
+      xhr.addEventListener("loadend", () => {
+        if (document.activeElement === document.body) {
+          document.querySelector("#conversation #comment")?.focus({ preventScroll: true });
+        }
+      }, { once: true });
     });
     document.addEventListener("htmx:beforeSend", (event) => {
-      if (event.detail.elt.matches("form.reply-form")) rememberReply(event.detail.elt);
+      const form = event.detail.elt;
+      if (!form.matches("form.reply-form")) return;
+      rememberReply(form);
+      const receipt = form.querySelector("#reply-receipt");
+      if (receipt) {
+        receipt.remove();
+        form.querySelector("#comment").setAttribute("aria-describedby", "reply-feedback");
+      }
     });
     window.addEventListener("submit", (event) => {
       // A plain form submission leaves the page to deliver this very reply.
@@ -159,6 +195,37 @@
     });
     protectReply();
   }
+
+  // Keep the ordinary link until htmx is listening. After an uncertain
+  // save, the author can check the thread before choosing to send again.
+  const watch = '#conversation a[data-poll]';
+  const shownThread = new WeakMap();
+  function replyControl() {
+    const link = document.querySelector(watch);
+    if (!link || !link.hasAttribute("data-ready")) return;
+    const manual = document.querySelector("#reply-check-error:not(:empty), #reply-feedback:not(:empty)");
+    link.hidden = !manual && link !== document.activeElement;
+    document.querySelector("[data-watching]").hidden =
+      !link.hidden || !document.querySelector("#reply-check a").hidden;
+  }
+  document.addEventListener("htmx:afterProcessNode", (event) => {
+    if (!event.detail.elt.matches(watch)) return;
+    event.detail.elt.setAttribute("data-ready", "");
+    replyControl();
+  });
+  window.addEventListener("pageshow", replyControl);
+  document.addEventListener("focusout", (event) => {
+    if (event.target.matches(watch)) queueMicrotask(replyControl);
+  });
+  function readingThread() {
+    return document.hidden || !window.getSelection()?.isCollapsed ||
+      document.querySelector("#thread-entries :focus, #thread-entries details[open], dialog[open]");
+  }
+  document.addEventListener("htmx:beforeRequest", (event) => {
+    const { elt, requestConfig } = event.detail;
+    if (!elt.matches(watch) || requestConfig.triggeringEvent?.type === "click") return;
+    if (readingThread() || !elt.hidden) event.preventDefault();
+  });
 
   // On return to this tab the thread and its retry message can each
   // change height. Preserve the visible writer across just those updates.
@@ -179,18 +246,36 @@
   document.addEventListener("htmx:beforeSwap", (event) => {
     const { target, shouldSwap } = event.detail;
     if (!shouldSwap || target?.id !== "thread-entries") return;
+    const { requestConfig, serverResponse } = event.detail;
+    const link = requestConfig.elt;
+    if (link.matches(watch)) {
+      const manual = requestConfig.triggeringEvent?.type === "click";
+      if (!manual && (readingThread() || shownThread.get(link) === serverResponse)) {
+        event.detail.shouldSwap = false;
+        return;
+      }
+      shownThread.set(link, serverResponse);
+    }
     const restore = holdWriter();
     // A long reply can start above the visible page. Point to the first
     // unseen comment without pulling a reader away from their draft.
+    const hadReview = !!target.querySelector("#resolution-heading");
     const previous = new Set([...target.querySelectorAll("li[id^=comment-]")].map(item => item.id));
     target.addEventListener("htmx:afterSwap", () => {
       const link = document.querySelector("#reply-check a");
       const rows = [...target.querySelectorAll(":scope > ol > li[id^=comment-]")];
       const pending = rows.find(item => item.id === link.hash.slice(1));
-      const next = pending || rows.find(item => !previous.has(item.id));
-      if (next) link.href = "#" + next.id;
-      else link.removeAttribute("href");
+      // A committee can mark a job resolved after the reply was read.
+      // Announce the review without treating it as another comment.
+      const review = requestConfig.elt.matches(watch) && target.querySelector("#resolution-heading");
+      const showReview = review && (!hadReview || link.hash === "#resolution-heading");
+      const next = pending || rows.find(item => !previous.has(item.id)) || (showReview && review);
+      if (next) {
+        link.href = "#" + next.id;
+        link.textContent = next === review ? review.textContent : "Read new comment";
+      } else link.removeAttribute("href");
       link.hidden = !next;
+      replyControl();
       restore?.();
     }, { once: true });
   });
@@ -205,6 +290,7 @@
     row.scrollIntoView({ block: "start", behavior: "instant" });
     link.hidden = true;
     link.removeAttribute("href");
+    replyControl();
   });
 
   // A successful inline reply replaces the form but leaves the initial
@@ -237,12 +323,20 @@
     if (elt.matches('#conversation a[aria-controls="thread-entries"]')) {
       const restore = holdWriter();
       document.getElementById("reply-check-error").textContent = xhr.status === 200
-        ? "" : "We couldn’t refresh the conversation. Please try again before resending a comment.";
+        ? "" : "We couldn’t refresh the conversation. Choose Check for replies to try again.";
+      // A retry and its new comment share one place. Moving the retry
+      // link on blur could move the read link out from under a finger.
+      const read = document.querySelector("#reply-check a");
+      if (elt.matches(watch) && elt === document.activeElement && xhr.status === 200 && !read.hidden) {
+        read.focus({ preventScroll: true });
+      }
+      replyControl();
       restore?.();
       return;
     }
     if (!elt.matches("form.reply-form")) return;
     if (xhr.status === 200 || xhr.status === 422) return;
-    elt.querySelector("#reply-feedback").textContent = unconfirmedReply;
+    elt.querySelector("#reply-feedback").textContent = unconfirmedReply(elt);
+    replyControl();
   });
 })();

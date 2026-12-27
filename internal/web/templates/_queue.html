@@ -6,11 +6,16 @@
   {{if and .Data.Admin .Data.PreviewLinks}}
   {{with .Data.ClashLink}}<p class="shed-example"><a href="{{.}}">Compare overlapping enquiries</a> · Check when each group needs the room for setup and packing up.</p>{{end}}
   {{end}}
-  {{with .Data.Missing}}
-  <p class="message" role="status"><span>This request isn’t on this page.{{if eq $.Path "/admin/report"}} Resolved and closed requests leave the unresolved report.{{end}}
+  {{if .Data.Latest}}
+  <nav class="queue-pages" aria-label="Request pages">
+    <a href="{{.Data.Latest}}">Latest requests</a>
+    {{with .Data.Missing}}<span id="row-{{.}}"><a id="request-{{.}}" href="/requests/{{.}}{{$.Data.Origin}}">Open this request</a></span>{{end}}
+  </nav>
+  {{else}}{{with .Data.Missing}}
+  <p{{if and (eq $.Role "Member") (eq $.Site.Pack "chartroom")}} id="row-{{.}}"{{end}} class="message" role="status"><span>This request isn’t on this page.{{if eq $.Path "/admin/report"}} Resolved and closed requests leave the unresolved report.{{end}}
     <br><a id="request-{{.}}" href="/requests/{{.}}{{$.Data.Origin}}">Open this request</a> · {{if eq $.Path "/admin/report"}}<a href="/admin">All requests</a>{{else}}<a href="{{$.Path}}">First page</a>{{end}}</span>
   </p>
-  {{end}}
+  {{end}}{{end}}
   {{$showID := and (eq .Site.Pack "chartroom") (or (eq .Role "Member") (eq .Path "/admin/report"))}}
   {{if .Data.Items}}
   {{if and .DemoMail .Data.Admin (eq .Path "/admin/report") (eq .Site.Pack "chartroom")}}
@@ -31,15 +36,19 @@
       {{if .Data.CompareLink}}<p><a class="bb-button" id="compare-descriptions" href="{{.Data.CompareLink}}">{{if .Data.Cues}}Hide descriptions{{else}}Compare my descriptions{{end}}</a></p>{{end}}
       <ol class="inbox-list">
         {{range $i, $item := .Data.Items}}
-        <li class="inbox-row{{if and (not $showID) (eq $i $.Data.PreviewIndex) (not $.Data.Missing)}} queue-row--preview{{end}}">
+        <li{{if and (eq $.Role "Member") (eq $.Site.Pack "chartroom")}} id="row-{{.ID}}"{{end}} class="inbox-row{{if and (not $showID) (eq $i $.Data.PreviewIndex) (not $.Data.Missing)}} queue-row--preview{{end}}">
           <a class="queue-row-link" href="{{$.Data.Prefix}}{{.ID}}{{$.Data.Origin}}"{{if eq $.Site.Pack "chartroom"}} id="request-{{.ID}}"{{end}}>
             <span class="queue-type" data-category="{{.Category}}" aria-hidden="true"><svg class="i"><use href="{{asset "icons.svg"}}#{{if eq .Category "maintenance"}}i-settings{{else}}i-list{{end}}"/></svg></span>
             <div class="inbox-main">
               <h2>{{.Title}}</h2>
               {{if index $.Data.RoomOverlap .ID}}<p><strong>Overlapping enquiry on this page</strong></p>{{end}}
               {{with $.Data.RoomSummary $i}}<p>{{.}}</p>{{else}}{{with index $.Data.Cues .ID}}<p><strong>{{.}}</strong></p>{{end}}{{end}}
-              {{if $showID}}{{template "request-id" .ID}}{{end}}
-              <p class="hint">{{label .Category}}{{if .Resource}} · {{label .Resource}}{{end}}{{if $.Data.Admin}} · {{.AuthorName}}{{end}}</p>
+              {{if $showID}}
+              {{if eq $.Role "Member"}}
+              <p class="request-reference"><span aria-hidden="true">Reference <span class="figures">{{$.Data.Reference .ID}}</span></span><span class="visually-hidden">Request ID <span class="figures">{{.ID}}</span></span></p>
+              {{else}}{{template "request-id" .ID}}{{end}}
+              {{end}}
+              <p class="hint">{{label .Category}}{{if .Resource}} · {{label .Resource}}{{end}}{{if $.Data.Admin}} · {{.AuthorName}}{{end}}{{with index $.Data.CommentCounts .ID}} · <strong>{{.}} {{if eq . 1}}comment{{else}}comments{{end}}</strong>{{end}}</p>
             </div>
             <div class="inbox-details">
               {{template "request-status" .Status}}

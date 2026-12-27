@@ -1,4 +1,48 @@
 document.addEventListener("alpine:init", () => {
+  Alpine.data("requestDialog", () => ({
+    loading: false,
+    failed: false,
+    changed: false,
+    label: "Send a request",
+    get hideError() { return !this.failed; },
+    get hideLoading() { return !this.loading; },
+    init() {
+      if (window.htmx && this.$root.querySelector("dialog").showModal) {
+        const opener = this.$root.querySelector("a");
+        opener.setAttribute("aria-haspopup", "dialog");
+        opener.setAttribute("aria-controls", "compose-dialog");
+      }
+    },
+    openForm(event) {
+      if (!window.htmx || !this.$refs.panel.showModal || event.defaultPrevented ||
+          event.button || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+      event.preventDefault();
+      this.$refs.panel.showModal();
+      if (this.loading || this.$refs.fields.querySelector("form")) return;
+      this.$refs.fields.closest(".compose-content").scrollTop = 0;
+      this.failed = false;
+      this.loading = true;
+      htmx.trigger(event.currentTarget, "compose");
+    },
+    received(event) {
+      this.loading = false;
+      const form = this.$refs.fields.querySelector("#request-form");
+      this.failed = !event.detail.successful || !form;
+      if (this.failed) this.$refs.fields.replaceChildren();
+    },
+    edited() { this.changed = true; },
+    closeForm() { this.$refs.panel.close(); },
+    resume() {
+      const { panel, opener, fields } = this.$refs;
+      if (panel.open) return;
+      if (this.loading) htmx.trigger(opener, "htmx:abort");
+      // Keep the exact form and retry key after any edit or attempted send.
+      if (this.changed) this.label = "Resume draft";
+      else fields.replaceChildren();
+      opener.focus({ preventScroll: true });
+    },
+  }));
+
   Alpine.data("requestSend", () => ({
     pending: false,
     uncertain: false,

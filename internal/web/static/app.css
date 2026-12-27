@@ -599,12 +599,13 @@ h2:hover > .copy-link, h3:hover > .copy-link, .copy-link:focus-visible { opacity
   color: var(--brand-ink);
   font: 700 var(--text-sm)/1 var(--brand-font-body);
   cursor: pointer;
+  visibility: hidden;
   opacity: 0;
   transform: translateY(0.5rem);
   transition: opacity 180ms ease, transform 180ms ease;
   pointer-events: none;
 }
-.to-top.is-shown { opacity: 1; transform: none; pointer-events: auto; }
+.to-top.is-shown { visibility: visible; opacity: 1; transform: none; pointer-events: auto; }
 @media print { .to-top, .toast, .copy-link { display: none; } .masthead { position: static; } }
 
 /* People who ask their device for less motion get none. */
@@ -670,6 +671,15 @@ h2:hover > .copy-link, h3:hover > .copy-link, .copy-link:focus-visible { opacity
 .timeline-status .timeline-entry { color: var(--brand-muted); }
 .reply-updates { display: flex; flex-wrap: wrap; gap: .5rem 1rem; }
 #reply-check-error:not(:empty) { display: block; }
+#reply-feedback:not(:empty), #reply-receipt {
+  margin: 0 0 var(--space-3);
+  padding-inline-start: var(--space-3);
+  border-inline-start: 3px solid currentColor;
+  font-size: var(--text-sm);
+}
+#reply-feedback { color: var(--brand-danger-ink); }
+#reply-receipt { color: var(--brand-success-ink); }
+#reply-receipt[hidden] { display: block; visibility: hidden; }
 .request-timeline li[id] { scroll-margin-block-start: 5rem; }
 .reply-form { margin-block-start: 1.25rem; }
 .history-heading { justify-content: space-between; }
