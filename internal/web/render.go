@@ -180,6 +180,8 @@ func (s *Server) deny(w http.ResponseWriter, r *http.Request, status int) {
 			Heading: "Sign-in is required",
 			Body:    "This page will be available only after you have signed in. Please return to the home page and sign in from there.",
 		}
+	} else if s.site.ClubVisit {
+		v.Body = "Return to the home page to see what you can do with this account."
 	}
 	s.render(w, r, status, "error.html", v.Heading, v)
 }

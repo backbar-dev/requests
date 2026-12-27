@@ -9,5 +9,5 @@
 <p>The club keeps its requests in one database. Status emails are switched off. Administrators can view unresolved requests. CSV downloads are unavailable.</p>
 <h2>How long it is kept</h2>
 <p>The club can clear the demonstration records. Backup copies follow the server’s retention policy.</p>
-<p>If you have a question about your information, you can contact <a href="mailto:{{.Site.ContactEmail}}">{{.Site.ContactEmail}}</a>.</p>
+{{if not .Site.ClubVisit}}<p>If you have a question about your information, you can contact <a href="mailto:{{.Site.ContactEmail}}">{{.Site.ContactEmail}}</a>.</p>{{end}}
 {{end}}
