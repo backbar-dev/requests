@@ -9,7 +9,7 @@ weight: 50
 
 Members can report maintenance issues, send an administrative or general enquiry, comment on the conversation, and confirm resolution. The administrator allocates maintenance work, controls priority and category, and reviews unresolved requests. Each installation uses one SQLite file. The club's archived examples are fixed synthetic release data.
 
-In Chartroom, a member can compare descriptions when several requests on the page have the same title. While descriptions are visible, Older requests keeps the comparison on. Hide descriptions returns to the same page without the excerpts.
+In Chartroom, a member can compare descriptions when several requests on the page have the same title. While descriptions are visible, Older requests keeps the comparison on. Hide descriptions returns to the same page without the excerpts. When a member starts a request on an older page, Cancel and the link after sending both return to that page. Latest requests opens the list with the newest activity first.
 
 The conversation keeps an unsent comment and its form key together in the page. While the comment contains text, the browser can ask before leaving. Cancelling keeps the form intact. A successful send or clearing the field removes the warning. After submission the current history entry keeps the form key and whether the result needs checking until an inline success. If the response goes missing, reloading and resending the same comment uses that key again. The app never copies the comment text to browser storage.
 

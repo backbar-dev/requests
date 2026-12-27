@@ -2,7 +2,7 @@
 {{if and .Mail (and (not .Data.Notes) (eq .Role "Member"))}}{{template "mail-thread" .}}{{else}}
 <div class="request-workspace">
 {{if and .DemoMail (eq .Role "Member")}}<a data-open-mail class="button" href="{{.Data.Action}}?mail=1">✉ Club mail</a>{{end}}
-<p class="breadcrumbs"><a href="{{.Data.Back}}{{if eq .Site.Pack "chartroom"}}#request-{{.Data.Request.ID}}{{end}}">{{if .Data.Report}}Unresolved report{{else}}Requests{{end}}</a>{{if .Data.Notes}} <span aria-hidden="true">/</span> <a href="{{.Data.Action}}{{.Data.Origin}}">Conversation</a>{{end}}</p>
+<p class="breadcrumbs"><a href="{{.Data.Back}}{{if and (eq .Site.Pack "chartroom") (not .Data.FromOlder)}}#request-{{.Data.Request.ID}}{{end}}">{{if .Data.FromOlder}}Back to older requests{{else if .Data.Report}}Unresolved report{{else}}Requests{{end}}</a>{{if .Data.Notes}} <span aria-hidden="true">/</span> <a href="{{.Data.Action}}{{.Data.Origin}}">Conversation</a>{{end}}</p>
 <div id="thread-summary">{{template "thread-heading" .}}</div>
 {{if .Data.Notes}}
 <section aria-labelledby="notes-heading">

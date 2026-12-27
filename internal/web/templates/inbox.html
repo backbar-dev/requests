@@ -4,9 +4,9 @@
   <header class="page-head requests-heading">
     <div>
       <h1>{{.Data.Heading}}</h1>
-      <p class="lede">{{.Data.Lead}}</p>
+      <p class="lede">{{with .Data.Latest}}<a href="{{.}}">Latest requests</a>{{else}}{{.Data.Lead}}{{end}}</p>
     </div>
-    {{if or .Data.Submit (and .Data.Admin (ne .Path "/admin/report"))}}<a class="button button--primary" href="/requests/new">Send a request</a>{{end}}
+    {{if or .Data.Submit (and .Data.Admin (ne .Path "/admin/report"))}}<a class="button button--primary" href="/requests/new{{.Data.SendOrigin}}">Send a request</a>{{end}}
   </header>
   {{if eq .Role "Member"}}<div class="club-tools">{{if .DemoMail}}<a class="button button--primary" href="/requests?mail=1" data-open-mail aria-controls="mail-panel">✉ Club mail</a>{{end}}
 <details class="club-hire" id="clubroom"{{if .Data.HireExample}} open{{end}}><summary>Hire the clubroom</summary><div class="club-intro"><div>
