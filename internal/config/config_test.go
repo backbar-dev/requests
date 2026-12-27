@@ -24,6 +24,29 @@ func TestLoad(t *testing.T) {
 	}
 }
 
+func TestDemoRequiresSignedIdentity(t *testing.T) {
+	t.Setenv("STANDALONE_PROVIDER", "")
+	t.Setenv("SIGN_OUT_URL", "")
+	t.Setenv("PUBLIC_URL", DemoURL+"/")
+	for _, mode := range []string{"", "off", "warn"} {
+		t.Setenv("GATEWAY_ASSERTION", mode)
+		if _, err := Load(); err == nil || !strings.Contains(err.Error(), "GATEWAY_ASSERTION=enforce") {
+			t.Errorf("demo with assertion mode %q: %v", mode, err)
+		}
+	}
+	t.Setenv("GATEWAY_ASSERTION", "enforce")
+	if cfg, err := Load(); err != nil || cfg.PublicURL != DemoURL {
+		t.Fatalf("demo with signed identity: %q, %v", cfg.PublicURL, err)
+	}
+	// An alternate spelling must not silently start an ordinary installation.
+	for _, alias := range []string{DemoURL + ":443", DemoURL + ".", strings.ToUpper(DemoURL)} {
+		t.Setenv("PUBLIC_URL", alias)
+		if _, err := Load(); err == nil || !strings.Contains(err.Error(), "PUBLIC_URL") {
+			t.Errorf("accepted demo alias %q: %v", alias, err)
+		}
+	}
+}
+
 func TestSignOutSettings(t *testing.T) {
 	const origin = "https://starter.example.org"
 	const action = origin + "/_backbar/sign-out"

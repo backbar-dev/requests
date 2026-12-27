@@ -735,9 +735,12 @@ func (s *Server) confirm(w http.ResponseWriter, r *http.Request) {
 	}
 	err = s.store.Confirm(r.Context(), grant, id.Display())
 	if volunteerView(id) {
+		var sentence store.Sentence
 		switch {
 		case errors.Is(err, store.ErrTransition):
 			http.Error(w, "This status change is no longer available.", http.StatusConflict)
+		case errors.As(err, &sentence):
+			http.Error(w, sentence.Error(), http.StatusUnprocessableEntity)
 		case err != nil:
 			s.refuse(w, r, err)
 		default:
@@ -749,9 +752,12 @@ func (s *Server) confirm(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Server) statusResult(w http.ResponseWriter, r *http.Request, err error, saved string) {
+	var sentence store.Sentence
 	switch {
 	case errors.Is(err, store.ErrTransition):
 		s.renderThread(w, r, http.StatusConflict, false, threadInput{})
+	case errors.As(err, &sentence):
+		s.renderThread(w, r, http.StatusUnprocessableEntity, false, threadInput{Error: sentence.Error()})
 	case err != nil:
 		s.refuse(w, r, err)
 	default:

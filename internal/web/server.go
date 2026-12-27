@@ -121,7 +121,7 @@ type Site struct {
 // New builds the server. Store may be nil when only the route list is
 // needed (make generate), since no handler runs then.
 func New(d Deps) (*Server, error) {
-	if d.Config.PublicURL == "https://requests.demo.backbar.run" {
+	if d.Config.PublicURL == config.DemoURL {
 		demo, err := d.Store.ForDemo(context.Background())
 		if err != nil {
 			return nil, err

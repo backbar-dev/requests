@@ -113,9 +113,9 @@ func (s *Store) AddComment(ctx context.Context, grant ownership.Grant, name, bod
 	if err != nil {
 		return err
 	}
-	return s.addEntry(ctx, name, body, `INSERT INTO comments (id, request_id, author_name, body, created_at)
-		SELECT ?, requests.id, ?, ?, ? FROM requests WHERE `+where,
-		`UPDATE requests SET updated_at = ? WHERE `+where, args)
+	return s.addEntry(ctx, name, body, demoComments, `INSERT INTO comments (id, request_id, author_name, body, created_at)
+		SELECT ?, requests.id, ?, ?, ? FROM requests WHERE `,
+		`UPDATE requests SET updated_at = ? WHERE `, where, args)
 }
 
 // AddCommentOnce saves a comment with its form attempt, or returns the ID of
@@ -143,6 +143,24 @@ func (s *Store) AddCommentOnce(ctx context.Context, grant ownership.Grant, name,
 	key := sha256.Sum256([]byte(author + "\x00" + attempt))
 	var id string
 	err = s.write(ctx, func(tx *sql.Tx) error {
+		findAttempt := func() error {
+			var savedBody string
+			err := tx.QueryRowContext(ctx, `SELECT id, body FROM comments WHERE attempt = ?
+				AND request_id IN (SELECT requests.id FROM requests WHERE `+where+`)`,
+				append([]any{key[:]}, args...)...).Scan(&id, &savedBody)
+			if err == nil && savedBody != body {
+				return ErrAttemptChanged
+			}
+			return err
+		}
+		if s.demoGeneration != "" {
+			if err := findAttempt(); !errors.Is(err, sql.ErrNoRows) {
+				return err
+			}
+			if err := s.checkDemoRoom(ctx, tx, demoComments, name); err != nil {
+				return demoParentRefusal(ctx, tx, where, args, err)
+			}
+		}
 		id = newID()
 		stamp := s.now()
 		result, err := tx.ExecContext(ctx, `INSERT INTO comments (id, request_id, author_name, body, created_at, attempt)
@@ -163,20 +181,11 @@ func (s *Store) AddCommentOnce(ctx context.Context, grant ownership.Grant, name,
 
 		// The insert also affects no rows if the scoped parent no longer
 		// exists. Apply the same predicate when looking for a prior attempt.
-		var savedBody string
-		err = tx.QueryRowContext(ctx, `SELECT id, body FROM comments WHERE attempt = ?
-			AND request_id IN (SELECT requests.id FROM requests WHERE `+where+`)`,
-			append([]any{key[:]}, args...)...).Scan(&id, &savedBody)
+		err = findAttempt()
 		if errors.Is(err, sql.ErrNoRows) {
 			return ownership.ErrNotFound
 		}
-		if err != nil {
-			return err
-		}
-		if savedBody != body {
-			return ErrAttemptChanged
-		}
-		return nil
+		return err
 	})
 	if err != nil {
 		return "", err
@@ -189,19 +198,22 @@ func (s *Store) AddNote(ctx context.Context, grant ownership.Grant, name, body s
 	if err != nil {
 		return err
 	}
-	return s.addEntry(ctx, name, body, `INSERT INTO internal_notes (id, request_id, author_name, body, created_at)
-		SELECT ?, requests.id, ?, ?, ? FROM requests WHERE `+where, "", args)
+	return s.addEntry(ctx, name, body, demoNotes, `INSERT INTO internal_notes (id, request_id, author_name, body, created_at)
+		SELECT ?, requests.id, ?, ?, ? FROM requests WHERE `, "", where, args)
 }
 
-func (s *Store) addEntry(ctx context.Context, name, body, query, activity string, args []any) error {
+func (s *Store) addEntry(ctx context.Context, name, body string, quota demoQuota, query, activity, where string, args []any) error {
 	body = strings.TrimSpace(body)
 	if !validText(body, MaxReply) {
 		return ErrReply
 	}
 	return s.write(ctx, func(tx *sql.Tx) error {
+		if err := s.checkDemoRoom(ctx, tx, quota, name); err != nil {
+			return demoParentRefusal(ctx, tx, where, args, err)
+		}
 		stamp := s.now()
 		values := append([]any{newID(), name, body, stamp}, args...)
-		if err := ownership.Changed(tx.ExecContext(ctx, query, values...)); err != nil {
+		if err := ownership.Changed(tx.ExecContext(ctx, query+where, values...)); err != nil {
 			return err
 		}
 		// Only public replies reorder the queue. Keep the parent update
@@ -209,6 +221,6 @@ func (s *Store) addEntry(ctx context.Context, name, body, query, activity string
 		if activity == "" {
 			return nil
 		}
-		return ownership.Changed(tx.ExecContext(ctx, activity, append([]any{stamp}, args...)...))
+		return ownership.Changed(tx.ExecContext(ctx, activity+where, append([]any{stamp}, args...)...))
 	})
 }
