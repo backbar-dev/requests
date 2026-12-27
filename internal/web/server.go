@@ -4,6 +4,7 @@
 package web
 
 import (
+	"context"
 	"embed"
 	"io/fs"
 	"log/slog"
@@ -120,7 +121,14 @@ type Site struct {
 // New builds the server. Store may be nil when only the route list is
 // needed (make generate), since no handler runs then.
 func New(d Deps) (*Server, error) {
-	d.Site.ClubVisit = d.Site.ClubVisit || d.Config.PublicURL == "https://requests.backbar.run"
+	if d.Config.PublicURL == "https://requests.demo.backbar.run" {
+		demo, err := d.Store.ForDemo(context.Background())
+		if err != nil {
+			return nil, err
+		}
+		d.Store = demo
+		d.Site.ClubVisit = true
+	}
 	staticFS, _ := fs.Sub(embedded, "static")
 	static, err := assets.New(staticFS, "/static/")
 	if err != nil {
@@ -171,18 +179,18 @@ func (s *Server) Routes() *router.Router {
 
 	rt.HandleFunc("GET /requests", access.Role("user"), s.requests)
 	rt.HandleFunc("GET /requests/new", access.Role("user"), s.newRequest)
-	rt.HandleFunc("POST /requests", access.Role("user"), s.submit)
+	rt.HandleFunc("POST /requests", access.Role("user"), s.demoWrite(s.submit))
 	rt.HandleFunc("GET /requests/{id}", access.Role("user"), s.thread)
-	rt.HandleFunc("POST /requests/{id}/comments", access.Role("user"), s.comment)
-	rt.HandleFunc("POST /requests/{id}/progress", access.Role("user"), s.progress)
-	rt.HandleFunc("POST /requests/{id}/confirm", access.Role("user"), s.confirm)
+	rt.HandleFunc("POST /requests/{id}/comments", access.Role("user"), s.demoWrite(s.comment))
+	rt.HandleFunc("POST /requests/{id}/progress", access.Role("user"), s.demoWrite(s.progress))
+	rt.HandleFunc("POST /requests/{id}/confirm", access.Role("user"), s.demoWrite(s.confirm))
 
 	rt.HandleFunc("GET /admin", access.Role(AdminRole), s.admin)
 	rt.HandleFunc("GET /admin/report", access.Role(AdminRole), s.report)
 	rt.HandleFunc("GET /admin/history", access.Role(AdminRole), s.history)
-	rt.HandleFunc("POST /admin/requests/{id}/triage", access.Role(AdminRole), s.triage)
+	rt.HandleFunc("POST /admin/requests/{id}/triage", access.Role(AdminRole), s.demoWrite(s.triage))
 	rt.HandleFunc("GET /admin/requests/{id}/notes", access.Role(AdminRole), s.notes)
-	rt.HandleFunc("POST /admin/requests/{id}/notes", access.Role(AdminRole), s.saveNote)
+	rt.HandleFunc("POST /admin/requests/{id}/notes", access.Role(AdminRole), s.demoWrite(s.saveNote))
 
 	s.devRoutes(rt)
 

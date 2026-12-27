@@ -50,12 +50,12 @@ document.addEventListener("alpine:init", () => {
     get hideCheck() { return !this.locked; },
     get hideResume() { return !this.uncertain; },
     rememberAttempt() {
-      // Keep only the retry key and whether the send needs checking,
-      // on this form's history entry. Never store the member's words.
+      // Keep the retry key with its dataset, never the member’s words.
       const key = this.$root.elements.namedItem("attempt")?.value;
       if (!key) return;
       try {
-        history.replaceState({ ...history.state, requestAttempt: { key, check: this.locked } }, "");
+        const generation = this.$root.elements.namedItem("demo_generation")?.value;
+        history.replaceState({ ...history.state, requestAttempt: { key, check: this.locked, generation } }, "");
       } catch {
         // A retry in the original form still works without history.
       }
@@ -103,6 +103,11 @@ document.addEventListener("alpine:init", () => {
       const saved = history.state?.requestAttempt;
       const attempt = this.$root.elements.namedItem("attempt");
       if (!attempt || typeof saved?.key !== "string" || !saved.key) return;
+      const generation = this.$root.elements.namedItem("demo_generation")?.value;
+      if (generation && generation !== saved.generation) {
+        window.location.replace("/requests?visit=ended");
+        return;
+      }
       attempt.value = saved.key;
       if (!saved.check) return;
       // The next entry can be the confirmation, or just another page

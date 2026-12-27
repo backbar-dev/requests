@@ -9,7 +9,7 @@
 </div>
 {{with .Data.Notice}}<p class="message message--success" role="status">{{.}}</p>{{end}}
 <form action="/requests{{.Data.Origin}}" method="post" class="request-form" id="request-form"
-      {{if not .Data.AttemptConflict}}x-data="requestSend" x-on:submit="send" x-on:pageshow.window="restore"{{end}}>
+      {{if not .Data.AttemptConflict}}x-data="requestSend" x-on:submit="send" x-on:pageshow.window="restore"{{end}}>{{template "demo-generation"}}
   <input type="hidden" name="attempt" value="{{.Data.Attempt}}">
   {{$field := .Data.ErrorField}}
   {{if and .Data.Error (not $field)}}<div class="message message--danger" role="alert" id="submission-error" tabindex="-1" autofocus><p>{{.Data.Error}}</p></div>{{end}}

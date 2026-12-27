@@ -1,0 +1,14 @@
+{{define "content"}}
+<div class="request-workspace">
+  <h1>The club demo has restarted</h1>
+  <p class="lede" role="alert">Your change was not saved. The club has a fresh set of example requests.</p>
+  <p class="actions">
+    {{if .Identity.HasRole .Site.AdminRole}}
+    <a class="button button--primary" href="/admin">Open the committee inbox</a>
+    {{else}}
+    <a class="button button--primary" href="/requests">View current requests</a>
+    {{if eq .Role "Member"}}<a href="/requests/new">Start a new request</a>{{end}}
+    {{end}}
+  </p>
+</div>
+{{end}}

@@ -62,6 +62,10 @@ type inboxView struct {
 }
 
 func (s *Server) requests(w http.ResponseWriter, r *http.Request) {
+	if s.store.DemoGeneration() != "" && r.URL.Query().Get("visit") == "ended" {
+		s.visitEnded(w, r, http.StatusOK)
+		return
+	}
 	id := identity(r)
 	after, ok := pagination(w, r)
 	if !ok {
@@ -771,6 +775,10 @@ func notice(key string) string {
 }
 
 func (s *Server) refuse(w http.ResponseWriter, r *http.Request, err error) {
+	if errors.Is(err, store.ErrVisitEnded) {
+		s.visitEnded(w, r, http.StatusConflict)
+		return
+	}
 	if errors.Is(err, ownership.ErrNotFound) {
 		s.notFound(w, r)
 		return

@@ -24,14 +24,15 @@ type pages struct {
 
 func parsePages(s *Server) (*pages, error) {
 	funcs := template.FuncMap{
-		"asset":      s.static.URL,
-		"brand":      s.brand.URL,
-		"date":       func(t time.Time) string { return t.In(s.zone).Format("2 January 2006, 3:04 pm") },
-		"label":      label,
-		"categories": func() []string { return store.Categories },
-		"priorities": func() []string { return store.Priorities },
-		"resources":  func() []string { return store.Resources },
-		"pct":        func(n float64) string { return percent(n, s.site.Units) },
+		"asset":          s.static.URL,
+		"demoGeneration": s.store.DemoGeneration,
+		"brand":          s.brand.URL,
+		"date":           func(t time.Time) string { return t.In(s.zone).Format("2 January 2006, 3:04 pm") },
+		"label":          label,
+		"categories":     func() []string { return store.Categories },
+		"priorities":     func() []string { return store.Priorities },
+		"resources":      func() []string { return store.Resources },
+		"pct":            func(n float64) string { return percent(n, s.site.Units) },
 	}
 	all, err := fs.Glob(embedded, "templates/*.html")
 	if err != nil {
