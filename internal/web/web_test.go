@@ -354,3 +354,30 @@ func TestForgedTeamHeadersAreIgnored(t *testing.T) {
 	assertResponse(t, s.request(member, "POST", "/requests", sub, map[string]string{gateway.HeaderEmail: peer.Email}), 401, "")
 	assertResponse(t, s.request(member, "POST", "/requests", sub, map[string]string{gateway.HeaderUser: peer.Email}), 401, "")
 }
+
+func TestClubContact(t *testing.T) {
+	testkit.SkipInMutationRun(t)
+	site := nativeSite
+	site.ContactEmail = "help@example.org"
+	site.ClubVisit = true
+	h := newServer(t, site)
+	for _, tc := range []struct {
+		path, email, role string
+		want              int
+	}{
+		{"/", "", "", 200},
+		{"/privacy", "", "", 200},
+		{"/admin", "member@example.org", "user", 403},
+	} {
+		w := get(h, tc.path, tc.email, tc.role)
+		html := w.Body.String()
+		if w.Code != tc.want || strings.Contains(html, site.ContactEmail) || !strings.Contains(html, `href="https://southbay.backbar.run/handbook/"`) {
+			t.Errorf("%s returned %d, want %d with a Front desk link and no sample contact", tc.path, w.Code, tc.want)
+		}
+	}
+	site.ClubVisit = false
+	page := get(newServer(t, site), "/privacy", "", "")
+	if page.Code != 200 || !strings.Contains(page.Body.String(), "mailto:"+site.ContactEmail) {
+		t.Error("ordinary privacy page lost the site's contact")
+	}
+}

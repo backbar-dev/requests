@@ -88,7 +88,11 @@
 </aside>
 {{end}}
 <footer class="footer">
+  {{if .Site.ClubVisit}}
+  <p>{{.Site.Organisation}}{{if not .SignedIn}} · <a href="https://southbay.backbar.run/handbook/" rel="noreferrer">Front desk</a>{{end}}</p>
+  {{else}}
   <p>{{.Site.Organisation}}. For help, you can contact <a href="mailto:{{.Site.ContactEmail}}">{{.Site.ContactEmail}}</a>.</p>
+  {{end}}
   <p><a href="/privacy">Privacy</a> · <a href="/access">Access matrix</a>{{with .BuiltURL}} · <a href="{{.}}">How this was built</a>{{end}}</p>
 </footer>
 </body>
