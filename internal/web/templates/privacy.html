@@ -4,7 +4,7 @@
 <h2>What the app holds</h2>
 <p>The app keeps the name and address supplied by the sign-in service, the request and its conversation, its assignment and status history, and any internal notes.</p>
 <h2>Who can see it</h2>
-<p>Members see their own requests. The assigned volunteer can see the maintenance requests allocated to them. Administrators can see requests and internal notes.</p>
+<p>{{if .Site.ClubVisit}}Visitors using the same account can see and reply to its requests.{{else}}Members see their own requests.{{end}} The assigned volunteer can see the maintenance requests allocated to them. Administrators can see requests and internal notes.</p>
 <h2>Where it is kept</h2>
 <p>The club keeps its requests in one database. Status emails are switched off. Administrators can view unresolved requests. CSV downloads are unavailable.</p>
 <h2>How long it is kept</h2>

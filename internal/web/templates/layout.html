@@ -74,6 +74,7 @@
 <span>Signed in as <strong>{{.Role}}</strong>{{if eq .Role "Administrator"}} · Committee{{end}}</span></div>
 {{.SwitchLink}}
 </header>{{end}}
+{{if .Site.ClubVisit}}<p class="hint" role="note">This is a shared demonstration. Everything you enter is visible to other visitors. Please use fictional information only. The demo resets every 12 hours.</p>{{end}}
 {{template "content" .}}
 </main>
 {{if and .DemoMail (eq .Role "Member") (not .Mail)}}
