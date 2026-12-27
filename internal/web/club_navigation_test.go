@@ -17,6 +17,7 @@ func TestClubNavigationUsesConfiguredPublicURL(t *testing.T) {
 	page := requestAt(t, club, member, "https://requests.backbar.run/requests")
 	assertResponse(t, page, 200, `href="https://southbay.backbar.run/handbook/" rel="noreferrer">Front desk</a>`)
 	assertResponse(t, page, 200, `<span>Front desk</span>`)
+	assertResponse(t, page, 200, "Everything you enter is visible to other visitors.")
 	assertResponse(t, page, 200, `id="compose-dialog"`)
 	assertResponse(t, page, 200, `hx-select="#request-form"`)
 
@@ -24,7 +25,7 @@ func TestClubNavigationUsesConfiguredPublicURL(t *testing.T) {
 	page = requestAt(t, other, member, "https://requests.backbar.run/requests?club=1")
 	assertResponse(t, page, 200, `href="/requests" aria-current="page">Requests</a>`)
 	assertResponse(t, page, 200, `<span>Home</span>`)
-	assertAbsent(t, page, `https://southbay.backbar.run/handbook/`, "Front desk", "compose-dialog")
+	assertAbsent(t, page, `https://southbay.backbar.run/handbook/`, "Front desk", "compose-dialog", "The demo resets every 12 hours.")
 
 	admin := testkit.Identity{Email: "committee@example.invalid", Roles: []string{"user", "admin"}}
 	page = requestAt(t, club, admin, "https://requests.backbar.run/admin")
