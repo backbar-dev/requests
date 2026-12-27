@@ -9,6 +9,11 @@ import (
 // Circuit has already declined this write. Render the editable form without
 // calling a submission handler or minting a new key for an existing attempt.
 func (s *Server) wordRefused(w http.ResponseWriter, r *http.Request, ref wordfilter.Refusal) {
+	// Circuit can reject text before the route handler is called. Never
+	// redisplay a stale draft with a fresh generation.
+	if !s.currentForm(w, r) {
+		return
+	}
 	const status = http.StatusUnprocessableEntity
 	w.Header().Set("Cache-Control", "private, no-store")
 	switch r.Pattern {

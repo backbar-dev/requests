@@ -38,7 +38,8 @@ type Store struct {
 	path string
 	own  *ownership.Policy
 
-	clock func() time.Time
+	clock          func() time.Time
+	demoGeneration string
 	// No production writer. Only kittest can install a local transaction probe.
 	observeProgress func(context.Context, *sql.Tx, progressChange) error
 }
@@ -115,6 +116,14 @@ func (s *Store) write(ctx context.Context, apply func(*sql.Tx) error) error {
 		return err
 	}
 	defer tx.Rollback()
+	// A reset must drain writers. Recheck in the write transaction in case
+	// this process outlived a reset of its database.
+	if s.demoGeneration != "" {
+		var current string
+		if err := tx.QueryRowContext(ctx, readGeneration).Scan(&current); err != nil || current != s.demoGeneration {
+			return ErrVisitEnded
+		}
+	}
 	if err := apply(tx); err != nil {
 		return err
 	}

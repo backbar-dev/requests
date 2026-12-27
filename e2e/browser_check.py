@@ -236,9 +236,21 @@ def check_reply_draft(browser):
         expect(reply).to_have_value("")
         expect(attempt).not_to_have_value(original)
         expect(page.locator("#thread-entries .message-body", has_text="The wheel is loose.")).to_have_count(1)
+        thread = page.url
         back.click()
         expect(page.locator(".request-queue")).to_be_visible()
         assert prompts == ["beforeunload"], "a saved reply should not prompt"
+
+        # The development site keeps its data. Simulate only the response
+        # to an obsolete form and exercise htmx's real redirect behaviour.
+        page.goto(thread)
+        reply.fill("A reply from an earlier visit.")
+        page.route("**/requests/*/comments*", lambda route: route.fulfill(
+            status=409, headers={"HX-Redirect": "/requests?visit=ended"}, body="",
+        ), times=1)
+        send.click()
+        expect(page).to_have_url(BASE + "/requests?visit=ended")
+        assert prompts == ["beforeunload"], "a refused old reply must leave the obsolete form"
 
         # The local mail drawer keeps an unsent reply even when collapsed.
         page.locator("[data-open-mail]").click()

@@ -30,7 +30,7 @@
   <section id="thread-decisions" hx-swap-oob="true" class="draft-risk">
     {{if .Data.Progress}}
       <h2 id="status-heading">Change status</h2>
-      <form action="/requests/{{.Data.Request.ID}}/progress{{.Data.Origin}}" method="post">
+      <form action="/requests/{{.Data.Request.ID}}/progress{{.Data.Origin}}" method="post">{{template "demo-generation"}}
         {{if eq .Data.Request.Status "submitted"}}<button class="button" name="status" value="in_progress" type="submit">Start work</button>{{end}}
         {{if eq .Data.Request.Status "in_progress"}}<button class="button" name="status" value="resolved" type="submit">Mark as resolved</button>{{end}}
         {{if eq .Data.Request.Status "resolved"}}<button class="button" name="status" value="in_progress" type="submit">Return to in progress</button>{{end}}
@@ -83,7 +83,7 @@
       </span></p>
   <form action="{{.Data.Action}}/comments{{.Data.Origin}}" method="post" class="request-form reply-form stack"
         hx-post="{{.Data.Action}}/comments{{.Data.Origin}}" hx-target="#conversation" hx-sync="#conversation:drop" hx-swap="outerHTML settle:0ms show:none focus-scroll:false" hx-disabled-elt="find button, find textarea"
-        hx-request='{"timeout":30000}'>
+        hx-request='{"timeout":30000}'>{{template "demo-generation"}}
     <input type="hidden" name="attempt" value="{{.Data.CommentAttempt}}">
     <div class="field">
       <label for="comment">Comment</label>
@@ -169,7 +169,7 @@
   {{end}}
   <details class="draft-risk">
     <summary>{{if $room}}I have the answer I need{{else}}The work is complete{{end}}</summary>
-    <form action="/requests/{{.Data.Request.ID}}/confirm{{.Data.Origin}}" method="post">
+    <form action="/requests/{{.Data.Request.ID}}/confirm{{.Data.Origin}}" method="post">{{template "demo-generation"}}
       {{if $room}}<p>Closing this enquiry does not make or cancel a booking.</p>{{else}}<p>Confirming closes this request.</p>{{end}}
       <button class="button button--primary" name="confirm" value="yes" type="submit">{{if $room}}Close enquiry{{else}}Confirm resolution{{end}}</button>
     </form>

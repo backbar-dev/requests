@@ -15,6 +15,11 @@ import (
 	"github.com/backbar-dev/circuit/wallclock"
 )
 
+const demoHost = "requests.demo.backbar.run"
+
+// DemoURL identifies the shared South Bay installation and its disposable data.
+const DemoURL = "https://" + demoHost
+
 // Config is every setting the app reads.
 type Config struct {
 	// ListenAddr is where the container listens. Caddy is the only client.
@@ -92,12 +97,17 @@ func Load() (Config, error) {
 		errs = append(errs, errors.New("PUBLIC_URL must be the app's address alone, such as https://starter.example.org, with no path, query or credentials"))
 	case u.Scheme != "https" && !(u.Scheme == "http" && local):
 		errs = append(errs, errors.New("PUBLIC_URL must use https; plain http is allowed only for 127.0.0.1 or localhost while developing"))
+	case strings.EqualFold(strings.TrimSuffix(u.Hostname(), "."), demoHost) && c.PublicURL != DemoURL:
+		errs = append(errs, errors.New("set PUBLIC_URL to "+DemoURL+" for the shared demo"))
 	case c.AuthURL == "":
 		// The gateway lives at auth.<the server's domain>.
 		host := u.Hostname()
 		if i := strings.Index(host, "."); i > 0 {
 			c.AuthURL = u.Scheme + "://auth." + host[i+1:]
 		}
+	}
+	if c.PublicURL == DemoURL && os.Getenv("GATEWAY_ASSERTION") != "enforce" {
+		errs = append(errs, errors.New("the shared demo requires GATEWAY_ASSERTION=enforce"))
 	}
 	if c.SignOutURL != "" && c.SignOutURL != c.PublicURL+"/_backbar/sign-out" {
 		errs = append(errs, errors.New("SIGN_OUT_URL must be PUBLIC_URL followed by /_backbar/sign-out"))

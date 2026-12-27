@@ -30,7 +30,7 @@
 <div class="request-workspace">
  <p><a href="/requests?mail=1">Inbox</a></p>
  <header class="page-head requests-heading"><div><h1>Write email</h1><p>To <strong>club@example.invalid</strong></p></div>{{template "post-art"}}</header>
- <form class="request-form stack" method="post" action="/requests?mail=1">
+ <form class="request-form stack" method="post" action="/requests?mail=1">{{template "demo-generation"}}
   <input type="hidden" name="attempt" value="{{.Data.Attempt}}">
   {{with .Data.Error}}<p class="message message--danger" role="alert">{{.}}</p>{{end}}
   {{if .Data.Notice}}<p class="message">{{.Data.Notice}}</p>{{end}}
@@ -77,7 +77,7 @@
  </div>
  {{with .Data.Error}}<p role="alert">{{.}}</p>{{end}}
  {{with .Data.Notice}}<p role="status">{{.}}</p>{{end}}
- <form action="{{.Data.Action}}/comments?mail=1" method="post" class="request-form stack">
+ <form action="{{.Data.Action}}/comments?mail=1" method="post" class="request-form stack">{{template "demo-generation"}}
  <input type="hidden" name="attempt" value="{{.Data.CommentAttempt}}">
  <div class="field"><label for="reply">Reply to the club</label><textarea id="reply" name="body" rows="3" maxlength="2000" required>{{.Data.Comment}}</textarea></div>
  {{if .Data.CommentConflict}}

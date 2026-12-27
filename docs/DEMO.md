@@ -10,6 +10,12 @@ For a new demonstration, apply [the fictional reset input](../cmd/seed/testdata/
 
 On the administrator’s inbox, choose **Compare overlapping enquiries**. The committee finishes at 10 am but needs the room until 10.30. The next group starts at 11 but wants to set up at 10.15. Open the proposed reply to see the effect of moving the whole event by 15 minutes. The link disappears once no open enquiries on this page overlap.
 
+### Resetting the public South Bay example
+
+Only `PUBLIC_URL=https://requests.demo.backbar.run` uses the shared reset check. Stop accepting writes and drain both copies of the app before replacing the dataset. In the fresh database, after loading the examples, the reset operator creates `demo_generation (id INTEGER PRIMARY KEY CHECK (id = 1), value TEXT NOT NULL)` and inserts one row with `id = 1` and 16 new random bytes encoded as 32 lowercase hexadecimal characters. Keep this value when restarting the same dataset. Leave it out of the fixture. A missing or invalid value prevents the demo from starting.
+
+Leave a reply open across a reset. Sending it should open a fresh start page and leave the new conversation unchanged, even if the request numbers match. Open the request again, send a new reply and retry it. The reply should appear once. The value in the form identifies the dataset. The gateway and Circuit still check who can send the reply.
+
 ## Try both sides
 
 Use fictional details. In the local walkthrough, open Member and Administrator in separate tabs. Both views use the same temporary records. The walkthrough simulates the roles and form submissions. Restarting it clears the records.

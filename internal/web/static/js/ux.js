@@ -130,11 +130,15 @@
     }
     return "We couldn’t confirm the save. Choose Add comment again with the same text. It will only appear once.";
   }
+  function visitEnded(xhr) {
+    return xhr.status === 409 && xhr.getResponseHeader("HX-Redirect") === "/requests?visit=ended";
+  }
   function rememberReply(form, check = true) {
     const key = form.elements.namedItem("attempt")?.value;
     if (!key) return;
     try {
-      history.replaceState({ ...history.state, replyAttempt: { key, check } }, "");
+      const generation = form.elements.namedItem("demo_generation")?.value;
+      history.replaceState({ ...history.state, replyAttempt: { key, check, generation } }, "");
     } catch { /* The live form still has its original key. */ }
   }
   if (document.querySelector("#conversation #comment")) {
@@ -157,11 +161,28 @@
       }
     });
     document.addEventListener("htmx:afterSwap", protectReply);
+    // A reset is a definite refusal. Disarm the draft warning before htmx
+    // follows the redirect, or choosing Stay strands a disabled form.
+    document.addEventListener("htmx:beforeOnLoad", (event) => {
+      const { elt, xhr } = event.detail;
+      if (!elt.matches("form.reply-form") || !visitEnded(xhr)) return;
+      elt.elements.namedItem("body").value = "";
+      window.removeEventListener("beforeunload", warn);
+      forgetReply();
+    });
     window.addEventListener("pageshow", () => {
       protectReply();
       const saved = history.state?.replyAttempt;
       const field = document.querySelector("form.reply-form input[name=attempt]");
       if (!field || typeof saved?.key !== "string" || !saved.key) return;
+      // A reload after a lost response can reopen the same request number
+      // in a different dataset. Do not attach an old retry to the new form.
+      const generation = field.form.elements.namedItem("demo_generation")?.value;
+      if (generation && generation !== saved.generation) {
+        window.removeEventListener("beforeunload", warn);
+        window.location.replace("/requests?visit=ended");
+        return;
+      }
       field.value = saved.key;
       if (saved.check) document.getElementById("reply-feedback").textContent = unconfirmedReply(field.form);
     });
@@ -304,7 +325,10 @@
       rememberReply(requestConfig.elt, false);
       return;
     }
-    if (xhr.status !== 200) return;
+    if (xhr.status === 200) forgetReply();
+  });
+
+  function forgetReply() {
     const url = new URL(window.location.href);
     const state = { ...history.state };
     delete state.replyAttempt;
@@ -313,7 +337,7 @@
     try {
       history.replaceState(state, "", url);
     } catch { /* The fresh form already has a new key. */ }
-  });
+  }
 
   // A missing response can follow a successful write. Leave the comment
   // in place so the author can check the conversation before retrying.
@@ -335,7 +359,7 @@
       return;
     }
     if (!elt.matches("form.reply-form")) return;
-    if (xhr.status === 200 || xhr.status === 422) return;
+    if (xhr.status === 200 || xhr.status === 422 || visitEnded(xhr)) return;
     elt.querySelector("#reply-feedback").textContent = unconfirmedReply(elt);
     replyControl();
   });

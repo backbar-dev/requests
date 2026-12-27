@@ -118,6 +118,28 @@ func (s *Store) AddRequest(ctx context.Context, grant ownership.Grant, name stri
 	id, stamp := newID(), s.now()
 	var result SubmissionResult
 	err = s.write(ctx, func(tx *sql.Tx) error {
+		findAttempt := func() error {
+			var same bool
+			err := tx.QueryRowContext(ctx, `SELECT id, coalesce(attempt_hash = ?, 0) FROM requests
+				WHERE author_email = ? AND attempt = ?`, fingerprint, owner, key).Scan(&result.ID, &same)
+			if err == nil && !same {
+				return ErrAttemptChanged
+			}
+			return err
+		}
+		if s.demoGeneration != "" {
+			if key != nil {
+				if err := findAttempt(); !errors.Is(err, sql.ErrNoRows) {
+					return err
+				}
+			}
+			if len(owner) > demoAddressBytes || len(in.Attempt) > demoAttemptBytes {
+				return ErrDemoMetadata
+			}
+			if err := s.checkDemoRoom(ctx, tx, demoRequests, name); err != nil {
+				return err
+			}
+		}
 		inserted, err := tx.ExecContext(ctx, `INSERT INTO requests
          (id, author_email, author_name, title, body, category, resource, created_at, updated_at, attempt, attempt_hash)
          VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
@@ -133,8 +155,7 @@ func (s *Store) AddRequest(ctx context.Context, grant ownership.Grant, name stri
 			result = SubmissionResult{ID: id, Created: true}
 			return nil
 		}
-		err = tx.QueryRowContext(ctx, `SELECT id FROM requests
-       WHERE author_email = ? AND attempt = ? AND attempt_hash = ?`, owner, key, fingerprint).Scan(&result.ID)
+		err = findAttempt()
 		if errors.Is(err, sql.ErrNoRows) {
 			return ErrAttemptChanged
 		}
@@ -243,6 +264,9 @@ func (s *Store) SetTriage(ctx context.Context, grant ownership.Grant, in Triage)
 		return ErrAssignmentCategory
 	}
 	return s.write(ctx, func(tx *sql.Tx) error {
+		if s.demoGeneration != "" && len(in.Assignee) > demoAddressBytes {
+			return demoParentRefusal(ctx, tx, where, args, ErrDemoMetadata)
+		}
 		var key string
 		err := tx.QueryRowContext(ctx, `UPDATE requests SET category = ?, priority = ?, assignee_email = NULLIF(?, ''), updated_at = ? WHERE `+where+` RETURNING id`,
 			append([]any{in.Category, in.Priority, in.Assignee, s.now()}, args...)...).Scan(&key)
@@ -287,6 +311,9 @@ func (s *Store) Confirm(ctx context.Context, grant ownership.Grant, name string)
 		if status != Resolved {
 			return ErrTransition
 		}
+		if err := s.checkDemoRoom(ctx, tx, demoChanges, name); err != nil {
+			return err
+		}
 		at := s.now()
 		if err := ownership.Changed(tx.ExecContext(ctx,
 			"UPDATE requests SET status = ?, updated_at = ? WHERE status = 'resolved' AND "+where,
@@ -322,6 +349,9 @@ func (s *Store) transition(ctx context.Context, grant ownership.Grant, name, nex
 		}
 		if !validTransition(current.Status, next, false) {
 			return ErrTransition
+		}
+		if err := s.checkDemoRoom(ctx, tx, demoChanges, name); err != nil {
+			return err
 		}
 		at := s.now()
 		changes := append(append([]any{next, at}, args...), current.Status)

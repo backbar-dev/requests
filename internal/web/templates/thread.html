@@ -10,7 +10,7 @@
   <p class="hint">Only administrators can read these notes.</p>
   {{if .Data.Notice}}<p class="message message--success" role="status">{{.Data.Notice}}</p>{{end}}
   {{if .Data.Timeline}}{{template "timeline" .Data.Timeline}}{{else}}<p class="hint">No internal notes have been added.</p>{{end}}
-  <form action="/admin/requests/{{.Data.Request.ID}}/notes{{.Data.Origin}}" method="post" class="request-form stack">
+  <form action="/admin/requests/{{.Data.Request.ID}}/notes{{.Data.Origin}}" method="post" class="request-form stack">{{template "demo-generation"}}
     {{with .Data.Error}}<p class="message message--danger" role="alert">{{.}}</p>{{end}}
     <div class="field">
       <label for="internal-note">Internal note</label>
@@ -28,7 +28,7 @@
     {{if .Data.Admin}}
     <section class="draft-risk" aria-labelledby="triage-heading">
       <h2 id="triage-heading">Triage</h2>
-      <form id="triage-form" action="/admin/requests/{{.Data.Request.ID}}/triage{{.Data.Origin}}" method="post" class="request-form stack">
+      <form id="triage-form" action="/admin/requests/{{.Data.Request.ID}}/triage{{.Data.Origin}}" method="post" class="request-form stack">{{template "demo-generation"}}
         <div class="field">
           <label for="triage-category">Category</label>
           <select id="triage-category" name="category" data-saved="{{.Data.Request.Category}}">

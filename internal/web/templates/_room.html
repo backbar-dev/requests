@@ -1,5 +1,5 @@
 {{define "room-form"}}
-<form id="hire" class="stack" method="post" action="/requests">
+<form id="hire" class="stack" method="post" action="/requests">{{template "demo-generation"}}
 <input type="hidden" name="attempt" value="{{.Attempt}}"><input type="hidden" name="room" value="clubroom">
 {{with .Error}}<p class="message message--danger" role="alert" tabindex="-1" autofocus>{{.}}</p>{{end}}
 <label for="day">Weekday in Melbourne</label><input id="day" name="day" type="date" value="{{.Day}}" required>
