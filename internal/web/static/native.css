@@ -228,7 +228,16 @@
   }
   .native .masthead-name { flex-shrink: 1; min-width: 0; min-height: 44px; }
   .native .check, .native .switch { min-height: 44px; display: flex; align-items: center; }
-  .native:has(.tabbar) { padding-bottom: calc(var(--tabbar-h) + env(safe-area-inset-bottom)); }
+  :root:has(.native .tabbar) { --bottom-inset: calc(var(--tabbar-h) + env(safe-area-inset-bottom)); }
+  :root:has(.native[data-material="glass"] .tabbar) { --bottom-inset: calc(var(--tabbar-h) + 10px + env(safe-area-inset-bottom)); }
+  .native:has(.tabbar) { padding-bottom: var(--bottom-inset); }
+  .native:has(.tabbar) :is(.to-top, .toast) { bottom: calc(var(--bottom-inset) + var(--space-5)); }
+  .native .masthead > .to-top {
+    position: static;
+    flex: none;
+    min-width: 44px;
+    padding-inline: .625rem;
+  }
   .native .page-head h1 { font-size: var(--text-2xl); }
   .native .page-head--display h1, .native .page-head--error h1 { font-size: var(--text-display); }
   .native .page .actions .button { flex: 1 1 auto; }

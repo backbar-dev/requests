@@ -80,11 +80,16 @@ type view struct {
 	Data  any
 }
 
-// Native navigation uses links and a tab bar. Only the submission form
-// needs Alpine for send recovery. Classic pages also use it for the menu.
+// The member list loads the ordinary submission form into a native dialog.
+// Both paths need the same Alpine behaviour when a send is interrupted.
+func (v view) RequestDialog() bool {
+	queue, ok := v.Data.(inboxView)
+	return ok && queue.Submit && v.Site.ClubVisit && v.Site.Native && v.Site.Pack == "chartroom" && v.Role == "Member" && !v.Mail
+}
+
 func (v view) NeedsAlpine() bool {
 	_, submission := v.Data.(submissionView)
-	return submission || !v.Site.Native
+	return submission || !v.Site.Native || v.RequestDialog()
 }
 
 func (s *Server) newView(r *http.Request, title string, data any) view {

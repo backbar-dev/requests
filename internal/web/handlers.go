@@ -42,6 +42,7 @@ type roomMatch struct {
 }
 
 type inboxView struct {
+	CommentCounts                      map[string]int
 	RoomPreview                        bool
 	RoomOverlap                        map[string]bool
 	RoomMatches                        []roomMatch
@@ -83,6 +84,14 @@ func (s *Server) requests(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	page, err := s.store.ListRequests(r.Context(), scope, after, false)
+	if err == nil && len(page.Requests) != 0 && s.site.ClubVisit && !volunteerView(id) {
+		comments, readErr := s.own.Visible(r.Context(), store.Comments)
+		if readErr != nil {
+			s.refuse(w, r, readErr)
+			return
+		}
+		v.CommentCounts, err = s.store.CommentCounts(r.Context(), comments, page)
+	}
 	s.renderInbox(w, r, v, page, err)
 }
 

@@ -56,8 +56,11 @@
 
 {{define "conversation-body"}}
 <section class="conversation" id="conversation" aria-labelledby="conversation-heading">
-  {{if .Data.Notice}}<p class="message message--success" role="status">{{.Data.Notice}}</p>{{end}}
-  {{if .Data.Error}}<p class="message message--danger" id="thread-error" role="alert">{{.Data.Error}}</p>{{end}}
+  {{$reply := eq .Path (printf "%s/comments" .Data.Action)}}
+  {{if not $reply}}
+    {{if .Data.Notice}}<p class="message message--success" role="status">{{.Data.Notice}}</p>{{end}}
+    {{if .Data.Error}}<p class="message message--danger" id="thread-error" role="alert">{{.Data.Error}}</p>{{end}}
+  {{end}}
   <h2 id="conversation-heading">Conversation</h2>
   <article class="initial-message">
     <h3>{{.Data.Request.AuthorName}}</h3>
@@ -65,22 +68,28 @@
     <p class="message-body">{{.Data.Request.Body}}</p>
   </article>
   <div id="thread-entries">{{template "thread-entries" .}}</div>
-  <p class="reply-updates"><a href="{{.Data.Action}}{{.Data.Origin}}#conversation" target="_blank" rel="noopener"
+  {{$watch := and .Site.ClubVisit (eq .Role "Member")}}
+  <p class="reply-updates">
+    {{/* poll: a member may still be writing when the committee answers */}}
+    <a href="{{.Data.Action}}{{.Data.Origin}}#conversation" target="_blank" rel="noopener"
         hx-get="{{.Data.Action}}{{.Data.Origin}}" hx-target="#thread-entries"
-        hx-trigger="click, focus from:window" hx-sync="#conversation:abort"
+        {{if $watch}}data-poll hx-trigger="click, focus from:window, every 20s"{{else}}hx-trigger="click, focus from:window"{{end}}
+        hx-sync="#conversation:abort"
         hx-request='{"timeout":30000}' aria-controls="thread-entries">Check for replies</a>
+      {{if $watch}}<span hidden class="hint" data-watching>Replies appear here automatically.</span>{{end}}
       <span id="reply-check" role="status">
         <a hidden>Read new comment</a>
         <span id="reply-check-error"></span>
       </span></p>
   <form action="{{.Data.Action}}/comments{{.Data.Origin}}" method="post" class="request-form reply-form stack"
-        hx-post="{{.Data.Action}}/comments{{.Data.Origin}}" hx-target="#conversation" hx-sync="#conversation:drop" hx-swap="outerHTML" hx-disabled-elt="find button, find textarea"
+        hx-post="{{.Data.Action}}/comments{{.Data.Origin}}" hx-target="#conversation" hx-sync="#conversation:drop" hx-swap="outerHTML settle:0ms show:none focus-scroll:false" hx-disabled-elt="find button, find textarea"
         hx-request='{"timeout":30000}'>
     <input type="hidden" name="attempt" value="{{.Data.CommentAttempt}}">
     <div class="field">
       <label for="comment">Comment</label>
-      <div id="reply-feedback" role="alert"></div>
-      <textarea id="comment" placeholder=" " name="body" rows="4" maxlength="2000" required aria-describedby="reply-feedback{{if .Data.Error}} thread-error{{end}}">{{.Data.Comment}}</textarea>
+      {{if and $reply .Data.Notice}}<p id="reply-receipt" role="status">{{.Data.Notice}}</p>{{end}}
+      <div id="reply-feedback" role="alert">{{if and $reply .Data.Error}}<span id="thread-error">{{.Data.Error}}</span>{{end}}</div>
+      <textarea id="comment" placeholder=" " name="body" rows="4" maxlength="2000" required aria-describedby="reply-feedback{{if and (not $reply) .Data.Error}} thread-error{{end}}{{if and $reply .Data.Notice}} reply-receipt{{end}}">{{.Data.Comment}}</textarea>
     </div>
     {{if .Data.CommentConflict}}
     <input type="hidden" name="draft" value="separate">
@@ -147,7 +156,7 @@
 {{define "resolution"}}
 <section class="resolution-review" aria-labelledby="resolution-heading">
   {{$room := .Data.RoomEnquiry}}
-  <h2 id="resolution-heading">{{if $room}}Review the enquiry{{else}}Review the result{{end}}</h2>
+  <h2 id="resolution-heading" tabindex="-1">{{if $room}}Review the enquiry{{else}}Review the result{{end}}</h2>
   <p class="message-body"><strong>{{.Data.Request.Title}}</strong></p>
   {{template "request-id" .Data.Request.ID}}
   {{with .Data.LatestRoundComment}}

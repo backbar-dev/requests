@@ -6,7 +6,24 @@
       <h1>{{.Data.Heading}}</h1>
       <p class="lede">{{with .Data.Latest}}<a href="{{.}}">Latest requests</a>{{else}}{{.Data.Lead}}{{end}}</p>
     </div>
-    {{if or .Data.Submit (and .Data.Admin (ne .Path "/admin/report"))}}<a class="button button--primary" href="/requests/new{{.Data.SendOrigin}}">Send a request</a>{{end}}
+    {{if .RequestDialog}}
+    <div class="compose-action" x-data="requestDialog">
+      <a class="button button--primary" href="/requests/new{{.Data.SendOrigin}}" x-ref="opener"
+         x-on:click="openForm" x-on:htmx:after-request="received" x-text="label"
+         hx-get="/requests/new{{.Data.SendOrigin}}" hx-trigger="compose" hx-request='{"timeout":30000}' hx-select="#request-form" hx-target="#compose-fields"
+         hx-swap="innerHTML show:none focus-scroll:false ignoreTitle:true" hx-push-url="false">Send a request</a>
+      <dialog id="compose-dialog" aria-labelledby="compose-title" x-ref="panel" x-on:close="resume">
+        <div class="compose-heading"><h2 id="compose-title">Send a request</h2>
+          <button type="button" class="button button--quiet" x-on:click="closeForm" autofocus>Close</button>
+        </div>
+        <div class="compose-content" x-on:input="edited" x-on:change="edited" x-on:submit="edited">
+          <div id="compose-fields" x-ref="fields"></div>
+          <p hidden x-bind:hidden="hideLoading" role="status">Opening the form… <a href="/requests/new{{.Data.SendOrigin}}">Open the full page</a></p>
+          <p hidden x-bind:hidden="hideError" role="alert">The form didn’t load. <a href="/requests/new{{.Data.SendOrigin}}">Open the full page</a></p>
+        </div>
+      </dialog>
+    </div>
+    {{else if or .Data.Submit (and .Data.Admin (ne .Path "/admin/report"))}}<a class="button button--primary" href="/requests/new{{.Data.SendOrigin}}">Send a request</a>{{end}}
   </header>
   {{if eq .Role "Member"}}<div class="club-tools">{{if .DemoMail}}<a class="button button--primary" href="/requests?mail=1" data-open-mail aria-controls="mail-panel">✉ Club mail</a>{{end}}
 <details class="club-hire" id="clubroom"{{if .Data.HireExample}} open{{end}}><summary>Hire the clubroom</summary><div class="club-intro"><div>
