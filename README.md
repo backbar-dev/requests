@@ -12,7 +12,7 @@ The [original brief](https://journal.backbar.run/apps/requests/#brief) and [earl
 
 Each installation uses one SQLite database. For a campus moving from the pilot, follow [the database instructions](docs/DEMO.md#start-with-the-shared-club-database) and keep its original files separate for rollback.
 
-Use fictional details only. The local walkthrough uses simulated roles and temporary records. The app uses Melbourne time by default. Keep external email, captured delivery and noticeboard events off. The gateway handles sign-in and codes. The demo server owns the optional word filter and the planned reset of shared examples.
+Use fictional details only. The local walkthrough uses simulated roles and temporary records. The app uses Melbourne time by default. Keep external email, captured delivery and noticeboard events off. The gateway handles sign-in and codes. For South Bay, turn the word filter on. The server schedules the [reset of shared examples](docs/DEMO.md#resetting-the-public-south-bay-example).
 
 Requests uses Circuit to limit volunteer access to assigned requests. Check [go.mod](go.mod) for the version this checkout uses. The [CI](.github/workflows/ci.yml) and [mutation](.github/workflows/mutation.yml) workflows pin the corresponding release commit. The [adoption record](design-docs/assigned-record-adoption.md) distinguishes the development candidate from the original adoption.
 

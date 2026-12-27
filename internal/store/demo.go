@@ -9,7 +9,7 @@ import (
 	"github.com/backbar-dev/circuit/ownership"
 )
 
-// Only the reset operator creates this singleton in the prepared demo
+// Only demo preparation creates this singleton in a new demonstration
 // database. It is not part of the schema of a normal installation.
 const readGeneration = `SELECT value FROM demo_generation
 	WHERE id = 1 AND typeof(value) = 'text'
