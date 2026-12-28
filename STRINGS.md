@@ -79,6 +79,7 @@ This is the review inventory for the South Bay Sailing Club demonstration. The f
 - What the app holds. The app keeps the name and address supplied by the sign-in service, the request and its conversation, its assignment and status history, and any internal notes.
 - Who can see it. Members see their own requests. The assigned volunteer can see the maintenance requests allocated to them. Administrators can see requests and internal notes.
 - Where it is kept. The club keeps its requests in one database. Status emails are switched off. Administrators can view unresolved requests. CSV downloads are unavailable.
+- When you switch accounts, this tab can use the request number to reopen the conversation for up to 30 seconds. It does not copy your draft.
 - How long it is kept. The club can clear the demonstration records. Backup copies follow the server’s retention policy.
 - If you have a question about your information, you can contact [club contact address].
 

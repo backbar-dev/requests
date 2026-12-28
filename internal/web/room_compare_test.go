@@ -80,11 +80,23 @@ func TestRoomEnquiryOutcome(t *testing.T) {
 	if msg != "" || strings.Contains(body, "Awaiting") {
 		t.Fatal(msg, body)
 	}
-	v := threadView{Request: store.Request{Title: title, Body: body, Resource: "clubroom"}}
+	pages, err := parsePages(&Server{zone: time.UTC})
+	if err != nil {
+		t.Fatal(err)
+	}
+	v := threadView{Request: store.Request{Title: title, Body: body, Resource: "clubroom"}, Admin: true}
 	for _, state := range []string{"submitted", "in_progress", "resolved", "closed"} {
 		v.Request.Status = state
 		if !v.RoomEnquiry() {
 			t.Fatalf("lost enquiry at %s", state)
+		}
+		var out strings.Builder
+		if err := pages.byName["_partials"].ExecuteTemplate(&out, "room-outcome", view{Site: Site{ClubVisit: true}, Data: v}); err != nil {
+			t.Fatal(err)
+		}
+		wantCheck := state == store.Submitted || state == store.InProgress
+		if strings.Contains(out.String(), "Check the calendar") != wantCheck {
+			t.Errorf("calendar prompt for %s: %s", state, out.String())
 		}
 	}
 	v.Request.Body += "\n\nAwaiting a calendar check by the Social Convenor."

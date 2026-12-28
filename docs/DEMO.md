@@ -20,6 +20,8 @@ Leave a reply open across a reset. Sending it should open a fresh start page and
 
 ## Try both sides
 
+In the shared demo, submit a room enquiry and switch to the administrator from that conversation. Reply, then switch back to the member to read the answer. A supporting browser reopens the conversation if it appears on the new account’s first inbox page. Without scripts, after a reset, or when the conversation is absent, the inbox stays open.
+
 Use fictional details. In the local walkthrough, open Member and Administrator in separate tabs. Both views use the same temporary records. The walkthrough simulates the roles and form submissions. Restarting it clears the records.
 
 1. As a member, choose **Hire the clubroom** and submit the example. Keep the request open.
