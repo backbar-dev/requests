@@ -17,6 +17,7 @@ Needs: pip install playwright && playwright install chromium
 """
 
 import sys
+from pathlib import Path
 
 from playwright.sync_api import Error as PlaywrightError
 from playwright.sync_api import TimeoutError as PlaywrightTimeout
@@ -150,6 +151,7 @@ def main():
                 ctx.close()
 
         check_reply_draft(browser)
+        check_demo_switch(browser)
         problems += check_wide_table(browser)
         if notes:
             problems += check_notes_form(browser)
@@ -163,6 +165,59 @@ def main():
         sys.exit(1)
     extra = ", the htmx form, a refused note, the counter and the menu" if notes else ""
     print(f"ok: {len(pages) * len(WIDTHS)} page views and a member reply{extra}")
+
+
+def check_demo_switch(browser):
+    """Exercise the real switch script across a fixed inbox return without signing in."""
+    inbox = "https://club.test/requests"
+    request_id = "01KBP000000000000000000001"
+    thread = f"{inbox}/{request_id}"
+    switch = "https://accounts.test/switch"
+    script = Path(__file__).resolve().parents[1] / "internal/web/static/js/ux.js"
+
+    def check(*, elapsed=0, visit="first", action="Switch", reopens=False):
+        with browser.new_context(service_workers="block") as ctx:
+            page = ctx.new_page()
+            start = 1_700_000_000  # Playwright Python takes Unix seconds.
+            page.clock.set_fixed_time(start)
+            header = f"""<main><header class="actor-label" data-visit="{{}}" data-account="{{}}">
+                <a class="demo-switch" href="{switch}">Switch</a></header>"""
+            ux = '</main><script src="/ux.js"></script>'
+            automatic = '<script>document.querySelector(".demo-switch").click()</script>'
+            pages = {
+                thread: (header.format("first", "Member")
+                         + f'<div id="thread-summary"><a href="{switch}">Other</a></div>'
+                         + ux + (automatic if action == "script" else "")),
+                switch: "<p>Switched</p>",
+                inbox: (header.format(visit, "Administrator")
+                        + f'<a class="queue-row-link" id="request-{request_id}" '
+                        + f'href="{thread}?from=inbox">Enquiry</a>' + ux),
+                thread + "?from=inbox": "<p>Reopened</p>",
+            }
+
+            def serve(route):
+                if route.request.url == "https://club.test/ux.js":
+                    route.fulfill(path=script, content_type="text/javascript")
+                else:
+                    route.fulfill(body=pages[route.request.url], content_type="text/html")
+
+            page.route("**/*", serve)
+            page.goto(thread)
+            if action != "script":
+                page.get_by_role("link", name=action).click()
+            expect(page.get_by_text("Switched")).to_be_visible()
+            page.clock.set_fixed_time(start + elapsed)
+            page.goto(inbox)
+            if not reopens:
+                # A premature redirect would take away the row before this click.
+                page.get_by_role("link", name="Enquiry").click(timeout=3000)
+            expect(page.get_by_text("Reopened")).to_be_visible()
+
+    check(elapsed=29.999, reopens=True)
+    check(elapsed=30)
+    check(visit="reset")
+    check(action="script")
+    check(action="Other")
 
 
 def check_reply_draft(browser):
