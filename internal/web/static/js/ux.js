@@ -31,7 +31,7 @@
     if (thread && document.getElementById("thread-summary")) {
       // WebKit may report userInitiated=false for a real switch. Verify
       // the gesture on the link, then consume it on the next navigation.
-      let activation;
+      let activation, undo;
       switcher.addEventListener("click", event => {
         activation = event.isTrusted && event.button === 0 &&
           !event.altKey && !event.ctrlKey && !event.metaKey && !event.shiftKey ? event : null;
@@ -39,13 +39,24 @@
       window.navigation.addEventListener("navigate", event => {
         const click = activation;
         activation = null;
+        // A stopped switch or a 204 can leave us here without an abort
+        // in WebKit. A later navigation must not inherit that switch.
+        undo?.();
+        undo = null;
         if (!click || click.defaultPrevented || event.sourceElement !== switcher || event.destination.url !== switcher.href) return;
-        // A cancelled draft warning must leave nothing to act on.
-        window.addEventListener("pagehide", () => {
-          try {
-            sessionStorage.setItem(key, JSON.stringify({ visit, account, id: thread[1], at: Date.now() }));
-          } catch { /* The ordinary switch still works. */ }
-        }, { once: true, signal: event.signal });
+        if (event.defaultPrevented || event.signal.aborted) return;
+        // On a redirect-only switch WebKit can read the inbox before
+        // pagehide. Save now and undo only this attempt if we stay here.
+        const marker = JSON.stringify({ visit, account, id: thread[1], at: Date.now() });
+        try {
+          sessionStorage.setItem(key, marker);
+          undo = () => {
+            try {
+              if (sessionStorage.getItem(key) === marker) sessionStorage.removeItem(key);
+            } catch { /* Storage is optional. */ }
+          };
+          event.signal.addEventListener("abort", undo, { once: true });
+        } catch { /* The ordinary switch still works. */ }
       });
     }
   }
