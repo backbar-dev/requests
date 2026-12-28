@@ -26,6 +26,8 @@
   min-inline-size: 0;
   padding-block: 0 1rem;
 }
+.request-workspace#clubroom { margin-block-start: 1.5rem; }
+.club-hire > .room-enquiry:first-child { padding-block-start: 1rem; }
 .room-enquiry .club-intro {
   display: grid;
   grid-template-columns: minmax(0, 1fr) min(22%, 8rem);

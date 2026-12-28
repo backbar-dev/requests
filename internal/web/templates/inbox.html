@@ -40,7 +40,7 @@
     {{if $tabs}}<ul class="bb-tabs">{{end}}
     {{if $tabs}}<li>{{end}}<a href="/admin"{{if ne .Path "/admin/report"}} aria-current="page"{{end}}>Inbox</a>{{if $tabs}}</li>{{end}}
     {{if $tabs}}<li>{{end}}<a href="/admin/report"{{if eq .Path "/admin/report"}} aria-current="page"{{end}}>Unresolved report</a>{{if $tabs}}</li>{{end}}
-    {{if $tabs}}<li>{{end}}<a href="/admin/history">Club history</a>{{if $tabs}}</li>{{end}}
+    {{if not .Site.ClubVisit}}{{if $tabs}}<li>{{end}}<a href="/admin/history">Club history</a>{{if $tabs}}</li>{{end}}{{end}}
     {{if $tabs}}</ul>{{end}}
   </nav>
   {{end}}

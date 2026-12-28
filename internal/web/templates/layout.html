@@ -18,7 +18,7 @@
 <script src="{{asset "js/vendor/htmx.min.js"}}" defer></script>
 {{if .NeedsAlpine}}<script src="{{asset "js/vendor/alpine-csp.min.js"}}" defer></script>{{end}}
 {{with .FrameTag}}{{.}}
-{{end}}{{if and (or .DemoMail (and .SignedIn .Site.ClubVisit (eq .Path "/requests"))) (eq .Role "Member") (not .Mail)}}
+{{end}}{{if and (not .Mail) (or (and .DemoMail (eq .Role "Member")) (and .SignedIn .Site.ClubVisit (eq .Path "/requests") (ne .Role "Volunteer")))}}
 <link rel="stylesheet" href="{{asset "room.css"}}">{{end}}
 {{if and .DemoMail (eq .Role "Member") (not .Mail)}}
 <link rel="stylesheet" href="{{asset "drawer.css"}}">
@@ -27,10 +27,10 @@
 {{if .Site.HealthUnattested}}
 <div class="banner" role="alert">This is a prototype. It is not yet approved to hold the sensitive information it is built for, so please do not enter any real details.</div>
 {{end}}
-{{$frontDesk := and .SignedIn .Site.ClubVisit (not (.Identity.HasRole .Site.AdminRole))}}
-{{$clubMember := and $frontDesk (eq .Role "Member")}}
+{{$frontDesk := and .SignedIn .Site.ClubVisit (.Identity.HasRole "user")}}
+{{$clubVisitor := and $frontDesk (ne .Role "Volunteer")}}
 <header class="masthead">
-  <a class="masthead-name" href="{{if $clubMember}}/requests{{else}}/{{end}}">{{if $clubMember}}<svg width="40" height="31" viewBox="0 0 59 45" fill="none" aria-hidden="true" focusable="false">
+  <a class="masthead-name" href="{{if $clubVisitor}}/requests{{else}}/{{end}}">{{if $clubVisitor}}<svg width="40" height="31" viewBox="0 0 59 45" fill="none" aria-hidden="true" focusable="false">
   <path d="M4 4v35M1 41h6" stroke="#102e46" stroke-width="2.3" stroke-linecap="round"/>
   <circle cx="4" cy="3" r="2.3" fill="#102e46"/>
   <path d="M7 5 57 19 7 34z" fill="#102e46"/>
@@ -39,20 +39,20 @@
 </svg> South Bay Requests{{else}}<img src="{{brand "logo.svg"}}" alt="" width="32" height="32"> {{.Site.Title}}{{end}}</a>{{if .Site.Native}}{{if .Title}}
   <p class="bar-title" aria-hidden="true">{{.Title}}</p>{{end}}{{end}}
   {{if .SignedIn}}
-  <nav class="masthead-nav" aria-label="Main"{{if $clubMember}} data-club-menu{{end}}{{if not .Site.Native}} x-data="menu"{{end}}>
+  <nav class="masthead-nav" aria-label="Main"{{if $clubVisitor}} data-club-menu{{end}}{{if not .Site.Native}} x-data="menu"{{end}}>
     {{if not .Site.Native}}<button type="button" class="menu-button" x-on:click="toggle" x-bind:aria-expanded="expanded">{{template "icon-menu"}}Menu</button>{{end}}
     <ul class="menu"{{if not .Site.Native}} x-bind:class="menuClass"{{end}}>
       {{if $frontDesk}}
       <li><a href="https://southbay.backbar.run/handbook/" rel="noreferrer">Front desk</a></li>
       {{end}}
-      {{if $clubMember}}
+      {{if $clubVisitor}}
       <li><a href="https://bookings.demo.backbar.run/bookings" rel="noreferrer">Bookings</a></li>
       <li><a href="https://register.demo.backbar.run/assets" rel="noreferrer">Register</a></li>
       <li><a href="/requests" aria-current="page">Requests</a></li>
       {{else}}
       <li><a href="/requests"{{if eq .Path "/requests"}} aria-current="page"{{end}}>Requests</a></li>
       {{end}}
-      {{if .Identity.HasRole .Site.AdminRole}}<li><a href="/admin"{{if eq .Path "/admin"}} aria-current="page"{{end}}>Administration</a></li>{{end}}
+      {{if and (not $clubVisitor) (.Identity.HasRole .Site.AdminRole)}}<li><a href="/admin"{{if eq .Path "/admin"}} aria-current="page"{{end}}>Administration</a></li>{{end}}
       <li class="menu-who"><span class="menu-who-label">You are signed in as:</span> <span class="menu-who-name">{{.Identity.Display}}</span> <span class="badge">{{.Role}}</span></li>
       <li>{{if .Site.AutheliaSignOutURL}}<a href="{{.Site.AutheliaSignOutURL}}">Sign out</a>{{else}}
         <form method="post" action="{{.Site.SignOutURL}}"><button type="submit">Sign out</button></form>
@@ -60,19 +60,19 @@
     </ul>
   </nav>
   {{end}}
-  {{if and $clubMember .Site.Native}}
+  {{if and $clubVisitor .Site.Native}}
   <button type="button" class="club-account" popovertarget="account" aria-label="Account">
     <svg class="i" aria-hidden="true"><use href="{{asset "icons.svg"}}#i-user"/></svg>
     <span>Account</span>
   </button>
   {{end}}
 </header>{{if and .Site.Native .SignedIn}}
-<nav class="tabbar" aria-label="Sections"{{if $clubMember}} data-club-tabs{{end}}>
+<nav class="tabbar" aria-label="Sections"{{if $clubVisitor}} data-club-tabs{{end}}>
   <ul>
     {{if $frontDesk}}
     <li><a href="https://southbay.backbar.run/handbook/" rel="noreferrer"><svg class="i" aria-hidden="true"><use href="{{asset "icons.svg"}}#i-house"/></svg><span>Front desk</span></a></li>
     {{end}}
-    {{if $clubMember}}
+    {{if $clubVisitor}}
     <li><a href="https://bookings.demo.backbar.run/bookings" rel="noreferrer"><svg class="i" aria-hidden="true"><use href="{{asset "icons.svg"}}#i-clock"/></svg><span>Bookings</span></a></li>
     <li><a href="https://register.demo.backbar.run/assets" rel="noreferrer"><svg class="i" aria-hidden="true"><use href="{{asset "icons.svg"}}#i-list"/></svg><span>Register</span></a></li>
     <li><a href="/requests" aria-current="page"><svg class="i" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M3 4h18v13H9l-6 4zM7 9h10M7 13h6"/></svg><span>Requests</span></a></li>
@@ -80,8 +80,8 @@
     {{if not $frontDesk}}<li><a href="/"{{if eq .Path "/"}} aria-current="page"{{end}}><svg class="i" aria-hidden="true"><use href="{{asset "icons.svg"}}#i-house"/></svg><span>Home</span></a></li>{{end}}
     <li><a href="/requests"{{if eq .Path "/requests"}} aria-current="page"{{end}}><svg class="i" aria-hidden="true"><use href="{{asset "icons.svg"}}#i-list"/></svg><span>Requests</span></a></li>
     {{end}}
-    {{if .Identity.HasRole .Site.AdminRole}}<li><a href="/admin"{{if eq .Path "/admin"}} aria-current="page"{{end}}><svg class="i" aria-hidden="true"><use href="{{asset "icons.svg"}}#i-settings"/></svg><span>Administration</span></a></li>{{end}}
-    {{if not $clubMember}}<li><button type="button" popovertarget="account"><svg class="i" aria-hidden="true"><use href="{{asset "icons.svg"}}#i-user"/></svg><span>Account</span></button></li>{{end}}
+    {{if and (not $clubVisitor) (.Identity.HasRole .Site.AdminRole)}}<li><a href="/admin"{{if eq .Path "/admin"}} aria-current="page"{{end}}><svg class="i" aria-hidden="true"><use href="{{asset "icons.svg"}}#i-settings"/></svg><span>Administration</span></a></li>{{end}}
+    {{if not $clubVisitor}}<li><button type="button" popovertarget="account"><svg class="i" aria-hidden="true"><use href="{{asset "icons.svg"}}#i-user"/></svg><span>Account</span></button></li>{{end}}
   </ul>
 </nav>
 <div class="sheet" id="account" popover aria-labelledby="account-title">

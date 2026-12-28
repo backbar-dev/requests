@@ -65,15 +65,18 @@ func TestClubNavigationUsesConfiguredPublicURL(t *testing.T) {
 	admin := testkit.Identity{Email: "committee@example.invalid", Roles: []string{"user", "admin"}}
 	page = requestAt(t, club, admin, "https://requests.demo.backbar.run/admin")
 	assertResponse(t, page, 200, "Request inbox")
-	assertAbsent(t, page, "Front desk", "register.demo.backbar.run", "hire=morning", "hire=setup")
+	assertResponse(t, page, 200, `href="https://register.demo.backbar.run/assets"`)
+	assertResponse(t, page, 200, `href="https://bookings.demo.backbar.run/bookings"`)
+	assertResponse(t, page, 200, `<span>Front desk</span>`)
+	assertAbsent(t, page, ">Administration</a>", "hire=morning", "hire=setup", "/admin/history")
 	page = requestAt(t, club, admin, "https://requests.demo.backbar.run/")
-	assertAbsent(t, page, "register.demo.backbar.run")
+	assertAbsent(t, page, "register.demo.backbar.run/assets/")
 	page = requestAt(t, club, admin, "https://requests.demo.backbar.run/requests/new?example=trolley")
-	assertAbsent(t, page, "register.demo.backbar.run", "Inspect trolley 3 in Register")
+	assertAbsent(t, page, "register.demo.backbar.run/assets/", "Inspect trolley 3 in Register")
 	page = requestAt(t, club, admin, "https://requests.demo.backbar.run/access")
 	assertResponse(t, page, 200, `href="/requests">Open requests`)
 	page = requestAt(t, club, admin, "https://requests.demo.backbar.run/requests/01KBP000000000000000000099")
-	assertResponse(t, page, 404, `href="/">Return to the home page`)
+	assertResponse(t, page, 404, `href="/admin">Return to inbox`)
 	assertAbsent(t, page, `href="/requests">Return to your requests`)
 
 	volunteer := testkit.Identity{Email: "volunteer@example.invalid", Roles: []string{"user", "volunteer"}}
@@ -113,6 +116,11 @@ func TestSeededTrolleyThreadLinksToRegisterOnlyForClubVisit(t *testing.T) {
 	assertResponse(t, page, 200, registerLink)
 	assertAbsent(t, page, "The committee will review this request.")
 	page = requestAt(t, club, member, clubURL+trolley+"?example=gear")
+	assertResponse(t, page, 200, "Back to the gear checklist")
+	assertResponse(t, page, 200, `href="https://register.demo.backbar.run/assets/SBSC-TRL-003?via=kit"`)
+
+	admin := testkit.Identity{Email: "committee@example.invalid", Roles: []string{"user", "admin"}}
+	page = requestAt(t, club, admin, clubURL+trolley+"?example=gear")
 	assertResponse(t, page, 200, "Back to the gear checklist")
 	assertResponse(t, page, 200, `href="https://register.demo.backbar.run/assets/SBSC-TRL-003?via=kit"`)
 
@@ -186,6 +194,31 @@ func TestClubMemberOutingContextSuggestsOnlyValidWeekendSession(t *testing.T) {
 	}
 }
 
+func TestClubTasksAfterSwitchingToCommittee(t *testing.T) {
+	site := Site{Title: "Requests", Pack: "chartroom", Native: true}
+	club := newServer(t, site, clubDataset(t, visitA))
+	admin := testkit.Identity{Email: "committee@example.invalid", Roles: []string{"user", "admin"}}
+	const base = "https://requests.demo.backbar.run/requests"
+	for example, arrive := range map[string]string{"morning": "", "setup": "10:15"} {
+		page := requestAt(t, club, admin, base+"?hire="+example)
+		for _, want := range []string{`id="clubroom"`, `id="hire"`, `href="/static/room.css`, `name="arrive" type="time" value="` + arrive + `"`, `href="/requests">Inbox`} {
+			assertResponse(t, page, 200, want)
+		}
+		assertAbsent(t, page, "drawer.css", "drawer.js", "Social Convenor")
+	}
+	for _, q := range []string{"", "?hire=unknown", "?hire=setup&hire=morning"} {
+		page := requestAt(t, club, admin, base+q)
+		assertResponse(t, page, 200, "Request inbox")
+		assertAbsent(t, page, `id="hire"`)
+	}
+	page := requestAt(t, newServer(t, site), admin, base+"?hire=setup")
+	assertResponse(t, page, 200, "Request inbox")
+	assertAbsent(t, page, `id="hire"`)
+	page = requestAt(t, club, admin, base+"/new?example=gear")
+	assertResponse(t, page, 200, `value="Missing dinghy gear"`)
+	assertResponse(t, page, 200, "Back to the gear checklist")
+}
+
 func TestClubMemberRequestTopicIgnoresOtherContextsAndValues(t *testing.T) {
 	site := Site{Title: "Requests", Pack: "chartroom", Native: true}
 	club := newServer(t, site, clubDataset(t, visitA))
@@ -200,7 +233,7 @@ func TestClubMemberRequestTopicIgnoresOtherContextsAndValues(t *testing.T) {
 		query  string
 	}{
 		{ordinary, member, "example=gear"},
-		{club, admin, "example=gear"},
+		{club, admin, "example=gear&example=race"},
 		{club, volunteer, "example=gear"},
 		{club, member, "example=gear&example=race"},
 		{club, member, "example=unknown"},
@@ -213,6 +246,7 @@ func TestClubMemberRequestTopicIgnoresOtherContextsAndValues(t *testing.T) {
 
 func TestRaceEnquiryKeepsEditsAndWayBack(t *testing.T) {
 	testkit.SkipInMutationRun(t)
+	t.Setenv("WORD_FILTER", "on")
 	club := newServer(t, nativeSite, clubDataset(t, visitA))
 	member := testkit.Identity{Email: "member@example.invalid", Roles: []string{"user"}}
 	same := map[string]string{"Origin": clubURL}
@@ -224,6 +258,13 @@ func TestRaceEnquiryKeepsEditsAndWayBack(t *testing.T) {
 	assertResponse(t, invalid, 422, back)
 	assertResponse(t, invalid, 422, `id="request-form" data-unsent`)
 	assertResponse(t, invalid, 422, `action="`+action+`"`)
+	// A refused draft can be corrected without losing its original task.
+	draft.Set("body", "shit <sample>")
+	refused := club.request(member, "POST", action, draft, same)
+	assertResponse(t, refused, 422, "shit &lt;sample&gt;")
+	assertResponse(t, refused, 422, back)
+	assertResponse(t, refused, 422, `action="`+action+`"`)
+
 	draft.Set("body", "Can we arrive at ten?")
 	saved := club.request(member, "POST", action, draft, same)
 	assertResponse(t, saved, 303, "")

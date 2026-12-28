@@ -5,8 +5,12 @@
     <h1>{{.Data.Heading}}</h1>
     {{with .Data.Body}}<p class="lede">{{.}}</p>{{end}}
     <p class="actions">
+      {{if and .SignedIn .Site.ClubVisit (.Identity.HasRole .Site.AdminRole)}}
+      <a class="button button--primary" href="/admin">Return to inbox{{template "icon-arrow"}}</a>
+      {{else}}
       <a class="button button--primary" href="{{if $clubMember}}/requests{{else}}/{{end}}">{{if $clubMember}}Return to your requests{{else}}Return to the home page{{end}}{{template "icon-arrow"}}</a>
-      <a href="/access">Read the access matrix</a>
+      {{end}}
+      {{if not .Site.ClubVisit}}<a href="/access">Read the access matrix</a>{{end}}
     </p>
   </div>
 </div>

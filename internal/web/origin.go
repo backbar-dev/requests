@@ -179,7 +179,7 @@ type clubTopic struct {
 }
 
 func (s *Server) clubTopic(r *http.Request) *clubTopic {
-	if !s.site.ClubVisit || !memberView(r) {
+	if !s.site.ClubVisit || volunteerView(identity(r)) {
 		return nil
 	}
 	q := r.URL.Query()

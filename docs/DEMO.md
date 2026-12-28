@@ -46,7 +46,7 @@ The current clubroom form allows up to 60 people including organisers. The seati
 | How a comment moves the request up the inbox | [Shared comments and internal notes](../internal/store/thread.go) |
 | How a reply reaches the screen without replacing a draft | [Conversation templates](../internal/web/templates/_requests.html) and [draft tests](../internal/web/draft_test.go) |
 
-The clubroom example belongs to the development build. The local walkthrough renders the app’s Go templates with Label’s Chartroom theme and uses a separate SQLite form harness. It does not exercise the full server, real sign-in, role enforcement, scheduled reset or external delivery. The [pilot report](../BUILD-REPORT.md) records an earlier implementation. See the [current development status](../README.md#development-status) before attempting integration.
+The published South Bay demo includes the clubroom enquiry. The separate practice mailbox is available in the development build. The local walkthrough renders the app’s Go templates with Label’s Chartroom theme and uses a separate SQLite form harness. It does not exercise the full server, real sign-in, role enforcement, scheduled reset or external delivery. The [pilot report](../BUILD-REPORT.md) records an earlier implementation. See the [current development status](../README.md#development-status) before attempting integration.
 
 ## Choose work at a committee meeting
 
