@@ -27,7 +27,7 @@ INSERT INTO requests
  'general','boat_shed','closed',(SELECT day7 FROM demo_days) || 'T02:15:00.000000000Z',(SELECT day7 FROM demo_days) || 'T05:00:00.000000000Z');
 INSERT INTO comments (id,request_id,author_name,body,created_at) VALUES
 ('01KBP000000000000000000011','01KBP000000000000000000002','admin@example.com',
- 'The room fits 30. Which day and what time should I check on the calendar?',
+ 'There is room for your group of 30. Which day and what time should I check on the calendar?',
  (SELECT day2 FROM demo_days) || 'T02:20:00.000000000Z'),
 ('01KBP000000000000000000012','01KBP000000000000000000003','admin@example.com',
  'I fitted a new label to rack 2. Can you see it from the shed door?',

@@ -569,6 +569,15 @@ func (s *Server) renderThread(w http.ResponseWriter, r *http.Request, code int, 
 		s.refuse(w, r, err)
 		return
 	}
+	// Seed references can reappear after the shared demo resets. Check
+	// the notice against this account's visible conversation, including the
+	// exact reply when the reader followed a comment link.
+	if s.site.ClubVisit && !notes && r.Method == http.MethodGet && r.URL.Query().Has("notice") &&
+		!matchesClubNotice(r.URL.Query(), item, entries) {
+		w.Header().Set("Cache-Control", "private, no-store")
+		s.render(w, r, http.StatusOK, "visit-ended.html", "Message unavailable", "That message is no longer in this conversation.")
+		return
+	}
 	admin := id.HasRole(AdminRole)
 	v := threadView{
 		Request: item, Timeline: entries, Earlier: earlier, Error: input.Error, Comment: input.Comment, InternalNote: input.Note,
@@ -658,9 +667,9 @@ func (s *Server) comment(w http.ResponseWriter, r *http.Request) {
 		return
 	case attempt == "":
 		// Keep the unkeyed path for forms opened on an older release.
-		err = s.store.AddComment(r.Context(), grant, id.Display(), body)
+		err = s.store.AddComment(r.Context(), grant, s.commentByline(id), body)
 	default:
-		_, err = s.store.AddCommentOnce(r.Context(), grant, id.Display(), body, attempt)
+		_, err = s.store.AddCommentOnce(r.Context(), grant, s.commentByline(id), body, attempt)
 	}
 	var sentence store.Sentence
 	switch {

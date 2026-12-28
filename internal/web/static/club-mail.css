@@ -1,0 +1,194 @@
+/* South Bay · Club mail. Standalone, local, no imports. */
+.cm-mail {
+  --cm-ink: #102f46;
+  --cm-sky: #eff6f9;
+  --cm-line: #bfd5df;
+  --cm-sea: #006782;
+  --cm-red: #b9311d;
+  --cm-muted: #47606f;
+  box-sizing: border-box;
+  min-width: 0;
+  background: var(--cm-sky);
+  color: var(--cm-ink);
+  border: 1px solid var(--cm-line);
+  border-radius: .375rem;
+  overflow-wrap: anywhere;
+  font: 400 1rem/1.45 system-ui, sans-serif;
+}
+.cm-mail *, .cm-mail *::before, .cm-mail *::after { box-sizing: border-box; }
+.cm-mail > .cm-toggle {
+  display: flex;
+  align-items: center;
+  gap: .625rem;
+  min-height: 3.5rem;
+  margin: 0;
+  padding: .5rem 1rem;
+  background: transparent;
+  color: var(--cm-ink);
+  font: 700 1rem/1.25 system-ui, sans-serif;
+  list-style: none;
+  cursor: pointer;
+  border: 0;
+}
+.cm-toggle::-webkit-details-marker { display: none; }
+.cm-toggle .cm-icon { width: 1.375rem; height: 1.375rem; flex: none; color: var(--cm-sea); }
+.cm-mail > .cm-toggle::after { content: ""; width: .875rem; height: .875rem; flex: none; margin-inline-start: auto;
+  background: linear-gradient(currentColor, currentColor) center / 100% 2px no-repeat,
+              linear-gradient(currentColor, currentColor) center / 2px 100% no-repeat; }
+.cm-mail[open] > .cm-toggle::after { background-size: 100% 2px, 0 0; }
+.cm-mail > .cm-toggle:hover { background: #e0edf3; }
+.cm-mail :is(summary, button, a):focus-visible { outline: 3px solid var(--cm-sea); outline-offset: -4px; }
+.cm-mail > .cm-body { border-top: 1px solid var(--cm-line); padding: 1rem; }
+.cm-mail .cm-note {
+  margin: 0;
+  background: #fff;
+  border: 1px solid var(--cm-line);
+  border-top: 3px solid var(--cm-colour, var(--cm-red));
+  border-radius: .3rem;
+  padding: 1rem;
+  color: var(--cm-ink);
+}
+.cm-mail .cm-kind { font: 750 .75rem/1.4 system-ui, sans-serif; text-transform: uppercase; letter-spacing: .09em; color: var(--cm-colour, var(--cm-red)); }
+.cm-mail .cm-title { display: block; margin: .375rem 0 0; font: 700 1.375rem/1.2 Georgia, serif; letter-spacing: -.025em; color: var(--cm-ink); }
+.cm-mail .cm-text { margin: .625rem 0 0; color: var(--cm-muted); font: 400 1rem/1.5 system-ui, sans-serif; }
+@media (min-width: 75rem) {
+  .cm-layout { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: start; }
+  .cm-layout > .cm-mail {
+    grid-column: 2; grid-row: 1;
+    width: 22rem;
+    position: sticky;
+    top: var(--cm-top, var(--masthead-inset, 64px));
+    height: calc(100dvh - var(--cm-top, 0px));
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scrollbar-gutter: stable;
+    border-width: 0 0 0 1px;
+    border-radius: 0;
+  }
+  .cm-layout > .cm-mail:not([open]) { width: 3.5rem; scrollbar-gutter: auto; }
+  .cm-layout > .cm-mail:not([open]) > .cm-toggle { padding-inline: 0; justify-content: center; }
+  .cm-layout > .cm-mail:not([open]) > .cm-toggle::after { content: none; }
+  .cm-layout > .cm-mail:not([open]) > .cm-toggle .cm-label { position: absolute; width: 1px; height: 1px; clip-path: inset(50%); overflow: hidden; }
+}
+@media (forced-colors: active) {
+  .cm-mail > .cm-toggle::after { color: ButtonText; forced-color-adjust: none; }
+}
+@media print { .cm-mail { display: none; } }
+/* Mail belongs to the club demo. The host app keeps the whole masthead and
+   its own scrolling page. Only the list within the rail scrolls. */
+.cm-layout { flex: 1; min-width: 0; }
+.cm-content { flex: 1; min-width: 0; display: flex; flex-direction: column; align-self: stretch; }
+.cm-skip {
+  position: fixed; top: .75rem; left: 1rem; z-index: 100; transform: translateY(-180%);
+  padding: .75rem 1rem; color: #102f46; background: white; border-radius: .25rem;
+}
+.cm-skip:focus { transform: none; }
+.cm-mail .cm-body [hidden], #cm-launch[hidden] { display: none; }
+.cm-mail .cm-toggle { width: 100%; flex: none; border-radius: 0; }
+.cm-mail button, #cm-launch { box-shadow: none; text-transform: none; letter-spacing: 0; }
+.cm-mail > .cm-body { min-height: 0; overflow-y: auto; overscroll-behavior: contain; scrollbar-gutter: stable; }
+.cm-mail .cm-line, .cm-meta { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .4rem; }
+.cm-line { margin: .125rem 0 .875rem; }
+.cm-mail .cm-heading { margin: 0; color: var(--cm-ink); font: 700 1.25rem/1.25 Georgia, serif; letter-spacing: -.02em; }
+.cm-count { display: inline-grid; min-width: 1.45rem; min-height: 1.45rem; padding: 0 .4rem; place-content: center;
+  border-radius: 2rem; color: white; background: var(--cm-ink); font: 650 .8125rem/1.35 system-ui, sans-serif; }
+.cm-status:not(:empty) { margin: .5rem 0; color: var(--cm-muted); font-size: .9375rem; }
+.cm-mail .cm-list { display: grid; padding: 0; margin: 0; list-style: none;
+  border-radius: .3rem; box-shadow: 0 1px 2px #102f460d; }
+.cm-list li { margin: 0; padding: 0; }
+.cm-list .cm-pick {
+  display: block; margin: 0; padding: .875rem 1rem; width: 100%; border-radius: 0;
+  border: 1px solid var(--cm-line); border-inline-start: 3px solid var(--cm-colour);
+  color: var(--cm-ink); font: 650 .975rem/1.35 system-ui, sans-serif; text-align: left; text-wrap: pretty;
+  overflow-wrap: anywhere; white-space: normal; background: white; cursor: pointer;
+}
+.cm-list li + li .cm-pick { border-top: 0; }
+.cm-list li:first-child .cm-pick { border-radius: .3rem .3rem 0 0; }
+.cm-list li:last-child .cm-pick { border-end-start-radius: .3rem; border-end-end-radius: .3rem; }
+.cm-mail [data-app="bookings"] { --cm-colour: #00645f; }
+.cm-mail [data-app="register"] { --cm-colour: #345d25; }
+.cm-mail [data-app="requests"] { --cm-colour: var(--cm-red); }
+.cm-mail .cm-meta { margin: 0 0 .35rem; }
+.cm-mail time { color: var(--cm-muted); font: 500 .8125rem/1.4 system-ui, sans-serif; font-variant-numeric: tabular-nums; }
+.cm-mail .cm-kind { font-size: .6875rem; }
+.cm-mail .cm-note time { display: block; margin: .65rem 0; }
+.cm-mail .cm-title { text-wrap: balance; }
+.cm-mail .cm-text { color: #365061; white-space: pre-wrap; }
+.cm-mail :is(.cm-back, .cm-retry, .cm-link, .cm-start) {
+  display: inline-flex; gap: .5rem; align-items: center; min-height: 44px;
+  margin: .625rem 0; padding: 0; text-align: left; cursor: pointer;
+  background: none; border: 0; border-radius: 0;
+  font: 700 .9375rem/1.35 system-ui, sans-serif; color: var(--cm-sea);
+  text-decoration: underline; text-underline-offset: .2em;
+}
+.cm-mail .cm-back { margin: -.625rem 0 1rem; width: 100%; text-decoration: none; border-bottom: 1px solid var(--cm-line); }
+.cm-mail .cm-back span { font-size: 1.25rem; }
+.cm-mail :is(.cm-back, .cm-link, .cm-retry):focus-visible { outline-offset: 2px; }
+.cm-mail .cm-record { margin: 0; padding: 0; border: none; border-top: 1px solid var(--cm-line); background: transparent; }
+.cm-mail .cm-record summary { cursor: pointer; padding: .8rem 0; min-height: 44px; color: var(--cm-ink); font: 650 .9rem/1.4 system-ui, sans-serif; }
+.cm-mail .cm-record dl { margin: 0; font: 400 .875rem/1.4 system-ui, sans-serif; }
+.cm-mail .cm-record dt { margin: 0; color: var(--cm-muted); font-weight: 600; }
+.cm-mail .cm-record dd { margin: 0 0 .5rem; }
+.cm-mail .cm-record dd:last-child { font: .825rem/1.45 ui-monospace, monospace; }
+.cm-mail .cm-pick:hover { background: #f4fafc; }
+.cm-mail .cm-pick:active { background: #dcecf3; }
+.cm-mail :is(.cm-back, .cm-link, .cm-retry, .cm-start):hover { color: var(--cm-ink); text-decoration: underline; }
+.cm-tools { display: contents; }
+#cm-launch { display: none; }
+#cm-drawer { padding: 0; }
+#cm-drawer::backdrop { background: #0a223866; }
+#cm-drawer > .cm-toggle::after { background-size: 100% 2px, 2px 100%; transform: rotate(45deg); }
+#cm-drawer[open] {
+  display: flex; flex-direction: column;
+  width: min(100%, 25rem); height: 100dvh; max-width: none; max-height: none;
+  margin: 0 0 0 auto; border: 0; border-radius: 0; padding-block: env(safe-area-inset-top) env(safe-area-inset-bottom);
+}
+html:has(#cm-drawer[open]) { overflow: hidden; }
+@media screen and (min-width: 75rem) {
+  .cm-layout > .cm-mail {
+    --cm-top: var(--masthead-inset, 64px);
+    overflow: hidden; scrollbar-gutter: auto;
+  }
+  .cm-layout > .cm-mail > .cm-body { max-height: calc(100dvh - var(--cm-top) - 3.5rem); }
+}
+@media screen and (width < 75rem) {
+  .cm-layout { display: flex; flex-direction: column; }
+  .cm-layout > .cm-mail { border-radius: 0; border-width: 0 0 1px; }
+  .cm-layout > .cm-mail[data-drawer] { display: none; }
+  .masthead .cm-tools { display: flex; gap: .3rem; align-items: center; justify-content: end; margin-left: auto; flex: none; }
+  .native .cm-tools .club-account { margin-inline-start: 0; min-width: 44px; }
+  #cm-launch {
+    display: inline-flex; gap: .4rem; align-items: center; justify-content: center;
+    cursor: pointer; background: transparent; border: 0; color: inherit; padding: .25rem;
+    min-height: 44px; min-width: 44px; border-radius: .4rem;
+    font: 650 .875rem/1.2 var(--brand-font-body, system-ui); white-space: nowrap;
+  }
+  @media (hover: hover) {
+    #cm-launch:hover { background: color-mix(in srgb, currentColor 9%, transparent); }
+  }
+  .masthead:has(.to-top) .cm-tools { order: 1; margin-left: 0; }
+  @media (max-width: 31rem), (min-width: 700px) and (max-width: 55rem) {
+    .cm-tools .club-account span { display: none; }
+  }
+  @media (max-width: 26rem), (min-width: 700px) and (max-width: 48rem) {
+    #cm-launch span { display: none; }
+    .masthead .cm-tools { gap: 0; }
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .cm-mail .cm-pick, #cm-launch { transition: background-color 140ms ease-out; }
+  .cm-note:not([hidden]) { animation: cm-in 150ms ease-out; }
+  @keyframes cm-in { from { opacity: .5; transform: translateY(3px); } }
+}
+@media (forced-colors: active) {
+  .cm-mail .cm-pick, .cm-mail .cm-note { border: 1px solid ButtonText; }
+}
+@media print { .cm-layout, .cm-content { display: block; } #cm-launch, #cm-drawer[open] { display: none; } }
+
+/* When the reader script can run, narrow layouts use the modal drawer.
+   Hide the inline rail from first paint and retain the launch button's space
+   until the script reveals it, so the masthead and Account control do not jump. */
+@media screen and (width < 75rem) and (scripting: enabled) {
+  .cm-layout > .cm-mail { display: none; }
+  #cm-launch[hidden] { display: inline-flex; visibility: hidden; }
+}

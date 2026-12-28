@@ -10,6 +10,8 @@ func (s *Server) demoWrite(next http.HandlerFunc) http.HandlerFunc {
 	}
 	return func(w http.ResponseWriter, r *http.Request) {
 		if s.currentForm(w, r) {
+			// Make the next mail read reflect this form submission immediately.
+			defer s.clubInbox.clear()
 			next(w, r)
 		}
 	}
