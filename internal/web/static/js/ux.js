@@ -4,6 +4,42 @@
   const main = document.querySelector("main");
   const masthead = document.querySelector(".masthead");
 
+  // Circuit returns to the inbox. Follow only a link the new account
+  // actually received there. Never carry a draft or a URL across roles.
+  const visitor = main?.querySelector(".actor-label[data-visit]");
+  const switcher = visitor?.querySelector("a.demo-switch");
+  if (switcher && window.navigation) {
+    const key = "requests.switch";
+    const { visit, account } = visitor.dataset;
+    try {
+      const marker = sessionStorage.getItem(key);
+      sessionStorage.removeItem(key);
+      if (marker && location.pathname === "/requests" && !location.search && !location.hash) {
+        const saved = JSON.parse(marker);
+        const age = Date.now() - saved.at;
+        const row = document.getElementById("request-" + saved.id);
+        if (age >= 0 && age < 30000 && saved.visit === visit && saved.account !== account &&
+            row?.matches("a.queue-row-link") && row.origin === location.origin &&
+            row.pathname === "/requests/" + saved.id) {
+          location.replace(row.href);
+        }
+      }
+    } catch { /* Storage is optional. The inbox still works. */ }
+
+    const thread = location.pathname.match(/^\/requests\/([0-9A-HJKMNP-TV-Z]{26})$/);
+    if (thread && document.getElementById("thread-summary")) {
+      window.navigation.addEventListener("navigate", event => {
+        if (event.sourceElement !== switcher || !event.userInitiated) return;
+        // A cancelled draft warning must leave nothing to act on.
+        window.addEventListener("pagehide", () => {
+          try {
+            sessionStorage.setItem(key, JSON.stringify({ visit, account, id: thread[1], at: Date.now() }));
+          } catch { /* The ordinary switch still works. */ }
+        }, { once: true, signal: event.signal });
+      });
+    }
+  }
+
   // A new row can move the restored link below the fold after HTMX swaps the queue.
   document.addEventListener("htmx:afterSettle", (event) => {
     if (event.target.id !== "queue-results") return;

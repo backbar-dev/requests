@@ -7,6 +7,7 @@ import (
 
 	"github.com/backbar-dev/circuit/frame"
 	"github.com/backbar-dev/circuit/gateway"
+	"github.com/backbar-dev/circuit/testkit"
 	"github.com/backbar-dev/requests/brand"
 )
 
@@ -62,6 +63,9 @@ func TestDemoSwitchHeader(t *testing.T) {
 				t.Fatal(err)
 			}
 			html := out.String()
+			if strings.Contains(html, "data-visit=") {
+				t.Fatal("ordinary installation offered a conversation return")
+			}
 			if !enabled {
 				if strings.Contains(html, "demo-switch") {
 					t.Fatal("unexpected role switch without a destination")
@@ -74,4 +78,22 @@ func TestDemoSwitchHeader(t *testing.T) {
 			}
 		}
 	}
+}
+
+func TestClubConversationSwitch(t *testing.T) {
+	t.Setenv(frame.EnvSwitchAdminRole, "")
+	t.Setenv(frame.EnvSwitchURL, "https://demo.example.com/demo/switch?rd=https%3A%2F%2Frequests.demo.backbar.run%2Frequests")
+	cfg, err := frame.FromEnv(clubURL, "requests")
+	if err != nil {
+		t.Fatal(err)
+	}
+	club := newServer(t, nativeSite, clubDataset(t, visitA), func(d *Deps) { d.Frame = cfg })
+	who := testkit.Identity{Email: "member@example.invalid", Roles: []string{"user"}}
+	page := requestAt(t, club, who, clubURL+"/requests")
+	assertResponse(t, page, 200, `data-visit="`+visitA+`" data-account="Member"`)
+	assertResponse(t, page, 200, `as=admin&amp;rd=https%3A%2F%2Frequests.demo.backbar.run%2Frequests"`)
+	who.Roles = []string{"user", AdminRole}
+	page = requestAt(t, club, who, clubURL+"/requests")
+	assertResponse(t, page, 200, `data-visit="`+visitA+`" data-account="Administrator"`)
+	assertResponse(t, page, 200, `as=member&amp;rd=https%3A%2F%2Frequests.demo.backbar.run%2Frequests"`)
 }

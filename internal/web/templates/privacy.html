@@ -7,6 +7,7 @@
 <p>{{if .Site.ClubVisit}}Visitors using the same account can see and reply to its requests.{{else}}Members see their own requests.{{end}} The assigned volunteer can see the maintenance requests allocated to them. Administrators can see requests and internal notes.</p>
 <h2>Where it is kept</h2>
 <p>The club keeps its requests in one database. Status emails are switched off. Administrators can view unresolved requests. CSV downloads are unavailable.</p>
+{{if and .Site.ClubVisit .SwitchLink}}<p>When you switch accounts, this tab can use the request number to reopen the conversation for up to 30 seconds. It does not copy your draft.</p>{{end}}
 <h2>How long it is kept</h2>
 <p>The club can clear the demonstration records. Backup copies follow the server’s retention policy.</p>
 {{if not .Site.ClubVisit}}<p>If you have a question about your information, you can contact <a href="mailto:{{.Site.ContactEmail}}">{{.Site.ContactEmail}}</a>.</p>{{end}}
