@@ -367,3 +367,49 @@
   }
 }
 @media print { .tabbar, .sheet { display: none !important; } }
+
+/* South Bay members switch apps in place. Keep the four targets aligned
+   with the Front desk and reuse the phone's Account controls. */
+@media screen and (min-width: 700px) and (min-width: 43.75rem) {
+  @supports selector(:has(.club-account)) and selector(:popover-open) {
+    .native .masthead:has(.club-account) {
+      display: grid; align-items: center; gap: .5rem;
+      grid-template-columns: minmax(0, 1fr) clamp(22rem, 48vw, 29rem) max(6rem, 50% - 15rem);
+      box-sizing: border-box; min-height: 64px;
+      padding: 10px max(3%, 50% - 46rem);
+    }
+    .masthead:has(.club-account) .masthead-name {
+      min-width: 0; min-height: 44px; gap: .375rem; overflow-wrap: anywhere;
+    }
+    .native .masthead:has(.club-account) .menu { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0; }
+    .masthead:has(.club-account) .menu > .menu-who,
+    .masthead:has(.club-account) .menu > .menu-who + li { display: none; }
+    .masthead:has(.club-account) .menu a {
+      display: flex; align-items: center; justify-content: center;
+      box-sizing: border-box; min-height: 44px; white-space: nowrap;
+      font-size: .9375rem; padding: 3px 0 0; border-bottom-width: 3px;
+    }
+    .native .club-account {
+      display: inline-flex; align-items: center; justify-content: center;
+      gap: .35rem; margin-inline-start: auto; min-width: 44px; min-height: 44px;
+      flex: none; padding: 0; border: 0; background: none; color: inherit;
+      font: 600 .875rem/1.2 var(--brand-font-body); cursor: pointer;
+    }
+    .club-account .i { width: 22px; height: 22px; }
+    .native .club-account { min-width: 6rem; }
+    .tabbar[data-club-tabs] + .sheet:popover-open {
+      display: block; position: fixed; inset: 4.5rem max(3%, 50% - 46rem) auto auto;
+      margin: 0; padding: var(--space-5); max-width: 24rem;
+      max-height: calc(100dvh - 5.5rem); overflow: auto; overflow-wrap: anywhere;
+      background: var(--brand-surface); color: var(--brand-ink);
+      border: 1px solid var(--brand-rule); border-radius: var(--radius-m);
+      box-shadow: 0 8px 24px rgb(0 0 0 / .14);
+    }
+    html:has(.native .masthead .club-account) { scroll-padding-block-start: 4.5rem; }
+    .tabbar[data-club-tabs] + .sheet .sheet-who { margin-block: var(--space-3) var(--space-4); }
+    @media (max-width: 51rem) {
+      .native .masthead:has(.club-account) .masthead-name { font-size: .9375rem; }
+      .masthead:has(.club-account) .masthead-name svg { width: 32px; flex: none; }
+    }
+  }
+}

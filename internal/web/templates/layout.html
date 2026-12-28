@@ -38,12 +38,6 @@
   <path d="M13 13 35 19.4 13 26z" fill="#df4821"/>
 </svg> South Bay Requests{{else}}<img src="{{brand "logo.svg"}}" alt="" width="32" height="32"> {{.Site.Title}}{{end}}</a>{{if .Site.Native}}{{if .Title}}
   <p class="bar-title" aria-hidden="true">{{.Title}}</p>{{end}}{{end}}
-  {{if and $clubMember .Site.Native}}
-  <button type="button" class="club-account" popovertarget="account" aria-label="Account">
-    <svg class="i" aria-hidden="true"><use href="{{asset "icons.svg"}}#i-user"/></svg>
-    <span>Account</span>
-  </button>
-  {{end}}
   {{if .SignedIn}}
   <nav class="masthead-nav" aria-label="Main"{{if $clubMember}} data-club-menu{{end}}{{if not .Site.Native}} x-data="menu"{{end}}>
     {{if not .Site.Native}}<button type="button" class="menu-button" x-on:click="toggle" x-bind:aria-expanded="expanded">{{template "icon-menu"}}Menu</button>{{end}}
@@ -65,6 +59,12 @@
       {{end}}</li>
     </ul>
   </nav>
+  {{end}}
+  {{if and $clubMember .Site.Native}}
+  <button type="button" class="club-account" popovertarget="account" aria-label="Account">
+    <svg class="i" aria-hidden="true"><use href="{{asset "icons.svg"}}#i-user"/></svg>
+    <span>Account</span>
+  </button>
   {{end}}
 </header>{{if and .Site.Native .SignedIn}}
 <nav class="tabbar" aria-label="Sections"{{if $clubMember}} data-club-tabs{{end}}>
