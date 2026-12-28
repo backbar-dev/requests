@@ -171,8 +171,59 @@ func (s *Server) queueLinks(r *http.Request, v *inboxView) {
 	v.Missing = id
 }
 
+// Only fixed South Bay tasks can offer a way back. The link and suggested
+// subject come from the app, never from a supplied return URL or from a draft.
+type clubTopic struct {
+	origin, subject, resource string
+	URL, Label                string
+}
+
+func (s *Server) clubTopic(r *http.Request) *clubTopic {
+	if !s.site.ClubVisit || !memberView(r) {
+		return nil
+	}
+	q := r.URL.Query()
+	if len(q["example"]) != 1 || q.Has("from") || q.Has("mail") {
+		return nil
+	}
+	switch q.Get("example") {
+	case "gear":
+		return &clubTopic{"?example=gear", "Missing dinghy gear", "dinghy",
+			"https://southbay.backbar.run/handbook/booking-club-boats/", "Back to the gear checklist"}
+	case "race":
+		return &clubTopic{"?example=race", "Race day at Brannock Point", "",
+			"https://southbay.backbar.run/racing/regatta-2027/", "Back to the race timetable"}
+	case "outing":
+		return &clubTopic{"?example=outing", outingSubject(q), "",
+			"https://bookings.demo.backbar.run/bookings#booking-history", "Back to sailing plans"}
+	}
+	return nil
+}
+
+// The two menu choices suggest an editable title. No plan identifier
+// or free text crosses between apps, and a suggestion never creates a record.
+func outingSubject(q url.Values) string {
+	const fallback = "My sailing plan"
+	if len(q["day"]) != 1 || len(q["session"]) != 1 {
+		return fallback
+	}
+	day, err := time.Parse(time.DateOnly, q.Get("day"))
+	if err != nil || (day.Weekday() != time.Saturday && day.Weekday() != time.Sunday) {
+		return fallback
+	}
+	session := q.Get("session")
+	if session != "Morning" && session != "Afternoon" {
+		return fallback
+	}
+	return "Sailing plan for " + day.Format("Monday 2 January") + ", " + strings.ToLower(session)
+}
+
 // The form carries the same list through Cancel, validation and separate drafts.
 func (s *Server) composeLinks(r *http.Request, v *submissionView) {
+	if task := s.clubTopic(r); task != nil {
+		v.Task, v.Origin = task, task.origin
+		return
+	}
 	_, q := s.queueOrigin(r)
 	if q.Get("from") != "compose" || len(q) == 1 {
 		return
@@ -183,6 +234,10 @@ func (s *Server) composeLinks(r *http.Request, v *submissionView) {
 }
 
 func (s *Server) queueReturn(r *http.Request, v *threadView) {
+	if task := s.clubTopic(r); task != nil {
+		v.Task, v.Origin = task, task.origin
+		return
+	}
 	list, q := s.queueOrigin(r)
 	if list == "" {
 		return
@@ -199,6 +254,9 @@ func (s *Server) queueReturn(r *http.Request, v *threadView) {
 }
 
 func (s *Server) savedPath(r *http.Request, path, saved string) string {
+	if task := s.clubTopic(r); task != nil {
+		return path + task.origin + "&saved=" + saved
+	}
 	_, q := s.queueOrigin(r)
 	if len(q) != 0 {
 		return path + "?" + q.Encode() + "&saved=" + saved

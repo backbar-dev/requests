@@ -1,14 +1,14 @@
 {{define "content"}}
 {{if and .Mail (eq .Role "Member")}}{{template "compose" .}}{{else}}
-<p class="breadcrumbs"><a href="/requests{{.Data.Back}}">Requests</a></p>
+<p class="breadcrumbs">{{with .Data.Task}}<a href="{{.URL}}" rel="noreferrer">{{.Label}}</a>{{else}}<a href="/requests{{.Data.Back}}">Requests</a>{{end}}</p>
 <div class="page-head">
   <div>
     <h1>Send a request</h1>
-    <p class="lede">Tell the club what needs attention.</p>
+    {{if not .Data.Task}}<p class="lede">Tell the club what needs attention.</p>{{end}}
   </div>
 </div>
 {{with .Data.Notice}}<p class="message message--success" role="status">{{.}}</p>{{end}}
-<form action="/requests{{.Data.Origin}}" method="post" class="request-form" id="request-form"
+<form action="/requests{{.Data.Origin}}" method="post" class="request-form" id="request-form"{{if or .Data.Error .Data.SeparateDraft}} data-unsent{{end}}
       {{if not .Data.AttemptConflict}}x-data="requestSend" x-on:submit="send" x-on:pageshow.window="restore"{{end}}>{{template "demo-generation"}}
   <input type="hidden" name="attempt" value="{{.Data.Attempt}}">
   {{$field := .Data.ErrorField}}
@@ -37,11 +37,14 @@
     {{if eq $field "description"}}{{template "submission-error" .Data.Error}}{{end}}
     <textarea id="description" name="body" required maxlength="4000" rows="3" aria-describedby="description-hint{{if eq $field "description"}} submission-error{{end}}"{{if eq $field "description"}} aria-invalid="true" autofocus{{end}}>{{.Data.Body}}</textarea>
     <p id="description-hint" class="hint">Use invented details in this demonstration. Keep personal and sensitive information out of the request.</p>
+    {{if and .Site.ClubVisit (eq .Role "Member") (eq .Data.Title "Seized wheel on launching trolley SBSC-TRL-003") (eq .Data.Resource "ramp")}}
+    <p class="hint"><a href="https://register.demo.backbar.run/assets/SBSC-TRL-003" target="_blank" rel="noreferrer">Inspect trolley 3 in Register (new tab)</a></p>
+    {{end}}
   </div>
   {{if .Data.AttemptConflict}}{{template "separate-draft" .}}{{else}}
   <div class="actions">
     <button class="button button--primary" type="submit" x-bind:aria-disabled="locked">Send the request {{template "icon-arrow"}}</button>
-    <a class="button button--quiet" href="/requests{{.Data.Back}}"{{if .Site.ClubVisit}} data-cancel{{end}}>Cancel</a>
+    <a class="button button--quiet" {{with .Data.Task}}href="{{.URL}}" rel="noreferrer"{{else}}href="/requests{{.Data.Back}}"{{end}}{{if .Site.ClubVisit}} data-cancel{{end}}>Cancel</a>
   </div>
   <span role="status" x-text="notice"></span>
   <p hidden x-bind:hidden="hideCheck">

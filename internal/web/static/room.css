@@ -1,0 +1,62 @@
+.club-tools{display:flex;flex-wrap:wrap;gap:1rem;align-items:start;margin:1rem 0}
+.club-hire{scroll-margin-block-start:6rem;flex:1;min-width:min(100%,18rem);border:1px solid var(--brand-rule);border-radius:1rem;background:var(--brand-surface);padding:0 1rem}
+.club-hire summary{font-weight:700;cursor:pointer;padding:.75rem 0}
+.club-intro svg{width:10rem;max-width:100%}
+.club-intro{display:flex;gap:1rem;flex-wrap:wrap;align-items:center}
+.club-intro>div{flex:1;min-width:min(100%,16rem)}
+#hire{margin-block:1rem;display:grid;gap:.75rem}
+#hire :is(input[type=date],input[type=number],input[type=time]){width:100%;min-width:0;box-sizing:border-box;padding:.6rem;border:1px solid var(--brand-edge);border-radius:.5rem;color:inherit;background:var(--brand-surface);font:inherit}
+#hire fieldset{margin:0;padding:0;border:none}
+#hire fieldset label{display:inline-flex;align-items:center;gap:.4rem;margin-right:1rem;min-height:44px}
+#hire .hire-hours{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,9rem),1fr));gap:.75rem;min-width:0}
+#hire .hire-hours label{display:grid;gap:.25rem;min-width:0;margin:0}
+#hire .hire-hours input{font-weight:400}
+#hire .hire-hours legend{padding:0;margin-bottom:.4rem}
+#hire #problem{color:var(--brand-danger-ink);margin:0}
+#hire #problem:empty{display:none}
+#hire>*{margin-block:0}
+#hire label,#hire legend{font-weight:650}
+
+/* Chartroom already reserves the sticky header in the document's scroll padding. */
+.cr [data-room-visit] .club-hire { scroll-margin-block-start: 0; }
+[data-room-visit] .club-hire > summary { font-size: 1.2rem; }
+.room-enquiry {
+  display: grid;
+  gap: 1rem;
+  min-inline-size: 0;
+  padding-block: 0 1rem;
+}
+.room-enquiry .club-intro {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) min(22%, 8rem);
+  gap: .75rem;
+}
+.room-enquiry .club-intro > div { min-width: 0; }
+.room-enquiry .club-intro p, .room-fields > p { margin: 0; }
+.room-enquiry .club-intro .hint { margin-top: .5rem; }
+.room-fields { min-inline-size: 0; }
+.room-fields #hire { margin-block: 0 .75rem; row-gap: .625rem; }
+.room-fields #hire details {
+  background: var(--brand-primary-tint);
+  border-radius: .75rem;
+  padding-inline: .875rem;
+}
+.room-fields #hire details[open] { padding-bottom: .875rem; }
+.room-fields #hire details p { margin: 0 0 .75rem; }
+.room-fields #hire fieldset { min-inline-size: 0; }
+.room-fields #hire .hire-hours { grid-template-columns: repeat(auto-fit, minmax(min(100%, 8.25rem), 1fr)); }
+.room-fields > p { font-size: var(--text-sm); color: var(--brand-muted); }
+@media (min-width: 48rem) {
+  .room-enquiry {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
+    gap: clamp(1.5rem, 4vw, 4rem);
+    padding: .5rem 1rem 1.5rem;
+  }
+  .room-enquiry .club-intro {
+    grid-template-columns: 1fr;
+    align-self: start;
+    gap: 1.5rem;
+  }
+  .room-enquiry .club-intro svg { width: 100%; max-width: 16rem; }
+  [data-room-visit] .club-hire > summary { padding: 1.25rem 1rem; }
+}

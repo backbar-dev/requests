@@ -1,9 +1,13 @@
 {{define "content"}}
+{{$clubMember := and .SignedIn .Site.ClubVisit (eq .Role "Member")}}
 <div class="page-head page-head--error">
   <div>
     <h1>{{.Data.Heading}}</h1>
-    <p class="lede">{{.Data.Body}}</p>
-    <p class="actions"><a class="button button--primary" href="/">Return to the home page{{template "icon-arrow"}}</a> <a href="/access">Read the access matrix</a></p>
+    {{with .Data.Body}}<p class="lede">{{.}}</p>{{end}}
+    <p class="actions">
+      <a class="button button--primary" href="{{if $clubMember}}/requests{{else}}/{{end}}">{{if $clubMember}}Return to your requests{{else}}Return to the home page{{end}}{{template "icon-arrow"}}</a>
+      <a href="/access">Read the access matrix</a>
+    </p>
   </div>
 </div>
 {{end}}

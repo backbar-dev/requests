@@ -51,7 +51,7 @@ func TestClubNeedsPreparedDataset(t *testing.T) {
 	}
 	ordinary := requestAt(t, s, testkit.Identity{Email: "member@example.invalid", Roles: []string{"user"}}, clubURL+"/requests/new?demo_generation="+visitA)
 	assertResponse(t, ordinary, 200, `id="request-form"`)
-	assertAbsent(t, ordinary, "demo_generation", "This is a shared demonstration")
+	assertAbsent(t, ordinary, "demo_generation", "Everyone can see what you enter.")
 }
 
 func TestClubWriteRoutes(t *testing.T) {
