@@ -1,7 +1,12 @@
 {{define "content"}}
 <div class="request-workspace">
+  {{if .Data}}
+  <h1>{{.Data}}</h1>
+  <p class="lede">The demo may have reset since you opened Club mail.</p>
+  {{else}}
   <h1>The club demo has restarted</h1>
   <p class="lede" role="alert">Your change was not saved. The club has a fresh set of example requests.</p>
+  {{end}}
   <p class="actions">
     {{if .Identity.HasRole .Site.AdminRole}}
     <a class="button button--primary" href="/admin">Open the committee inbox</a>

@@ -38,6 +38,13 @@ func (s *Store) DemoGeneration() string {
 	return s.demoGeneration
 }
 
+// DemoGenerationCurrent verifies that a cached demo answer still belongs
+// to the dataset in this database.
+func (s *Store) DemoGenerationCurrent(ctx context.Context) bool {
+	var current string
+	return s.demoGeneration != "" && s.db.QueryRowContext(ctx, readGeneration).Scan(&current) == nil && current == s.demoGeneration
+}
+
 // Budget 24 KiB per request (including its assignment), 14 KiB per
 // comment or note, and 4 KiB per status change. These estimates allow for
 // four-byte UTF-8 text, overflow pages, and indexes on a fresh demo SQLite

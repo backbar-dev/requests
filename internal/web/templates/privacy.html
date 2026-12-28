@@ -5,9 +5,10 @@
 <p>The app keeps the name and address supplied by the sign-in service, the request and its conversation, its assignment and status history, and any internal notes.</p>
 <h2>Who can see it</h2>
 <p>{{if .Site.ClubVisit}}Visitors using the same account can see and reply to its requests.{{else}}Members see their own requests.{{end}} The assigned volunteer can see the maintenance requests allocated to them. Administrators can see requests and internal notes.</p>
+{{if .Site.ClubVisit}}<p>Anyone can read Club mail without signing in. It shows activity times and request and reply references, categories and example summaries. It leaves out addresses and anything you type.</p>{{end}}
 <h2>Where it is kept</h2>
 <p>The club keeps its requests in one database. Status emails are switched off. Administrators can view unresolved requests. CSV downloads are unavailable.</p>
-{{if and .Site.ClubVisit .SwitchLink}}<p>When you switch accounts, this tab can use the request number to reopen the conversation for up to 30 seconds. It does not copy your draft.</p>{{end}}
+{{if and .Site.ClubVisit .SwitchLink}}<p>When you switch accounts, this tab can use the request number to reopen the conversation for up to five minutes. It does not copy your draft.</p>{{end}}
 <h2>How long it is kept</h2>
 <p>The club can clear the demonstration records. Backup copies follow the server’s retention policy.</p>
 {{if not .Site.ClubVisit}}<p>If you have a question about your information, you can contact <a href="mailto:{{.Site.ContactEmail}}">{{.Site.ContactEmail}}</a>.</p>{{end}}

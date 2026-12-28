@@ -169,13 +169,14 @@ def main():
 
 def check_demo_switch(browser):
     """Exercise the real switch script across a fixed inbox return without signing in."""
-    inbox = "https://club.test/requests"
+    # Like the club and its switch service, use sibling hosts on one site.
+    inbox = "https://requests.demo.test/requests"
     request_id = "01KBP000000000000000000001"
     thread = f"{inbox}/{request_id}"
-    switch = "https://accounts.test/switch"
+    switch = "https://auth.demo.test/switch"
     script = Path(__file__).resolve().parents[1] / "internal/web/static/js/ux.js"
 
-    def check(*, elapsed=0, visit="first", action="Switch", reopens=False):
+    def check(*, elapsed=0, visit="first", action="Switch", reopens=False, account="Administrator", visible=True):
         with browser.new_context(service_workers="block") as ctx:
             page = ctx.new_page()
             start = 1_700_000_000  # Playwright Python takes Unix seconds.
@@ -189,32 +190,42 @@ def check_demo_switch(browser):
                          + f'<div id="thread-summary"><a href="{switch}">Other</a></div>'
                          + ux + (automatic if action == "script" else "")),
                 switch: "<p>Switched</p>",
-                inbox: (header.format(visit, "Administrator")
-                        + f'<a class="queue-row-link" id="request-{request_id}" '
-                        + f'href="{thread}?from=inbox">Enquiry</a>' + ux),
+                inbox: (header.format(visit, account)
+                        + (f'<a class="queue-row-link" id="request-{request_id}" '
+                           f'href="{thread}?from=inbox">Enquiry</a>' if visible else "<p>No enquiries</p>")
+                        + ux),
                 thread + "?from=inbox": "<p>Reopened</p>",
             }
 
             def serve(route):
-                if route.request.url == "https://club.test/ux.js":
+                if route.request.url == "https://requests.demo.test/ux.js":
                     route.fulfill(path=script, content_type="text/javascript")
                 else:
                     route.fulfill(body=pages[route.request.url], content_type="text/html")
 
             page.route("**/*", serve)
             page.goto(thread)
-            if action != "script":
+            if action == "keyboard":
+                page.get_by_role("link", name="Switch").press("Enter")
+            elif action != "script":
                 page.get_by_role("link", name=action).click()
             expect(page.get_by_text("Switched")).to_be_visible()
             page.clock.set_fixed_time(start + elapsed)
             page.goto(inbox)
+            if not visible:
+                expect(page.get_by_text("No enquiries")).to_be_visible()
+                return
             if not reopens:
                 # A premature redirect would take away the row before this click.
                 page.get_by_role("link", name="Enquiry").click(timeout=3000)
             expect(page.get_by_text("Reopened")).to_be_visible()
 
-    check(elapsed=29.999, reopens=True)
-    check(elapsed=30)
+    check(elapsed=90, reopens=True)
+    check(elapsed=299.999, action="keyboard", reopens=True)
+    check(elapsed=300)
+    check(elapsed=-1)
+    check(account="Member")
+    check(visible=False)
     check(visit="reset")
     check(action="script")
     check(action="Other")

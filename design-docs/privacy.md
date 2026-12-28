@@ -21,7 +21,7 @@ Administrators can view the club’s unresolved requests. CSV downloads are unav
 
 Requests uses one SQLite database per installation. Visitors to the shared demo use the same club records. The club history examples are fictional. The demo operator must configure and verify the scheduled reset before opening the demo to visitors.
 
-On an explicit account switch from a conversation, the public demo may leave its request ID, demo generation, account type and time in this tab’s session storage. It consumes the marker on the next eligible page. It can act only within 30 seconds, on the same dataset, after the account changes, and by following a link rendered in the new account’s inbox. A failed switch may leave an unused marker until the next visit or the tab closes. The marker contains no draft, request text, name or URL. The gateway still returns to the fixed inbox.
+On an explicit account switch from a conversation, the public demo may leave its request ID, demo generation, account type and time in this tab’s session storage. It consumes the marker on the next eligible page. It can act only within five minutes, on the same dataset, after the account changes, and by following a link rendered in the new account’s inbox. A failed switch may leave an unused marker until the next visit or the tab closes. The marker contains no draft, request text, name or URL. The gateway still returns to the fixed inbox.
 
 Any copies downloaded from an earlier version remain with the person who saved them. Backup copies follow the server's retention policy.
 

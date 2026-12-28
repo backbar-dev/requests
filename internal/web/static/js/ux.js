@@ -10,6 +10,7 @@
   const switcher = visitor?.querySelector("a.demo-switch");
   if (switcher && window.navigation) {
     const key = "requests.switch";
+    const returnWindow = 5 * 60 * 1000; // Allow time to enter the administrator code.
     const { visit, account } = visitor.dataset;
     try {
       const marker = sessionStorage.getItem(key);
@@ -18,7 +19,7 @@
         const saved = JSON.parse(marker);
         const age = Date.now() - saved.at;
         const row = document.getElementById("request-" + saved.id);
-        if (age >= 0 && age < 30000 && saved.visit === visit && saved.account !== account &&
+        if (age >= 0 && age < returnWindow && saved.visit === visit && saved.account !== account &&
             row?.matches("a.queue-row-link") && row.origin === location.origin &&
             row.pathname === "/requests/" + saved.id) {
           location.replace(row.href);
@@ -28,8 +29,17 @@
 
     const thread = location.pathname.match(/^\/requests\/([0-9A-HJKMNP-TV-Z]{26})$/);
     if (thread && document.getElementById("thread-summary")) {
+      // WebKit may report userInitiated=false for a real switch. Verify
+      // the gesture on the link, then consume it on the next navigation.
+      let activation;
+      switcher.addEventListener("click", event => {
+        activation = event.isTrusted && event.button === 0 &&
+          !event.altKey && !event.ctrlKey && !event.metaKey && !event.shiftKey ? event : null;
+      });
       window.navigation.addEventListener("navigate", event => {
-        if (event.sourceElement !== switcher || !event.userInitiated) return;
+        const click = activation;
+        activation = null;
+        if (!click || click.defaultPrevented || event.sourceElement !== switcher || event.destination.url !== switcher.href) return;
         // A cancelled draft warning must leave nothing to act on.
         window.addEventListener("pagehide", () => {
           try {

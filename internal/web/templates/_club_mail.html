@@ -1,0 +1,61 @@
+{{define "club-envelope"}}<svg class="cm-icon" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linejoin="round" aria-hidden="true">
+      <rect x="2" y="5" width="20" height="14" rx="2"/>
+      <path d="m3 6 9 7 9-7"/>
+    </svg>{{end}}
+
+{{define "club-trigger"}}<button type="button" id="cm-launch" aria-label="Club mail" aria-haspopup="dialog" aria-controls="cm-drawer" hidden>
+  {{template "club-envelope"}}<span>Club mail</span>
+</button>{{end}}
+
+{{define "south-bay-reader"}}
+<dialog class="cm-mail" id="cm-drawer" aria-label="Club mail">
+  <button type="button" class="cm-toggle" aria-label="Close Club mail">
+    {{template "club-envelope"}}<span class="cm-label">Club mail</span>
+  </button>
+</dialog>
+<div class="cm-layout">
+  <details class="cm-mail" open>
+    <summary class="cm-toggle">{{template "club-envelope"}}<span class="cm-label">Club mail</span></summary>
+    <div class="cm-body"{{if .SignedIn}} data-account="{{if .Identity.HasRole .Site.AdminRole}}admin{{else}}member{{end}}"{{end}}>
+      <div class="cm-inbox">
+        <div class="cm-line">
+          <h2 class="cm-heading">{{if not .SignedIn}}Inbox{{else if .Identity.HasRole .Site.AdminRole}}Administrator inbox{{else}}Member inbox{{end}}</h2>
+          <span class="cm-count" hidden></span>
+        </div>
+        <div class="cm-status" role="status" tabindex="-1"></div>
+        {{if not .SignedIn}}
+          {{if eq .Site.Name "bookings"}}<a class="cm-start" href="/bookings">Open Bookings to read your club mail</a>
+          {{else if eq .Site.Name "register"}}<a class="cm-start" href="/assets">Open Register to read your club mail</a>
+          {{else}}<a class="cm-start" href="/requests">Open Requests to read your club mail</a>{{end}}
+        {{end}}
+        <button type="button" class="cm-retry" hidden>Try again</button>
+        <ul class="cm-list"></ul>
+        {{if .SignedIn}}<noscript>
+          <p>To read updates without JavaScript, open each app.</p>
+          <ul>
+            <li><a href="https://requests.demo.backbar.run/requests" rel="noreferrer">Requests</a></li>
+            <li><a href="https://bookings.demo.backbar.run/bookings#booking-history" rel="noreferrer">Saved plans</a></li>
+            <li><a href="https://register.demo.backbar.run/assets" rel="noreferrer">Register</a></li>
+          </ul>
+        </noscript>{{end}}
+      </div>
+      <article class="cm-note" aria-labelledby="cm-subject" hidden>
+        <button type="button" class="cm-back"><span aria-hidden="true">←</span> Back to inbox</button>
+        <div class="cm-kind"></div>
+        <h2 class="cm-title" id="cm-subject"></h2>
+        <time></time>
+        <p class="cm-text"></p>
+        <div class="cm-status" role="status"></div>
+        <a class="cm-link" rel="noreferrer"></a>
+        <details class="cm-record">
+          <summary>App record</summary>
+          <dl>
+            <dt>Source</dt><dd></dd>
+            <dt>Record ID</dt><dd></dd>
+          </dl>
+        </details>
+      </article>
+    </div>
+  </details>
+  <div class="cm-content">
+{{end}}
