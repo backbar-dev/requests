@@ -9,13 +9,13 @@
       <a class="button button--primary" href="/requests/new">Send a request {{template "icon-arrow"}}</a>
       <a class="button" href="/requests">Open requests</a>
       {{else}}
-      <a class="button button--primary" href="/requests">Sign in to see requests {{template "icon-arrow"}}</a>
+      <a class="button button--primary" href="/requests">{{if .Site.ClubVisit}}Open requests{{else}}Sign in to see requests{{end}} {{template "icon-arrow"}}</a>
       {{end}}
     </div>
   </div>
   {{template "post-art"}}
 </header>
-{{if and .SignedIn (not .DemoMail)}}
+{{if and .SignedIn (not .DemoMail) (not .Site.ClubVisit)}}
 <section class="feature-line" aria-labelledby="maintenance-example">
   <h2 id="maintenance-example">Try a maintenance request</h2>
   <p>The wheel on trolley SBSC-TRL-003 has seized. Start with this example from the club’s winter work list.</p>

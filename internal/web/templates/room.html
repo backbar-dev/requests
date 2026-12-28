@@ -2,6 +2,10 @@
 <div class="request-workspace">
   <p><a href="/requests">My requests</a></p>
   <h1>Hire the clubroom</h1>
+  {{if .Site.ClubVisit}}
+  <div class="club-hire">{{template "club-enquiry" .Data}}</div>
+  {{else}}
   {{template "room-form" .Data}}
+  {{end}}
 </div>
 {{end}}

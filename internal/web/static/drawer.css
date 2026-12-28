@@ -1,19 +1,4 @@
-.club-tools{display:flex;flex-wrap:wrap;gap:1rem;align-items:start;margin:1rem 0}
-.club-hire{scroll-margin-block-start:6rem;flex:1;min-width:min(100%,18rem);border:1px solid var(--brand-rule);border-radius:1rem;background:var(--brand-surface);padding:0 1rem}
-.club-hire summary{font-weight:700;cursor:pointer;padding:.75rem 0}
-.club-intro svg{width:10rem;max-width:100%}
-.club-intro{display:flex;gap:1rem;flex-wrap:wrap;align-items:center}
-.club-intro>div{flex:1;min-width:min(100%,16rem)}
-#hire{margin-block:1rem;display:grid;gap:.6rem}
-#hire :is(input[type=date],input[type=number],input[type=time]){width:100%;min-width:0;box-sizing:border-box;padding:.6rem;border:1px solid var(--brand-edge);border-radius:.5rem;color:inherit;background:var(--brand-surface);font:inherit}
-#hire fieldset{margin:0;padding:0;border:none}
-#hire fieldset label{display:inline-flex;align-items:center;gap:.4rem;margin-right:1rem;min-height:44px}
-#hire .hire-hours{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,9rem),1fr));gap:.75rem;min-width:0}
-#hire .hire-hours label{display:grid;gap:.25rem;min-width:0;margin:0}
-#hire .hire-hours input{font-weight:400}
-#hire .hire-hours legend{padding:0;margin-bottom:.4rem}
-#hire #problem{color:var(--brand-danger-ink);margin:0}
-#hire #problem:empty,#mail-state:empty{display:none}
+#mail-state:empty{display:none}
 #mail-panel{position:fixed;inset:0 0 0 auto;width:min(100%,28rem);box-sizing:border-box;overflow:auto;overscroll-behavior:contain;z-index:1000;background:var(--brand-surface);color:var(--brand-ink);box-shadow:-6px 0 24px #00142b26;border-left:1px solid var(--brand-rule)}
 #mail-panel[hidden]{display:none}
 .mail-bar{position:sticky;top:0;z-index:1}
@@ -29,9 +14,7 @@
 #mail-view .queue-type{display:none}
 @media(min-width:1041px){body.with-mail{margin-right:28rem}body.with-mail .request-queue{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:1040px){body.with-mail{overflow:hidden}#mail-panel{width:100%}}
-#hire>* ,#mail-view :is(.request-workspace,.request-form,.thread-column)>*{margin-block:0}
-#hire{gap:.75rem}
-#hire label,#hire legend{font-weight:650}
+#mail-view :is(.request-workspace,.request-form,.thread-column)>*{margin-block:0}
 #mail-view .request-workspace{gap:1rem}
 #mail-view .requests-heading p{margin:.3rem 0}
 #mail-view .field{gap:.25rem}

@@ -120,7 +120,7 @@
 .bar-title { display: none; margin: 0; font-weight: 600; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
 /* The tab bar and the account sheet appear on phones only. */
-.tabbar { display: none; }
+.tabbar, .club-account { display: none; }
 .sheet { display: none; }
 
 /* Buttons: real corners from the pack, no offset shadow, and room for a
@@ -285,6 +285,38 @@
   }
   [data-material="glass"] .tabbar :is(a, button) { min-height: 52px; border-radius: 10px; }
   .tabbar span { max-width: 100%; overflow-wrap: anywhere; }
+
+  /* Keep the four club destinations in the same positions across apps.
+     Local actions live in the masthead, outside the switcher. */
+  .native .club-account {
+    display: inline-flex; align-items: center; justify-content: center;
+    gap: .35rem; margin-inline-start: auto; min-width: 44px; min-height: 44px;
+    flex: none; padding: 0; border: 0; background: none; color: inherit;
+    font: 600 .875rem/1.2 var(--brand-font-body); cursor: pointer;
+  }
+  .club-account .i { width: 22px; height: 22px; }
+  .masthead:has(.club-account) { min-height: 64px; }
+  .masthead:has(.club-account) .bar-title { display: none; }
+  .masthead:has(.club-account) > .to-top { margin-inline-start: auto; }
+  .masthead:has(.to-top) .club-account { order: 1; margin-inline-start: 0; }
+  @media (max-width: 23rem) {
+    .club-account span { display: none; }
+  }
+  @media (max-width: 25rem) {
+    .native .masthead:has(.club-account) { gap: .375rem; }
+    .masthead:has(.club-account) .masthead-name svg { width: 32px; }
+  }
+  @media (max-width: 22rem) {
+    .native .masthead:has(.club-account) .masthead-name { gap: .375rem; font-size: .9375rem; }
+    .native .masthead:has(.club-account) > .to-top { padding-inline: .375rem; }
+  }
+  .tabbar[data-club-tabs] ul {
+    display: grid; grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+  .tabbar[data-club-tabs] a {
+    min-height: var(--tabbar-h); height: 100%; padding-inline: 2px;
+    font-size: clamp(.75rem, 3.3vw, .875rem); outline-offset: -3px;
+  }
   .tabbar .i { width: 24px; height: 24px; }
   .tabbar a[aria-current="page"] { color: var(--brand-ink); }
   .tabbar a[aria-current="page"]::before {

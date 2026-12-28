@@ -16,6 +16,10 @@
     </tbody>
   </table>
 </div>
+{{if .Site.ClubVisit}}
+<p><a href="/requests">Open requests</a></p>
+{{else}}
 <p>Sign in to see your requests.</p>
 <p><a href="/">Return to the home page</a></p>
+{{end}}
 {{end}}

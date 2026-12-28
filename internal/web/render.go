@@ -176,13 +176,18 @@ func (s *Server) deny(w http.ResponseWriter, r *http.Request, status int) {
 		Heading: "You do not have access to this page",
 		Body:    "If you need access, you can contact " + s.site.ContactEmail + ".",
 	}
-	if status == http.StatusUnauthorized {
+	if status == http.StatusUnauthorized && s.site.ClubVisit {
+		v = deniedView{
+			Heading: "We couldn’t open this page",
+			Body:    "On the home page, choose “Open requests” to try again.",
+		}
+	} else if status == http.StatusUnauthorized {
 		v = deniedView{
 			Heading: "Sign-in is required",
 			Body:    "This page will be available only after you have signed in. Please return to the home page and sign in from there.",
 		}
 	} else if s.site.ClubVisit {
-		v.Body = "Return to the home page to see what you can do with this account."
+		v.Body = ""
 	}
 	s.render(w, r, status, "error.html", v.Heading, v)
 }

@@ -20,7 +20,9 @@
 </header>
 {{if not .Data.Notes}}
 {{if .Data.RoomEnquiry}}{{template "room-outcome" .}}
-{{else if eq .Data.Request.Status "submitted"}}<p>{{if .Data.Admin}}Review the category and priority, then start work or assign a volunteer.{{else}}The committee will review this request. You can add details below.{{end}}</p>
+{{else if eq .Data.Request.Status "submitted"}}
+  {{if .Data.Admin}}<p>Review the category and priority, then start work or assign a volunteer.</p>
+  {{else if not .Site.ClubVisit}}<p>The committee will review this request. You can add details below.</p>{{end}}
 {{else if eq .Data.Request.Status "resolved"}}<p>{{if .Data.Confirm}}Review the latest update. Only confirm if the work is complete.{{else}}The person who sent this request can now confirm the result.{{end}}</p>
 {{else if eq .Data.Request.Status "closed"}}<p>The sender confirmed the result.</p>{{end}}{{end}}
 {{end}}
@@ -66,6 +68,9 @@
     <h3>{{.Data.Request.AuthorName}}</h3>
     <p class="hint"><time datetime="{{.Data.Request.Created.Format "2006-01-02T15:04:05Z07:00"}}">{{date .Data.Request.Created}}</time></p>
     <p class="message-body">{{.Data.Request.Body}}</p>
+    {{if and .Site.ClubVisit (eq .Role "Member") (eq .Data.Request.ID "01KBP000000000000000000001")}}
+    <p><a href="https://register.demo.backbar.run/assets/SBSC-TRL-003{{if eq .Data.Origin "?example=gear"}}?via=kit{{end}}" rel="noreferrer">Inspect trolley 3 in Register</a></p>
+    {{end}}
   </article>
   <div id="thread-entries">{{template "thread-entries" .}}</div>
   {{$watch := and .Site.ClubVisit (eq .Role "Member")}}

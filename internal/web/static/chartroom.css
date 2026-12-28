@@ -513,6 +513,17 @@ html:has(.cr) { scroll-padding-block:5rem; }
 .cr .masthead .menu-who-name { max-width:12rem; white-space:nowrap; text-overflow:ellipsis; overflow:hidden; }
 .cr .menu-who { display:flex; align-items:center; min-inline-size:0; gap:.5rem; line-height:1.15; }
 .cr .menu-who .badge { flex:none; }
+@media (min-width:700px) and (max-width:58rem) {
+  .cr [data-club-menu] .menu {
+    display:grid;
+    grid-template-columns:repeat(4, max-content);
+    gap:.25rem 1rem;
+  }
+  .cr [data-club-menu] .menu-who { grid-column:1 / 4; justify-self:end; }
+  html:has(.cr [data-club-menu]) { scroll-padding-block-start:7rem; }
+}
+.cr [data-club-menu] .menu a { white-space:nowrap; }
+.cr .club-hire { scroll-margin-block-start:1rem; }
 .cr .sheet-who { display:flex; align-items:center; flex-wrap:wrap; gap:.5rem; }
 .cr .sheet-who .menu-who-name { min-width:0; overflow-wrap:anywhere; }
 .cr .request-reference { margin:.25rem 0; color:var(--brand-muted); font-size:var(--text-sm); overflow-wrap:anywhere; }

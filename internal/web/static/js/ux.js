@@ -117,6 +117,37 @@
     checkTriage();
   }
 
+  // A member can switch apps while a request or clubroom enquiry is open.
+  // Compare with the supplied defaults, including after the dialog opens.
+  // Never store the text. Sending one form must not discard a second draft.
+  if (masthead?.querySelector("[data-club-menu]")) {
+    const forms = "#hire, #request-form";
+    const warn = event => event.preventDefault();
+    function changed(field) {
+      if (field.type === "radio" || field.type === "checkbox") return field.checked !== field.defaultChecked;
+      if (field.tagName === "SELECT") {
+        const initial = Array.from(field.options).find(option => option.defaultSelected) || field.options[0];
+        return field.selectedOptions[0] !== initial;
+      }
+      return field.value !== field.defaultValue;
+    }
+    function protect(submitting) {
+      const draft = Array.from(document.querySelectorAll(forms)).some(form =>
+        form !== submitting && (form.hasAttribute("data-unsent") ||
+          Array.from(form.querySelectorAll("input:not([type=hidden]), select, textarea")).some(changed)));
+      if (draft) window.addEventListener("beforeunload", warn);
+      else window.removeEventListener("beforeunload", warn);
+    }
+    document.addEventListener("input", event => {
+      if (event.target.form?.matches(forms)) protect();
+    });
+    window.addEventListener("submit", event => {
+      if (!event.defaultPrevented && event.target.matches(forms)) protect(event.target);
+    });
+    window.addEventListener("pageshow", () => protect());
+    protect();
+  }
+
   // On a lost response, keep the submitted key on this history entry so
   // that a reload can retry the same write. The words stay in the form.
   // Reading the thread cannot match a particular send. Retrying this

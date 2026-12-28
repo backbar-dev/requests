@@ -236,8 +236,10 @@ func prepareRoom(r *http.Request, v *submissionView, now time.Time) roomForm {
 }
 
 type submissionView struct {
+	Task            *clubTopic
 	Origin, Back    string
 	AttemptConflict bool
+	SeparateDraft   bool
 	Letter          string
 	store.Submission
 	Error, ErrorField, Notice string
@@ -268,6 +270,9 @@ func (s *Server) newRequest(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Cache-Control", "private, no-store")
 	v := newSubmission(r)
 	s.composeLinks(r, &v)
+	if task := v.Task; task != nil {
+		v.Title, v.Category, v.Resource = task.subject, "general", task.resource
+	}
 	s.render(w, r, http.StatusOK, "submit.html", "Send a request", v)
 }
 
@@ -306,8 +311,9 @@ var attemptFormat = regexp.MustCompile(`^[A-Z2-7]{26,64}$`)
 // Starting a separate draft never writes a request. Only the following
 // explicit send uses the fresh attempt, including any validation retries.
 func (v submissionView) separateDraft() submissionView {
-	draft := submissionView{Submission: v.Submission, Letter: v.Letter, Origin: v.Origin, Back: v.Back}
+	draft := submissionView{Submission: v.Submission, Letter: v.Letter, Origin: v.Origin, Back: v.Back, Task: v.Task}
 	draft.Attempt = rand.Text()
+	draft.SeparateDraft = true
 	draft.Notice = separateDraftNotice
 	return draft
 }
@@ -413,6 +419,7 @@ func (s *Server) submit(w http.ResponseWriter, r *http.Request) {
 }
 
 type threadView struct {
+	Task                                               *clubTopic
 	FromOlder                                          bool
 	Origin                                             string
 	Report                                             bool
