@@ -91,7 +91,7 @@
         hx-request='{"timeout":30000}'>{{template "demo-generation"}}
     <input type="hidden" name="attempt" value="{{.Data.CommentAttempt}}">
     <div class="field">
-      <label for="comment">Comment</label>
+      <label for="comment">Comment{{if and $watch .Data.RoomEnquiry (eq .Data.Request.Status "submitted" "in_progress")}} or request a change{{end}}</label>
       {{if and $reply .Data.Notice}}<p id="reply-receipt" role="status">{{.Data.Notice}}</p>{{end}}
       <div id="reply-feedback" role="alert">{{if and $reply .Data.Error}}<span id="thread-error">{{.Data.Error}}</span>{{end}}</div>
       <textarea id="comment" placeholder=" " name="body" rows="4" maxlength="2000" required aria-describedby="reply-feedback{{if and (not $reply) .Data.Error}} thread-error{{end}}{{if and $reply .Data.Notice}} reply-receipt{{end}}">{{.Data.Comment}}</textarea>

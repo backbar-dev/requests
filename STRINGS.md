@@ -102,6 +102,7 @@ Status email wording is proposed and delivery is disabled in this checkpoint.
 ## Clubroom access
 
 - This request does not reserve the room.
+- Comment or request a change
 - Event times in Melbourne. Allow time to set up or pack up.
 - Leave either time blank to use the event time. Include all room use on the same day.
 - Room access in Melbourne. Arrive at. Leave by.
