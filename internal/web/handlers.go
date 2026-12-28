@@ -79,6 +79,12 @@ func (s *Server) requests(w http.ResponseWriter, r *http.Request) {
 		v.Empty = "There are no maintenance requests assigned to you."
 	}
 	if id.HasRole(AdminRole) {
+		// Follow a Front desk invitation even after the visitor switches
+		// accounts. Opening the editable example never creates an enquiry.
+		if s.site.ClubVisit && v.HireExample != "" && len(r.URL.Query()["hire"]) == 1 {
+			s.render(w, r, http.StatusOK, "room.html", "Hire the clubroom", v.RoomForm())
+			return
+		}
 		s.adminInbox(w, r, false)
 		return
 	}

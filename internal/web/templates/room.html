@@ -1,6 +1,6 @@
 {{define "content"}}
-<div class="request-workspace">
-  <p><a href="/requests">My requests</a></p>
+<div class="request-workspace" id="clubroom">
+  <p><a href="/requests">{{if .Identity.HasRole .Site.AdminRole}}Inbox{{else}}My requests{{end}}</a></p>
   <h1>Hire the clubroom</h1>
   {{if .Site.ClubVisit}}
   <div class="club-hire">{{template "club-enquiry" .Data}}</div>

@@ -10,7 +10,7 @@ This is the review inventory for the South Bay Sailing Club demonstration. The f
 - You do not have access to this page. If you need access, you can contact [club contact address].
 - Sign-in is required. This page will be available only after you have signed in. Please return to the home page and sign in from there.
 - Shared club visit. We couldn’t open this page. On the home page, choose “Open requests” to try again.
-- Return to the home page. Read the access matrix.
+- Return to the home page. Return to inbox. Read the access matrix.
 - Requests is busy at the moment. Circuit provides the retry explanation.
 - Something went wrong on our side. Please try again in a moment.
 - The page link is invalid. Please return to the first page.

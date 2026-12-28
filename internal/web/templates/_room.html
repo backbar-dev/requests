@@ -52,5 +52,5 @@
 {{end}}
 
 {{define "room-outcome"}}
-<p>{{if eq .Data.Request.Status "closed"}}The enquiry is closed. {{end}}This request does not reserve the room.{{if .Data.Admin}} Check the calendar and tell the member whether the room is available.{{else if not .Site.ClubVisit}} Check the club’s reply for confirmation of the date and time.{{end}}</p>
+<p>{{if eq .Data.Request.Status "closed"}}The enquiry is closed. {{end}}This request does not reserve the room.{{if .Data.Admin}}{{if and (ne .Data.Request.Status "closed") (ne .Data.Request.Status "resolved")}} Check the calendar and tell the member whether the room is available.{{end}}{{else if not .Site.ClubVisit}} Check the club’s reply for confirmation of the date and time.{{end}}</p>
 {{end}}

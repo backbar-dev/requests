@@ -28,6 +28,8 @@ func (s *Server) wordRefused(w http.ResponseWriter, r *http.Request, ref wordfil
 			}
 			if demoMail && r.URL.Query().Get("mail") == "1" {
 				v.Letter = r.PostFormValue("letter")
+			} else {
+				s.composeLinks(r, &v)
 			}
 			s.render(w, r, status, "submit.html", "Send a request", v)
 			return

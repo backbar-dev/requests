@@ -68,7 +68,7 @@
     <h3>{{.Data.Request.AuthorName}}</h3>
     <p class="hint"><time datetime="{{.Data.Request.Created.Format "2006-01-02T15:04:05Z07:00"}}">{{date .Data.Request.Created}}</time></p>
     <p class="message-body">{{.Data.Request.Body}}</p>
-    {{if and .Site.ClubVisit (eq .Role "Member") (eq .Data.Request.ID "01KBP000000000000000000001")}}
+    {{if and .Site.ClubVisit (ne .Role "Volunteer") (eq .Data.Request.ID "01KBP000000000000000000001")}}
     <p><a href="https://register.demo.backbar.run/assets/SBSC-TRL-003{{if eq .Data.Origin "?example=gear"}}?via=kit{{end}}" rel="noreferrer">Inspect trolley 3 in Register</a></p>
     {{end}}
   </article>
