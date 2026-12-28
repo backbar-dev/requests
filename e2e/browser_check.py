@@ -17,7 +17,9 @@ Needs: pip install playwright && playwright install chromium
 """
 
 import sys
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
+from threading import Thread
 
 from playwright.sync_api import Error as PlaywrightError
 from playwright.sync_api import TimeoutError as PlaywrightTimeout
@@ -176,7 +178,8 @@ def check_demo_switch(browser):
     switch = "https://auth.demo.test/switch"
     script = Path(__file__).resolve().parents[1] / "internal/web/static/js/ux.js"
 
-    def check(*, elapsed=0, visit="first", action="Switch", reopens=False, account="Administrator", visible=True):
+    def check(*, elapsed=0, visit="first", action="Switch", reopens=False, account="Administrator", visible=True,
+              stopped=False):
         with browser.new_context(service_workers="block") as ctx:
             page = ctx.new_page()
             start = 1_700_000_000  # Playwright Python takes Unix seconds.
@@ -188,6 +191,7 @@ def check_demo_switch(browser):
             pages = {
                 thread: (header.format("first", "Member")
                          + f'<div id="thread-summary"><a href="{switch}">Other</a></div>'
+                         + f'<a href="{inbox}">Inbox</a>'
                          + ux + (automatic if action == "script" else "")),
                 switch: "<p>Switched</p>",
                 inbox: (header.format(visit, account)
@@ -198,20 +202,32 @@ def check_demo_switch(browser):
             }
 
             def serve(route):
-                if route.request.url == "https://requests.demo.test/ux.js":
+                if stopped and route.request.url == switch:
+                    route.fulfill(status=204)
+                elif route.request.url == "https://requests.demo.test/ux.js":
                     route.fulfill(path=script, content_type="text/javascript")
                 else:
                     route.fulfill(body=pages[route.request.url], content_type="text/html")
 
             page.route("**/*", serve)
             page.goto(thread)
-            if action == "keyboard":
-                page.get_by_role("link", name="Switch").press("Enter")
-            elif action != "script":
-                page.get_by_role("link", name=action).click()
-            expect(page.get_by_text("Switched")).to_be_visible()
-            page.clock.set_fixed_time(start + elapsed)
-            page.goto(inbox)
+            if stopped:
+                target = page.get_by_role("link", name="Inbox").bounding_box()
+                assert target
+                with page.expect_response(switch, timeout=5000) as response:
+                    page.get_by_role("link", name="Switch").click(no_wait_after=True)
+                assert response.value.status == 204
+                # Click without waiting for the switch to commit a page.
+                # A later visit must not reopen the previous enquiry.
+                page.mouse.click(target["x"] + target["width"] / 2, target["y"] + target["height"] / 2)
+            else:
+                if action == "keyboard":
+                    page.get_by_role("link", name="Switch").press("Enter")
+                elif action != "script":
+                    page.get_by_role("link", name=action).click()
+                expect(page.get_by_text("Switched")).to_be_visible()
+                page.clock.set_fixed_time(start + elapsed)
+                page.goto(inbox)
             if not visible:
                 expect(page.get_by_text("No enquiries")).to_be_visible()
                 return
@@ -229,6 +245,59 @@ def check_demo_switch(browser):
     check(visit="reset")
     check(action="script")
     check(action="Other")
+    check(stopped=True)
+    check_immediate_switch(browser, script, request_id)
+
+
+def check_immediate_switch(browser, script, request_id):
+    """Switch back to a member by redirect, with no sign-in page in between."""
+    # WebKit needs a real redirect. Two ports model the demo’s separate
+    # origins on one site. Keep Circuit’s opener policy: without it an
+    # outgoing pagehide can run early enough to hide a lost return.
+    class Handler(BaseHTTPRequestHandler):
+        def log_message(self, *args):
+            pass
+
+        def do_GET(self):
+            if self.server is auth and self.path == "/switch":
+                self.send_response(303)
+                self.send_header("Location", inbox)
+                self.end_headers()
+            elif self.server is app and self.path in files:
+                self.send_response(200)
+                self.send_header("Cross-Origin-Opener-Policy", "same-origin")
+                self.send_header("Content-Type", "text/javascript" if self.path == "/ux.js" else "text/html")
+                self.end_headers()
+                self.wfile.write(files[self.path])
+            else:
+                self.send_error(404)
+
+    address = ("127.0.0.1", 0)
+    with ThreadingHTTPServer(address, Handler) as app, ThreadingHTTPServer(address, Handler) as auth:
+        inbox = f"http://127.0.0.1:{app.server_port}/requests"
+        switch = f"http://127.0.0.1:{auth.server_port}/switch"
+        thread = f"/requests/{request_id}"
+        header = (f'<main><div class="actor-label" data-visit="one" data-account="{{}}">'
+                  f'<a class="demo-switch" href="{switch}">Switch</a></div>')
+        ux = '</main><script src="/ux.js"></script>'
+        row = f'<a id="request-{request_id}" class="queue-row-link" href="{thread}?from=inbox">Open</a>'
+        files = {
+            thread: (header.format("Administrator") + '<div id="thread-summary"></div>' + ux).encode(),
+            "/requests": (header.format("Member") + row + ux).encode(),
+            thread + "?from=inbox": b"<p>Reopened</p>",
+            "/ux.js": script.read_bytes(),
+        }
+        for server in (app, auth):
+            Thread(target=server.serve_forever, args=(0.05,), daemon=True).start()
+        try:
+            with browser.new_context(service_workers="block") as ctx:
+                page = ctx.new_page()
+                page.goto(f"{inbox}/{request_id}")
+                page.get_by_role("link", name="Switch").click()
+                expect(page.get_by_text("Reopened")).to_be_visible()
+        finally:
+            auth.shutdown()
+            app.shutdown()
 
 
 def check_reply_draft(browser):

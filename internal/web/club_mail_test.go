@@ -4,8 +4,11 @@ import (
 	"encoding/json"
 	"net/http"
 	"net/http/httptest"
+	"net/url"
 	"os"
+	"strings"
 	"testing"
+	"time"
 
 	"github.com/backbar-dev/circuit/testkit"
 )
@@ -66,25 +69,58 @@ func TestClubMailRoute(t *testing.T) {
 
 	// The public shell has no account. Only a signed visit to the app
 	// itself can select one of the two fictional inboxes.
-	for _, want := range []string{"", "member", "admin"} {
-		r := httptest.NewRequest(http.MethodHead, clubURL+"/requests", nil)
-		r.Header.Set("X-Club-Inbox", "1")
-		if want != "" {
-			id := testkit.Identity{Email: want + "@example.com", Roles: []string{"user"}}
-			if want == "admin" {
-				id.Roles = append(id.Roles, AdminRole)
-			}
-			id.Sign(r)
+	home := visit(demo, http.MethodGet, "/")
+	if home.Code != http.StatusOK || !strings.Contains(home.Body.String(), `id="cm-drawer"`) ||
+		!strings.Contains(home.Body.String(), `class="cm-start" href="/requests"`) || strings.Contains(home.Body.String(), `data-account=`) {
+		t.Fatalf("public page should offer the app link without selecting an inbox (HTTP %d)", home.Code)
+	}
+	member := testkit.Identity{Email: "member@example.com", Roles: []string{"user"}}
+	admin := testkit.Identity{Email: "admin@example.com", Roles: []string{"user", AdminRole}}
+	other := testkit.Identity{Email: "other@example.com"}
+	volunteer := testkit.Identity{Email: "volunteer@example.com", Roles: []string{VolunteerRole}}
+	for _, tc := range []struct {
+		id                   testkit.Identity
+		method, header, want string
+	}{
+		{testkit.Identity{}, http.MethodHead, "1", ""},
+		{member, http.MethodHead, "1", "member"},
+		{admin, http.MethodHead, "1", "admin"},
+		{other, http.MethodHead, "1", ""},
+		{volunteer, http.MethodHead, "1", ""},
+		{member, http.MethodGet, "1", ""},
+		{member, http.MethodHead, "", ""},
+		{member, http.MethodHead, "true", ""},
+	} {
+		r := httptest.NewRequest(tc.method, clubURL+"/requests", nil)
+		if tc.header != "" {
+			r.Header.Set("X-Club-Inbox", tc.header)
+		}
+		if tc.id.Email != "" {
+			tc.id.Sign(r)
 			demo.signer.Sign(r)
 		}
 		response := httptest.NewRecorder()
 		demo.ServeHTTP(response, r)
-		if got := response.Header().Get("X-Club-Inbox"); got != want {
-			t.Fatalf("selected inbox %q, want %q (status %d)", got, want, response.Code)
+		if got := response.Header().Get("X-Club-Inbox"); got != tc.want {
+			t.Fatalf("%s with marker %q and roles %v selected %q, want %q", tc.method, tc.header, tc.id.Roles, got, tc.want)
 		}
-		if want != "" && (response.Code != http.StatusNoContent || response.Header().Get("Cache-Control") != "private, no-store" || response.Body.Len() != 0) {
-			t.Fatalf("expected a private, empty HEAD for %s, got %d", want, response.Code)
+		if tc.id.Email == member.Email && tc.want == "" && response.Code != http.StatusOK {
+			t.Fatalf("%s with marker %q did not serve the normal page: %d", tc.method, tc.header, response.Code)
 		}
+		if tc.want != "" && (response.Code != http.StatusNoContent || response.Header().Get("Cache-Control") != "private, no-store" || response.Body.Len() != 0) {
+			t.Fatalf("expected a private, empty HEAD for %s, got %d", tc.want, response.Code)
+		}
+	}
+
+	fields := url.Values{
+		"demo_generation": {visitA}, "category": {"general"},
+		"title": {"Trolley update"}, "body": {"The launch trolley needs a check."},
+	}
+	submitted := demo.request(member, http.MethodPost, "/requests", fields, map[string]string{"Origin": clubURL})
+	assertResponse(t, submitted, http.StatusSeeOther, "")
+	refreshed := visit(demo, http.MethodGet, path)
+	if refreshed.Code != http.StatusOK || refreshed.Body.String() == w.Body.String() {
+		t.Fatalf("warm list did not reflect new request immediately (HTTP %d)", refreshed.Code)
 	}
 }
 
@@ -101,7 +137,10 @@ func checkMailReset(t *testing.T, s *Server, reset func()) {
 		t.Fatal("expected a populated inbox before reset")
 	}
 	deadline := s.clubInbox.until
-	if next := get(); next.Body.String() != first.Body.String() || s.clubInbox.until != deadline || deadline.IsZero() {
+	if left := time.Until(deadline); left <= 0 || left > 5*time.Second {
+		t.Fatalf("expected a warm result for at most five seconds, got %v", left)
+	}
+	if next := get(); next.Body.String() != first.Body.String() || s.clubInbox.until != deadline {
 		t.Fatal("second read did not reuse the current answer")
 	}
 	reset()
