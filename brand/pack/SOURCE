@@ -1,8 +1,8 @@
 # Copied by make pack from the release below. Do not edit: run make pack.
 module github.com/backbar-dev/label
-version v0.14.2
+version v0.14.3
 pack chartroom
-sum h1:yr9IMO33l3w+0Df0WYb0fWl9AZACN28GfsR4MlJNLGU=
+sum h1:kH/wT40nHO5s3vyyph4yjggjjpJuHx4gIdOf+YdYEHU=
 file brand.css 7144e83dd9a653b2993e4cf22559493dd0d8789316d6fad8e1852cc8db2bf4f6
 file brand.yaml 3d780ce8e49397e3e84b34b1bf166fb312a1e6e2406101c3e387d85ac674c531
 file icon.svg 63d9e69c3624753fe3d9bbacbd23d66aeb44eac831c9961a9a727db5927927fc
