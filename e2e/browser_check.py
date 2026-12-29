@@ -63,6 +63,7 @@ def sign_in(page, identity):
     if page.locator("input[name=team]").count():
         page.fill("input[name=team]", "browser-team")
     page.click("form button")
+    page.wait_for_url(BASE + "/")
 
 
 def has_notes(browser):
@@ -70,7 +71,6 @@ def has_notes(browser):
     ctx = browser.new_context()
     page = ctx.new_page()
     sign_in(page, "staff@example.org|user")
-    page.wait_for_load_state("networkidle")
     resp = page.goto(BASE + "/notes")
     ctx.close()
     return resp is not None and resp.status != 404
@@ -122,13 +122,12 @@ def main():
                 page = ctx.new_page()
                 if identity:
                     sign_in(page, identity)
-                    page.wait_for_load_state("networkidle")
                 seen = []
                 page.on("console", lambda m: seen.append(f"console {m.type}: {m.text}") if m.type in ("error", "warning") else None)
                 page.on("pageerror", lambda e: seen.append(f"page error: {e}"))
                 page.on("requestfailed", lambda r: seen.append(f"request failed: {r.url} ({r.failure})"))
                 resp = page.goto(BASE + path)
-                page.wait_for_load_state("networkidle")
+                page.evaluate("document.fonts.ready")
                 want = REFUSED.get((path, identity), 200)
                 if resp is None or resp.status != want:
                     seen.append(f"status {resp.status if resp else 'none'}")
@@ -413,7 +412,7 @@ def check_wide_table(browser):
     ctx = browser.new_context(viewport={"width": 390, "height": 900})
     page = ctx.new_page()
     page.goto(BASE + "/elements")
-    page.wait_for_load_state("networkidle")
+    page.evaluate("document.fonts.ready")
     widened = page.evaluate(
         """() => {
             const table = document.querySelector('.table-wrap table');
@@ -446,7 +445,6 @@ def check_notes_form(browser):
     errors = []
     page.on("console", lambda m: errors.append(m.text) if m.type == "error" else None)
     sign_in(page, "staff@example.org|user")
-    page.wait_for_load_state("networkidle")
     page.goto(BASE + "/notes")
     page.fill("#note-body", "Hello")
     counter = page.inner_text(".hint")
