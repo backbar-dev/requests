@@ -160,6 +160,9 @@
 
   let previous = [];
   async function refresh() {
+    // On a phone, wait until the reader actually opens Club mail.
+    // Without dialog support the ordinary details pane remains usable.
+    if (drawer.contains(body) && !drawer.open) return;
     pending?.abort();
     const request = new AbortController();
     pending = request;
@@ -244,8 +247,14 @@
     }
   }
   layout();
-  wide.addEventListener("change", layout);
-  launch?.addEventListener("click", () => drawer.showModal());
+  wide.addEventListener("change", () => {
+    layout();
+    if (wide.matches) refresh();
+  });
+  launch?.addEventListener("click", () => {
+    drawer.showModal();
+    refresh();
+  });
   drawer.querySelector("button").addEventListener("click", () => drawer.close());
   drawer.addEventListener("cancel", e => {
     if (active) {
