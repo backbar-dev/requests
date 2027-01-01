@@ -1,5 +1,5 @@
 // Club mail is public demo activity. Fetch without the visitor's credentials.
-// A page without an identity can check this app's signed-in landing path.
+// Guests use the ordinary link to open the app. Never probe a protected page.
 (() => {
   "use strict";
   const rail = document.querySelector("details.cm-mail");
@@ -17,8 +17,6 @@
   const drawer = document.querySelector("#cm-drawer");
   const launch = document.querySelector("#cm-launch");
   const wide = matchMedia("(min-width: 75rem)");
-  const start = inbox.querySelector(".cm-start");
-  const heading = inbox.querySelector(".cm-heading");
   const apps = {requests: "Requests", bookings: "Bookings", register: "Register"};
   const id = /^[0-7][0-9A-HJKMNP-TV-Z]{25}$/;
   const date = new Intl.DateTimeFormat("en-AU", {
@@ -60,24 +58,6 @@
       source: apps[app] + (item.sample ? " · Example" : ""),
       at: item.at, record: item.record
     };
-  }
-
-  async function selectInbox(signal) {
-    if (!start) return body.dataset.account;
-    // Never follow a guest's redirect to sign-in. The ordinary link
-    // remains available if this app cannot select either demo inbox.
-    const path = start.getAttribute("href");
-    if (!["/assets", "/bookings", "/requests"].includes(path)) return;
-    try {
-      const response = await fetch(path, {
-        method: "HEAD", headers: {"X-Club-Inbox": "1", Accept: "application/json"},
-        credentials: "same-origin", redirect: "error", mode: "same-origin",
-        cache: "no-store", referrerPolicy: "no-referrer", signal
-      });
-      if (response.status === 204) return response.headers.get("X-Club-Inbox");
-    } catch {
-      // Offline, timed out or redirected.
-    }
   }
 
   async function read(app, account, signal) {
@@ -160,6 +140,8 @@
 
   let previous = [];
   async function refresh() {
+    const account = body.dataset.account;
+    if (account !== "member" && account !== "admin") return;
     // On a phone, wait until the reader actually opens Club mail.
     // Without dialog support the ordinary details pane remains usable.
     if (drawer.contains(body) && !drawer.open) return;
@@ -168,19 +150,6 @@
     pending = request;
     const timer = setTimeout(() => request.abort(), 4500);
     if (!previous.length) status.textContent = "Opening inbox…";
-    if (start) start.hidden = true;
-    const account = await selectInbox(request.signal);
-    if (pending !== request || (account !== "member" && account !== "admin")) {
-      clearTimeout(timer);
-      if (pending === request) {
-        pending = null;
-        reset();
-      }
-      return;
-    }
-    if (start) {
-      heading.textContent = account === "admin" ? "Administrator inbox" : "Member inbox";
-    }
     const sources = Object.keys(apps);
     const replies = await Promise.allSettled(sources.map(app => read(app, account, request.signal)));
     clearTimeout(timer);
@@ -283,10 +252,6 @@
     showList(false);
     status.textContent = "";
     count.hidden = retry.hidden = true;
-    if (start) {
-      heading.textContent = "Inbox";
-      start.hidden = false;
-    }
   }
   window.addEventListener("pagehide", () => {
     pending?.abort();
