@@ -57,8 +57,8 @@ func TestClubMailRoute(t *testing.T) {
 		t.Fatalf("unexpected demo response: %d, %q, %q", w.Code, w.Header().Get("Content-Type"), w.Header().Get("Cache-Control"))
 	}
 	var letters []clubLetter
-	if err := json.Unmarshal(w.Body.Bytes(), &letters); err != nil || len(letters) != 9 {
-		t.Fatalf("got %d demo notices, want 9 (error %v)", len(letters), err)
+	if err := json.Unmarshal(w.Body.Bytes(), &letters); err != nil || len(letters) != 11 {
+		t.Fatalf("got %d demo notices, want 11 (error %v)", len(letters), err)
 	}
 	if q := visit(demo, http.MethodGet, path+"?account=admin&limit=1"); q.Code != w.Code || q.Body.String() != w.Body.String() {
 		t.Fatal("query changed the public list")

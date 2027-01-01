@@ -11,9 +11,9 @@ import (
 // ClubMessage is public demo metadata. No supplied text or byline crosses
 // the store boundary.
 type ClubMessage struct {
-	Record, Comment, Category string
-	ToMember                  bool
-	At                        time.Time
+	Record, Comment, Category, Status string
+	ToMember                          bool
+	At                                time.Time
 }
 
 func clubRecordID(id string) bool {
@@ -49,29 +49,31 @@ func (s *Store) ClubMessages(ctx context.Context, requests, comments, changes ow
 	), events AS (
 		SELECT request_id, id, created_at,
 			CASE WHEN author_name IN ('Sailing committee', 'admin@example.com') THEN 1
-			     WHEN author_name IN ('Member', 'member@example.com') THEN 0 END AS to_member
+			     WHEN author_name IN ('Member', 'member@example.com') THEN 0 END AS to_member,
+			'' AS status
 		FROM comments WHERE ` + cw + `
 		UNION ALL
-		SELECT request_id, id, created_at, NULL FROM status_changes WHERE ` + sw + `
+		SELECT request_id, id, created_at, CASE WHEN status = 'resolved' THEN 1 END, status
+		FROM status_changes WHERE ` + sw + `
 	), ranked AS (
 		SELECT *, row_number() OVER (PARTITION BY request_id ORDER BY created_at DESC, id DESC) AS position
 		FROM events
 	), notices AS (
-		SELECT id AS record, '' AS comment, category, created_at, 0 AS to_member FROM visible
+		SELECT id AS record, '' AS comment, '' AS status, category, created_at, 0 AS to_member FROM visible
 		UNION ALL
-		SELECT v.id, e.id, v.category, e.created_at, e.to_member
+		SELECT v.id, e.id, e.status, v.category, e.created_at, e.to_member
 		FROM ranked e JOIN visible v ON v.id = e.request_id
 		WHERE e.position <= ? AND e.to_member IS NOT NULL
 	), recipients AS (
 		SELECT *, row_number() OVER (PARTITION BY to_member ORDER BY created_at DESC, record DESC, comment DESC) AS recipient_rank
 		FROM notices
 	), chosen AS (
-		SELECT record, comment, category, created_at, to_member FROM recipients
+		SELECT record, comment, status, category, created_at, to_member FROM recipients
 		ORDER BY (recipient_rank = 1) DESC, created_at DESC, record DESC, comment DESC LIMIT 20
 	), generation AS (
 		SELECT coalesce((` + readGeneration + `) = ?, 0) AS current_visit
 	)
-	SELECT current_visit, coalesce(record,''), coalesce(comment,''), coalesce(category,''), coalesce(created_at,''), coalesce(to_member,0)
+	SELECT current_visit, coalesce(record,''), coalesce(comment,''), coalesce(status,''), coalesce(category,''), coalesce(created_at,''), coalesce(to_member,0)
 	FROM generation LEFT JOIN chosen ON current_visit
 	ORDER BY created_at DESC, record DESC, comment DESC`
 	args = append(args, ca...)
@@ -86,7 +88,7 @@ func (s *Store) ClubMessages(ctx context.Context, requests, comments, changes ow
 		var current bool
 		var m ClubMessage
 		var at string
-		if err := rows.Scan(&current, &m.Record, &m.Comment, &m.Category, &at, &m.ToMember); err != nil {
+		if err := rows.Scan(&current, &m.Record, &m.Comment, &m.Status, &m.Category, &at, &m.ToMember); err != nil {
 			return nil, err
 		}
 		if !current {

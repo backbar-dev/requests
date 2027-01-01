@@ -15,7 +15,7 @@ import (
 var (
 	clubMailRequests = ownership.Unrestricted("requests", "The public South Bay demo lists only request references, categories and times for fictional member enquiries.")
 	clubMailComments = ownership.Unrestricted("comments", "The public South Bay demo uses reply references and times to show activity between its two fictional accounts without publishing comment text or names.")
-	clubMailChanges  = ownership.Unrestricted("status_changes", "The public South Bay demo counts status changes against the conversation history limit so that reply links still open visible comments.")
+	clubMailChanges  = ownership.Unrestricted("status_changes", "The public South Bay demo preserves conversation history limits and lists fixed resolution notices for member-owned requests.")
 )
 
 // Reserve the two public bylines for the demo accounts. The comment grant
@@ -57,7 +57,15 @@ func matchesClubNotice(query url.Values, request store.Request, entries []store.
 		return false
 	}
 	if !query.Has("reply") {
-		return at == request.Created.UnixMilli()
+		if at == request.Created.UnixMilli() {
+			return true
+		}
+		for _, e := range entries {
+			if e.Status == store.Resolved && at == e.When.UnixMilli() {
+				return true
+			}
+		}
+		return false
 	}
 	for _, e := range entries {
 		if e.ID == query.Get("reply") && e.Status == "" && at == e.When.UnixMilli() {
@@ -78,8 +86,20 @@ func (s *Server) clubLetters(ctx context.Context) ([]clubLetter, error) {
 	letters := make([]clubLetter, 0, len(messages))
 	for _, m := range messages {
 		enquiry, sample := sampleEnquiries[m.Record]
+		category := map[string]string{"general": "General", "administration": "Administration", "maintenance": "Maintenance"}[m.Category]
+		if category == "" {
+			continue
+		}
+		if m.Status == store.Resolved {
+			letters = append(letters, clubLetter{
+				Account: "member", Kind: "request", Record: m.Record, At: m.At.UnixMilli(),
+				Subject: category + " request resolved · " + m.Record[len(m.Record)-6:],
+				Body:    "The club marked this request as resolved. Open it to review the result.",
+				Sample:  sample,
+			})
+			continue
+		}
 		if !sample {
-			category := map[string]string{"general": "General", "maintenance": "Maintenance", "administration": "Administration"}[m.Category]
 			enquiry.subject = category + " request"
 			enquiry.body = "A member sent the committee a new request."
 		}

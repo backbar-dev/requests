@@ -28,7 +28,7 @@ The conversation keeps an unsent comment and its form key together in the page. 
 3. The sign-in service assigns the app roles to the three demonstration personas.
 4. provisional: members see their own requests, volunteers see assigned maintenance requests and administrators see the club inbox. Only the sender confirms resolution.
 5. South Bay demo only. The data class is personal because Requests stores names and email addresses. Use invented details only. Never enter real or sensitive information. The shared demo requires a scheduled reset before activation.
-6. South Bay demo only. Only club administrators can view its unresolved report, on screen only. No CSV download, status mail, external delivery or optional Front desk events are enabled for this increment. A future private demo inbox is separate.
+6. South Bay demo only. Only club administrators can view its unresolved report, on screen only. A member sees a fixed notice in Club mail when the club records a resolution. CSV download, status email, external delivery and optional Front desk events stay off. A future private demo inbox is separate.
 7. No card opens signed-in pages in the demonstration.
 
 The starter table has no reader or writer in Requests. Keep every migration already recorded. Before retiring the empty table, refuse to start on any starter file or any campus file with rows in `notes`. Keep the original file for rollback. The administrator’s `internal_notes` belong to requests and remain in place.
@@ -49,7 +49,7 @@ provisional: in the local demonstration a clubroom form goes directly to adminis
 
 ## Connections
 
-The [connections](connections.md) page lists the app's declared services. The [privacy notice](privacy.md) describes demo retention and the on-screen report and proposed status messages.
+The [connections](connections.md) page lists the app's declared services. The [privacy notice](privacy.md) describes demo retention and the on-screen report and status messages. Club mail opens the original request only when the resolution time matches a visible entry in its history.
 
 In the Chartroom demonstration, the unresolved report counts submissions and work in progress on the current page. It suggests the highest priority submitted request on that page, then the oldest by submission time. This leaves the report order and pagination unchanged. The administrator chooses whether to start work.
 

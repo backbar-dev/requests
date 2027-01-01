@@ -265,17 +265,25 @@ func (s *Server) savedPath(r *http.Request, path, saved string) string {
 }
 
 // Reference shortens display text only. Links always use the full ID.
-// A six-character ending is useful only when it identifies one row.
+// Extend the ending as needed to distinguish rows on this page; if no shorter
+// suffix works, keep the complete ID so the reference remains unambiguous.
 func (v inboxView) Reference(id string) string {
-	const length = 6
-	if len(id) <= length {
+	const minimum = 6
+	if len(id) <= minimum {
 		return id
 	}
-	suffix := id[len(id)-length:]
-	for _, item := range v.Items {
-		if item.ID != id && strings.HasSuffix(item.ID, suffix) {
-			return id
+	for length := minimum; length < len(id); length++ {
+		suffix := id[len(id)-length:]
+		unique := true
+		for _, item := range v.Items {
+			if item.ID != id && strings.HasSuffix(item.ID, suffix) {
+				unique = false
+				break
+			}
+		}
+		if unique {
+			return suffix
 		}
 	}
-	return suffix
+	return id
 }

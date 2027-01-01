@@ -4,6 +4,7 @@ import (
 	"errors"
 	"fmt"
 	"net/http"
+	"net/url"
 	"os"
 	"strings"
 	"testing"
@@ -49,7 +50,11 @@ func TestClubLetters(t *testing.T) {
 			}
 			switch l.Kind {
 			case "request":
-				if l.Account != "admin" || l.Comment != "" {
+				if strings.Contains(l.Subject, " request resolved · ") {
+					if l.Account != "member" || l.Comment != "" || l.Body != "The club marked this request as resolved. Open it to review the result." {
+						t.Fatal("incorrect member resolution notice")
+					}
+				} else if l.Account != "admin" || l.Comment != "" {
 					t.Fatal("incorrect request notice")
 				}
 			case "reply":
@@ -65,7 +70,8 @@ func TestClubLetters(t *testing.T) {
 	counts := map[string]int{}
 	foundBriefing := false
 	foundEnquiryNotice := false
-	for _, l := range inbox(9) {
+	foundGeneralResolution := false
+	for _, l := range inbox(11) {
 		if !l.Sample {
 			t.Fatal("unmarked sample")
 		}
@@ -94,6 +100,20 @@ func TestClubLetters(t *testing.T) {
 			}
 			foundEnquiryNotice = l.Account == "admin"
 		}
+		if strings.Contains(l.Subject, " request resolved · ") {
+			if l.Record == "01KBP000000000000000000004" {
+				foundGeneralResolution = l.Account == "member" && l.Sample &&
+					l.Subject == "General request resolved · 000004"
+			}
+			for _, ms := range []int64{l.At, l.At - 1} {
+				target := fmt.Sprintf("/requests/%s?notice=%d", l.Record, ms)
+				res := server.request(member, http.MethodGet, target, nil, nil)
+				gone := ms != l.At
+				if res.Code != http.StatusOK || strings.Contains(res.Body.String(), "That message is no longer") != gone {
+					t.Errorf("resolution notice at %d opened the wrong conversation (status %d)", ms, res.Code)
+				}
+			}
+		}
 	}
 	if !foundBriefing {
 		t.Fatal("missing the committee’s question about the junior briefing")
@@ -101,7 +121,10 @@ func TestClubLetters(t *testing.T) {
 	if !foundEnquiryNotice {
 		t.Fatal("missing the administrator’s launching trolley enquiry notice")
 	}
-	if counts["admin"] != 6 || counts["member"] != 3 {
+	if !foundGeneralResolution {
+		t.Fatal("missing the member’s general request resolution notice")
+	}
+	if counts["admin"] != 6 || counts["member"] != 5 {
 		t.Fatal("incorrect sample recipients")
 	}
 
@@ -127,7 +150,7 @@ func TestClubLetters(t *testing.T) {
 	question := reply(member, s.commentByline(m))
 	answer := reply(admin, s.commentByline(a))
 	reply(admin, "Unknown visitor")
-	latest := inbox(11)
+	latest := inbox(13)
 	if latest[0].Subject != "Re: Launching trolley 3 · 000001" || latest[0].Body != "The sailing committee replied to your request." {
 		t.Fatal("new reply should retain the thread subject without repeating the sample report")
 	}
@@ -160,7 +183,7 @@ func TestClubLetters(t *testing.T) {
 	}
 	submit(testkit.Identity{Email: "other@example.com", Roles: []string{"user"}})
 	created := submit(member)
-	if l := inbox(12)[0]; l.Record != created || l.Sample || l.At != when.UnixMilli() || l.Subject != "General request · "+created[20:] {
+	if l := inbox(14)[0]; l.Record != created || l.Sample || l.At != when.UnixMilli() || l.Subject != "General request · "+created[20:] {
 		t.Fatal("new request metadata mismatch")
 	}
 	for range 25 {
@@ -198,5 +221,82 @@ func TestClubLettersEmptyDemo(t *testing.T) {
 	s := newServer(t, nativeSite, clubDataset(t, visitA)).app
 	if got, err := s.clubLetters(t.Context()); err != nil || len(got) != 0 {
 		t.Fatal("empty demo should have no activity")
+	}
+}
+
+func TestClubResolutionNoticeReopensOnlyTheMatchingMemberRequest(t *testing.T) {
+	testkit.SkipInMutationRun(t)
+	seed, err := os.ReadFile("../../cmd/seed/testdata/requests.sql")
+	if err != nil {
+		t.Fatal(err)
+	}
+	server := newServer(t, nativeSite, clubDataset(t, visitA, string(seed)))
+	s := server.app
+	member := testkit.Identity{Email: "member@example.com", Roles: []string{"user"}}
+	admin := testkit.Identity{Email: "admin@example.com", Roles: []string{"user", AdminRole}}
+	now := time.Date(2026, 12, 20, 12, 0, 0, 0, time.UTC)
+	s.store.WithClock(func() time.Time { return now })
+
+	grant, err := s.own.Create(member.Context(t.Context()), store.Requests)
+	if err != nil {
+		t.Fatal(err)
+	}
+	created, err := s.store.AddRequest(member.Context(t.Context()), grant, "Member", store.Submission{
+		Title: "PRIVATE repair title", Body: "PRIVATE repair description", Category: "maintenance",
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	now = now.Add(time.Second)
+	assertResponse(t, server.request(admin, http.MethodPost, "/requests/"+created.ID+"/progress", url.Values{
+		"status": {store.InProgress}, "demo_generation": {visitA},
+	}, map[string]string{"Origin": clubURL}), http.StatusSeeOther, "")
+	beforeResolution, err := s.clubLetters(t.Context())
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, letter := range beforeResolution {
+		if letter.Record == created.ID && strings.HasPrefix(letter.Subject, "Maintenance request resolved · ") {
+			t.Fatal("in-progress work produced a resolution notice")
+		}
+	}
+	now = now.Add(time.Second)
+	resolutionAt := now.UnixMilli()
+	assertResponse(t, server.request(admin, http.MethodPost, "/requests/"+created.ID+"/progress", url.Values{
+		"status": {store.Resolved}, "demo_generation": {visitA},
+	}, map[string]string{"Origin": clubURL}), http.StatusSeeOther, "")
+
+	letters, err := s.clubLetters(t.Context())
+	if err != nil {
+		t.Fatal(err)
+	}
+	var found *clubLetter
+	for i := range letters {
+		if letters[i].Record == created.ID && strings.HasPrefix(letters[i].Subject, "Maintenance request resolved · ") {
+			found = &letters[i]
+		}
+	}
+	if found == nil || found.Account != "member" || found.Kind != "request" || found.Comment != "" || found.At != resolutionAt ||
+		found.Subject != "Maintenance request resolved · "+created.ID[20:] ||
+		found.Body != "The club marked this request as resolved. Open it to review the result." || found.Sample ||
+		strings.Contains(found.Subject+found.Body, "PRIVATE") {
+		t.Fatalf("unexpected resolution notice: %+v", found)
+	}
+
+	for _, tc := range []struct {
+		stamp int64
+		valid bool
+	}{{resolutionAt, true}, {resolutionAt - 1, false}} {
+		res := server.request(member, http.MethodGet,
+			fmt.Sprintf("/requests/%s?notice=%d", created.ID, tc.stamp), nil, nil)
+		unavailable := strings.Contains(res.Body.String(), "That message is no longer")
+		if res.Code != http.StatusOK || unavailable == tc.valid {
+			t.Fatalf("resolution notice at %d did not validate against its request (HTTP %d)", tc.stamp, res.Code)
+		}
+	}
+	wrongRequest := server.request(member, http.MethodGet,
+		fmt.Sprintf("/requests/01KBP000000000000000000001?notice=%d", resolutionAt), nil, nil)
+	if wrongRequest.Code != http.StatusOK || !strings.Contains(wrongRequest.Body.String(), "That message is no longer") {
+		t.Fatal("resolution time was accepted for a different request")
 	}
 }

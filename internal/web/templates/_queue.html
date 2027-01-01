@@ -44,9 +44,7 @@
               {{if index $.Data.RoomOverlap .ID}}<p><strong>Overlapping enquiry on this page</strong></p>{{end}}
               {{with $.Data.RoomSummary $i}}<p>{{.}}</p>{{else}}{{with index $.Data.Cues .ID}}<p><strong>{{.}}</strong></p>{{end}}{{end}}
               {{if $showID}}
-              {{if eq $.Role "Member"}}
-              <p class="request-reference"><span aria-hidden="true">Reference <span class="figures">{{$.Data.Reference .ID}}</span></span><span class="visually-hidden">Request ID <span class="figures">{{.ID}}</span></span></p>
-              {{else}}{{template "request-id" .ID}}{{end}}
+              <p class="request-reference">Reference <span class="figures">{{$.Data.Reference .ID}}</span></p>
               {{end}}
               <p class="hint">{{label .Category}}{{if .Resource}} · {{label .Resource}}{{end}}{{if $.Data.Admin}} · {{.AuthorName}}{{end}}{{with index $.Data.CommentCounts .ID}} · <strong>{{.}} {{if eq . 1}}comment{{else}}comments{{end}}</strong>{{end}}</p>
             </div>
