@@ -2,9 +2,20 @@
 {{if and .Mail (not .Data.Admin)}}{{template "club-mail" .}}{{else}}
 <div class="request-workspace">
   <header class="page-head requests-heading">
-    <div>
-      <h1>{{.Data.Heading}}</h1>
-      <p class="lede">{{with .Data.Latest}}<a href="{{.}}">Latest requests</a>{{else}}{{.Data.Lead}}{{end}}</p>
+    <div class="signal-heading">
+      {{if eq .Site.Pack "chartroom"}}
+        <svg class="signal-heading-art" width="64" height="64" viewBox="0 0 64 64" aria-hidden="true" focusable="false">
+          <rect x="3" y="3" width="58" height="58" rx="18" fill="var(--brand-accent-1-tint)"/>
+          <path d="M19 46V15M16 46h33" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/>
+          <path d="M21 16h27l-9 8 9 8H21z" fill="var(--brand-primary)" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/>
+          <path d="M26 19h12l-5 5 5 5H26z" fill="var(--brand-on-primary)"/>
+          <path d="M23 37c3-3 6-3 9 0s6 3 9 0 6-3 9 0" fill="none" stroke="var(--brand-accent-1)" stroke-width="2" stroke-linecap="round"/>
+        </svg>
+      {{end}}
+      <div>
+        <h1>{{.Data.Heading}}</h1>
+        <p class="lede">{{with .Data.Latest}}<a href="{{.}}">Latest requests</a>{{else}}{{.Data.Lead}}{{end}}</p>
+      </div>
     </div>
     {{if .RequestDialog}}
     <div class="compose-action" x-data="requestDialog">

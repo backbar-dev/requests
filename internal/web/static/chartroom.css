@@ -1,7 +1,7 @@
 /* Requests layout adapted from the Chartroom gallery's queue and work log.
    Colour, type and focus tokens come from the copied Label pack. */
 .cr {
-  --chartroom-plane: color-mix(in srgb, var(--brand-primary-tint) 56%, var(--brand-ground));
+  --chartroom-plane: color-mix(in srgb, var(--brand-accent-1-tint) 27%, var(--brand-ground));
   --chartroom-radius: 1.5rem;
   background: var(--chartroom-plane);
 }
@@ -10,6 +10,8 @@
   max-width: 88rem;
   padding: clamp(1.5rem, 3.4vw, 3.5rem) clamp(1rem, 3.5vw, 3.25rem) 3.5rem;
 }
+
+.cr .page > .hint[role="note"] { margin-bottom: 1.25rem; max-width: none; }
 
 .cr .request-workspace {
   max-inline-size: 72rem;
@@ -36,6 +38,8 @@
   margin: 0 0 1.5rem;
   align-items: flex-start;
   gap: .75rem 1.25rem;
+  padding-block-start: 1rem;
+  border-top: 1px solid var(--brand-rule);
 }
 
 .cr .request-workspace h1 {
@@ -49,10 +53,36 @@
   font-size: var(--text-body);
 }
 
+.cr .signal-heading {
+  display: flex;
+  align-items: center;
+  gap: .75rem;
+  min-inline-size: 0;
+}
+
+.cr .signal-heading-art {
+  inline-size: 4rem;
+  block-size: 4rem;
+  flex: none;
+  color: var(--brand-ink);
+}
+
+.cr .signal-heading > div {
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
+}
+
 .cr .request-workspace .button {
   border-radius: 100vmax;
   white-space: normal;
   overflow-wrap: anywhere;
+}
+
+.cr .requests-heading > .button,
+.cr .requests-heading .compose-action > .button {
+  min-block-size: 3.25rem;
+  padding-inline: 1.25rem;
+  font-weight: 700;
 }
 
 .cr .request-queue,
@@ -362,6 +392,12 @@ html:has(#compose-dialog[open]) { overflow: hidden; }
 
 .cr .request-form .field {
   min-inline-size: 0;
+  margin-block-end: 1rem;
+}
+
+.cr .request-form.stack > * + *,
+.cr #hire.stack > * + * {
+  margin-block-start: 1rem;
 }
 
 .cr .request-form .field :is(input, textarea, select) {
@@ -412,6 +448,22 @@ html:has(#compose-dialog[open]) { overflow: hidden; }
   .cr .request-workspace .requests-heading {
     flex-wrap: wrap;
     margin-block-end: 1rem;
+  }
+
+  .cr .signal-heading {
+    gap: .625rem;
+  }
+
+  .cr .signal-heading-art {
+    inline-size: 3rem;
+    block-size: 3rem;
+  }
+
+  .cr .requests-heading > .button,
+  .cr .requests-heading .compose-action,
+  .cr .requests-heading .compose-action > .button {
+    flex: 1 1 100%;
+    inline-size: 100%;
   }
 
   .cr .queue-list {
