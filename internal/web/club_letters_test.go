@@ -224,6 +224,33 @@ func TestClubLettersEmptyDemo(t *testing.T) {
 	}
 }
 
+func TestLiveResolutionOfExampleRequest(t *testing.T) {
+	testkit.SkipInMutationRun(t)
+	seed, err := os.ReadFile("../../cmd/seed/testdata/requests.sql")
+	if err != nil {
+		t.Fatal(err)
+	}
+	server := newServer(t, nativeSite, clubDataset(t, visitA, string(seed)))
+	admin := testkit.Identity{Email: "admin@example.com", Roles: []string{"user", AdminRole}}
+	const id = "01KBP000000000000000000002"
+	assertResponse(t, server.request(admin, http.MethodPost, "/requests/"+id+"/progress", url.Values{
+		"status": {store.Resolved}, "demo_generation": {visitA},
+	}, map[string]string{"Origin": clubURL}), http.StatusSeeOther, "")
+	letters, err := server.app.clubLetters(t.Context())
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, letter := range letters {
+		if letter.Record == id && strings.Contains(letter.Subject, "request resolved") {
+			if letter.Sample || letter.Account != "member" {
+				t.Fatal("the member should see a fresh resolution, even for an example request")
+			}
+			return
+		}
+	}
+	t.Fatal("missing resolution for the example request")
+}
+
 func TestClubResolutionNoticeReopensOnlyTheMatchingMemberRequest(t *testing.T) {
 	testkit.SkipInMutationRun(t)
 	seed, err := os.ReadFile("../../cmd/seed/testdata/requests.sql")

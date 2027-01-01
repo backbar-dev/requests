@@ -44,6 +44,13 @@ var sampleEnquiries = map[string]struct{ subject, body string }{
 	"01KBP000000000000000000006": {"Wednesday clubroom hire", "A group of 24 needs the galley and access from 10.15 am for an 11 am start."},
 }
 
+// Only the two original decisions belong to the example. Committee
+// actions during this visit are live even on a preloaded request.
+var sampleResolutions = map[string]string{
+	"01KBP000000000000000000003": "01KBP000000000000000000033",
+	"01KBP000000000000000000004": "01KBP000000000000000000035",
+}
+
 var sampleReplies = map[string]string{
 	"01KBP000000000000000000011": "There’s room for all 30. Which day and time should we check?",
 	"01KBP000000000000000000012": "Rack 2 has a new label. Can you see it from the shed door?",
@@ -95,7 +102,7 @@ func (s *Server) clubLetters(ctx context.Context) ([]clubLetter, error) {
 				Account: "member", Kind: "request", Record: m.Record, At: m.At.UnixMilli(),
 				Subject: category + " request resolved · " + m.Record[len(m.Record)-6:],
 				Body:    "The club marked this request as resolved. Open it to review the result.",
-				Sample:  sample,
+				Sample:  m.Comment != "" && sampleResolutions[m.Record] == m.Comment,
 			})
 			continue
 		}
