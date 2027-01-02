@@ -22,4 +22,4 @@ The app's code reads every person's records in these places, for the reasons giv
 |---|---|
 | Comments | The public South Bay demo uses reply references and times to show activity between its two fictional accounts without publishing comment text or names. |
 | Requests | The public South Bay demo lists only request references, categories and times for fictional member enquiries. |
-| Status changes | The public South Bay demo counts status changes against the conversation history limit so that reply links still open visible comments. |
+| Status changes | The public South Bay demo preserves conversation history limits and lists fixed resolution notices for member-owned requests. |

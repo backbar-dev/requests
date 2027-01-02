@@ -27,4 +27,4 @@ Any copies downloaded from an earlier version remain with the person who saved t
 
 ## Deliveries
 
-South Bay keeps status mail and external delivery off. The two optional Front desk event keys remain declared but inactive. Leave both event settings unset. A future private demo inbox is outside this increment.
+South Bay keeps status email and external delivery off. The public demonstration Club mail list shows a fixed notice in the member inbox when the club resolves a request. The notice opens that request and includes only the category, request reference and time. It carries no request text, identity, replies or internal notes. The two optional Front desk event keys remain declared but inactive. Leave both event settings unset. A future private demo inbox is outside this increment.

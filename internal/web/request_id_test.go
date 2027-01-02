@@ -35,6 +35,7 @@ func TestChartroomRequestID(t *testing.T) {
 	}
 	bodies := map[string]string{front: "Front wheel", rear: "Rear wheel"}
 	links := regexp.MustCompile(`(?s)<a class="queue-row-link" href="([^"]+)"[^>]*>(.*?)</a>`)
+	reference := regexp.MustCompile(`Reference <span class="figures">([^<]+)</span>`)
 	check := func(who testkit.Identity, list, suffix string, order ...string) {
 		t.Helper()
 		queue := s.request(who, "GET", list, nil, nil)
@@ -45,19 +46,27 @@ func TestChartroomRequestID(t *testing.T) {
 		if len(rows) != len(order) {
 			t.Fatalf("%s: unexpected row count %d", list, len(rows))
 		}
+		references := make(map[string]bool, len(order))
 		for i, path := range order {
 			href, row := rows[i][1], rows[i][2]
-			cue := `Request ID <span class="figures">` + strings.TrimPrefix(path, "/requests/") + `</span>`
-			if href != path+suffix || !strings.Contains(row, cue) || strings.Count(row, "Request ID ") != 1 {
-				t.Fatalf("%s row %d: full ID and destination must match the same submission", list, i)
+			id := strings.TrimPrefix(path, "/requests/")
+			foundReference := reference.FindStringSubmatch(row)
+			if href != path+suffix || len(foundReference) != 2 || foundReference[1] == id || len(foundReference[1]) >= len(id) ||
+				strings.Contains(row, id) || strings.Contains(row, "Request ID") {
+				t.Fatalf("%s row %d: short reference and destination must match the same submission", list, i)
 			}
+			references[foundReference[1]] = true
 			detail := s.request(who, "GET", href, nil, nil)
 			assertResponse(t, detail, 200, bodies[path])
 			_, rest, ok := strings.Cut(detail.Body.String(), `<header class="page-head requests-heading">`)
 			header, _, end := strings.Cut(rest, `</header>`)
-			if !ok || !end || !strings.Contains(header, cue) {
+			detailCue := `Request ID <span class="figures">` + id + `</span>`
+			if !ok || !end || !strings.Contains(header, detailCue) {
 				t.Fatalf("%s row %d: missing thread ID", list, i)
 			}
+		}
+		if len(references) != len(order) {
+			t.Fatalf("%s: matching titles need distinct references", list)
 		}
 	}
 	both := func(first, second string) {

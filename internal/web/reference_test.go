@@ -17,6 +17,9 @@ func TestInboxReferences(t *testing.T) {
 	const first = "01KBP000000000000000000001"
 	const second = "01KBP000000000000001000001"
 	v.Items = []store.Request{{ID: first, Title: "Clubroom", Status: store.Submitted}, {ID: second, Title: "Clubroom", Status: store.Submitted}}
+	if a, b := v.Reference(first), v.Reference(second); a == b || len(a) >= len(first) || len(b) >= len(second) {
+		t.Fatalf("ambiguous rows need distinct short references: %q and %q", a, b)
+	}
 	v.preparePreview(httptest.NewRequest("GET", "/admin?returning="+second, nil))
 	var buf strings.Builder
 	if err := s.pages.byName["_partials"].ExecuteTemplate(&buf, "queue-results", view{Site: Site{Pack: "chartroom"}, Role: "Administrator", Data: v}); err != nil {
@@ -24,12 +27,13 @@ func TestInboxReferences(t *testing.T) {
 	}
 	html := buf.String()
 	for _, id := range []string{first, second} {
-		if !strings.Contains(html, `Preview <span class="figures">`+id+`</span>`) {
+		ref := v.Reference(id)
+		if !strings.Contains(html, `Preview <span class="figures">`+ref+`</span>`) {
 			t.Errorf("ambiguous preview for %s", id)
 		}
 	}
-	if !strings.Contains(html, `Request preview · <span class="figures">`+second+`</span>`) {
-		t.Error("selection missing full reference")
+	if !strings.Contains(html, `Request preview · <span class="figures">`+v.Reference(second)+`</span>`) {
+		t.Error("selection missing reference")
 	}
 }
 
