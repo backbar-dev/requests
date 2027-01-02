@@ -112,6 +112,15 @@
     body.scrollTop = 0;
     back.focus({preventScroll: true});
   }
+  function focusRow(target) {
+    target.focus({preventScroll: true});
+    // A delivery may have moved the row. Only scroll the mail list.
+    if (list.contains(target)) {
+      const row = target.getBoundingClientRect(), view = body.getBoundingClientRect();
+      if (row.top < view.top) body.scrollTop -= view.top - row.top;
+      else if (row.bottom > view.bottom) body.scrollTop += row.bottom - view.bottom;
+    }
+  }
   function showList(focus) {
     active = null;
     note.hidden = true;
@@ -121,13 +130,7 @@
     if (focus) {
       const target = origin || list.querySelector(".cm-pick") ||
         (drawer.open ? drawer.querySelector(".cm-toggle") : rail.querySelector("summary"));
-      target.focus({preventScroll: true});
-      // If new deliveries moved this row, reveal it within the list only.
-      if (list.contains(target)) {
-        const row = target.getBoundingClientRect(), view = body.getBoundingClientRect();
-        if (row.top < view.top) body.scrollTop -= view.top - row.top;
-        else if (row.bottom > view.bottom) body.scrollTop += row.bottom - view.bottom;
-      }
+      focusRow(target);
     }
   }
   function row(item) {
@@ -225,28 +228,32 @@
     const offline = active && missing.includes(apps[note.dataset.app]);
     const lost = active && !offline && !keys.includes(active);
     note.querySelector(".cm-status").textContent = offline ? "Updates from " + apps[note.dataset.app] + " are unavailable." : "";
-    if (keys.length !== previous.length || keys.some((key, i) => key !== previous[i])) {
-      const focused = list.contains(document.activeElement);
-      const current = active || previous[Array.from(list.children).indexOf(document.activeElement?.parentElement)];
-      const before = body.scrollTop;
-      list.replaceChildren(...messages.map(row));
-      previous = keys;
-      origin = list.children[keys.indexOf(current)]?.firstElementChild;
-      if (focused) (origin || list.querySelector(".cm-pick") || status).focus({preventScroll: true});
-      if (!active) body.scrollTop = before;
-    }
-    if (lost) showList(note.contains(document.activeElement));
     count.textContent = String(messages.length);
     count.hidden = missing.length > 0;
-    if (!missing.length && document.activeElement === retry) {
-      (list.querySelector(".cm-pick") || status).focus({preventScroll: true});
-    }
+    const retryFocused = !missing.length && document.activeElement === retry;
     retry.hidden = !missing.length;
     let text = "";
     if (missing.length) text = "Mail from " + missing.join(", ") + " is unavailable.";
     else if (lost) text = "This message is no longer available.";
     else if (!messages.length) text = "No club updates yet.";
     status.textContent = text;
+    if (keys.length !== previous.length || keys.some((key, i) => key !== previous[i])) {
+      const focused = list.contains(document.activeElement);
+      const index = active ? previous.indexOf(active) :
+        Array.from(list.children).indexOf(document.activeElement?.parentElement);
+      const match = keys.indexOf(active || previous[index]);
+      const before = body.scrollTop;
+      list.replaceChildren(...messages.map(row));
+      previous = keys;
+      // A cancelled reservation can disappear while this tab is away.
+      // Stay at the same place in the list if the message is gone.
+      const next = match >= 0 ? match : Math.min(index, keys.length - 1);
+      origin = list.children[next]?.firstElementChild;
+      if (!active) body.scrollTop = before;
+      if (focused) focusRow(origin || list.querySelector(".cm-pick") || status);
+    }
+    if (lost) showList(note.contains(document.activeElement));
+    if (retryFocused) focusRow(list.querySelector(".cm-pick") || status);
   }
 
   back.addEventListener("click", () => showList(true));
@@ -313,13 +320,24 @@
     count.hidden = retry.hidden = true;
     showReservationCount(0);
   }
+  // A booking or repair can change in another tab. Read once on return,
+  // even when the browser sends both visibilitychange and pageshow.
+  let visible = false;
+  function visibility() {
+    if (document.hidden) {
+      visible = false;
+    } else if (!visible) {
+      visible = true;
+      refresh();
+    }
+  }
   window.addEventListener("pagehide", () => {
+    visible = false;
     pending?.abort();
     pending = null;
     reset();
   });
-  window.addEventListener("pageshow", event => {
-    if (event.persisted) refresh();
-  });
-  refresh();
+  window.addEventListener("pageshow", visibility);
+  document.addEventListener("visibilitychange", visibility);
+  visibility();
 })();
