@@ -151,25 +151,13 @@
     return li;
   }
 
-  // The date on a reservation is the sailing time. Keep newly observed
-  // slots ahead of earlier ones across the trip to Register and back.
-  // Only public slot keys for the current calendar go into this tab.
+  // Register orders the opted-in public calendar by newest reservation.
+  // Keep that order when passing the current slots to the rest of the page.
   function calendar(messages) {
     const sessions = messages.filter(item => item.sailing);
-    const key = "south-bay-sessions";
-    let known = [];
-    try {
-      known = sessionStorage.getItem(key)?.split("|") || [];
-    } catch { /* Storage is optional. */ }
-    sessions.sort((a, b) => known.indexOf(a.record) - known.indexOf(b.record) || a.at - b.at);
     const order = sessions.map(item => item.record);
-    try {
-      if (order.length) sessionStorage.setItem(key, order.join("|"));
-      else sessionStorage.removeItem(key);
-    } catch { /* Sailing times still work without storage. */ }
 
-    // Never use remembered keys as availability. Only a validated
-    // Register response can update a picker or the reservation count.
+    // Only a validated Register response can update a picker or count.
     document.dispatchEvent(new CustomEvent("club:sessions", {detail: sessions.map(item => item.url)}));
     showReservationCount(order.length);
     return order;
@@ -211,6 +199,8 @@
     if (pending !== request) return;
     pending = null;
     if (!order) {
+      // An unavailable calendar is different from a successful empty one.
+      document.dispatchEvent(new CustomEvent("club:sessions-unavailable"));
       showReservationCount(0);
       order = [];
     }
@@ -220,7 +210,7 @@
       if (reply.status === "fulfilled") messages.push(...reply.value);
       else missing.push(apps[sources[i]]);
     });
-    // Lead with the receipt or the newest observed session. Keep actual
+    // Lead with the receipt or the newest booking. Keep actual
     // account activity visible even when the club has a full calendar.
     const selected = document.querySelector("#reservation-receipt[data-reserved]")?.dataset.reserved;
     const first = order.includes(selected) ? selected : order[0];
